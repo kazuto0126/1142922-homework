@@ -17,6 +17,6 @@ test('沒量到就不決定', () => {
 
 test('等級對應的畫質', () => {
   assert.deepEqual(tierSettings('full'), { quality: 'high', perfLevel: 0 });
-  assert.deepEqual(tierSettings('reduced'), { quality: 'high', perfLevel: 2 });
+  assert.deepEqual(tierSettings('reduced'), { quality: 'high', perfLevel: 1 });
   assert.deepEqual(tierSettings('lite'), { quality: 'low', perfLevel: 0 });
 });
