@@ -9,7 +9,7 @@ function fakeStorage() {
 }
 
 test('預設值', () => {
-  assert.deepEqual(DEFAULT_SETTINGS, { musicOn: true, sfxOn: true, volume: 0.8, shortMode: false, quality: 'high' });
+  assert.deepEqual(DEFAULT_SETTINGS, { musicOn: true, sfxOn: true, volume: 0.8, shortMode: false, quality: 'auto' });
   assert.deepEqual(loadSettings(fakeStorage()), DEFAULT_SETTINGS);
 });
 
@@ -26,7 +26,7 @@ test('壞資料：回到預設值；不合法的欄位個別修正', () => {
   s.setItem(KEY, '{壞掉');
   assert.deepEqual(loadSettings(s), DEFAULT_SETTINGS);
   s.setItem(KEY, JSON.stringify({ volume: 5, quality: 'ultra', musicOn: 'yes', shortMode: true }));
-  assert.deepEqual(loadSettings(s), { musicOn: true, sfxOn: true, volume: 1, shortMode: true, quality: 'high' });
+  assert.deepEqual(loadSettings(s), { musicOn: true, sfxOn: true, volume: 1, shortMode: true, quality: 'auto' });
 });
 
 test('storage 會丟錯：讀到預設值，存檔不丟錯', () => {
