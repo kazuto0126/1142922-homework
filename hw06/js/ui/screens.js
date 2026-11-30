@@ -3,6 +3,7 @@ import { FACTIONS } from '../core/worlds.js';
 import { MAX_HP, hpTone } from '../core/hp.js';
 import { imageSrc } from './cutin.js';
 import { mountLive2d } from './live2d.js';
+import { stampBurst } from './resultBurst.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -177,24 +178,83 @@ export function createScreens(root, handlers, { leaderImages }) {
   }
 
   // ── 結局 ──
-  function showResult({ banner, sub, tone, faction }) {
+  // 結算面板：大爆炸的白光裡閃出來 → RESULT 字母一個個砸下來 → 數據一列列跳數字 → 評價蓋章爆炸 → 按鈕
+  const RANK_COLORS = { S: ['#ffd84a', '#fff4c2'], A: ['#b98cff', '#ffffff'], B: ['#6fc3ff', '#e6f6ff'], C: ['#ff9a5a', '#ffe2c8'], D: ['#ff4a5e', '#ffd0d6'] };
+  let resultTimers = [];
+  let stopBurst = null;
+  function clearResultFx() {
+    resultTimers.forEach(clearTimeout);
+    resultTimers = [];
+    if (stopBurst) { stopBurst(); stopBurst = null; }
+  }
+  function starburst(n = 18, r1 = 48, r2 = 30) {
+    const pts = [];
+    for (let i = 0; i < n * 2; i++) {
+      const a = (i / (n * 2)) * Math.PI * 2, r = i % 2 ? r2 : r1;
+      pts.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  }
+
+  function showResult({ banner, sub, tone, faction, stats = null, rank = null, sfx = () => {} }) {
+    clearResultFx();
     const el = layer('result');
-    el.className = `screen screen-result tone-${tone}${faction ? ' ' + faction : ''}`;
+    el.className = `screen screen-result tone-${tone}${faction ? ' ' + faction : ''}${stats ? ' settle' : ''}`;
+    const rows = stats ? [['回合', stats.moves], ['擋下', stats.blocks], ['造成傷害', stats.damage], ['剩餘 HP', stats.hpLeft]] : [];
+    const T_ROWS = 650, ROW_GAP = 190, T_STAMP = T_ROWS + rows.length * ROW_GAP + 250;
     el.innerHTML = `
-      <div class="result-box">
+      ${stats ? '<div class="result-flash"></div>' : ''}
+      <div class="result-box"${stats ? ` style="--t-stamp:${T_STAMP}ms;--t-actions:${T_STAMP + 500}ms"` : ''}>
+        ${stats ? `<div class="settle-head">${[...'RESULT'].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</div><div class="settle-line"></div>` : ''}
         <div class="result-banner${[...banner].length > 4 ? ' long' : ''}">${esc(banner)}</div>
         <div class="result-sub">${esc(sub)}</div>
+        ${stats ? `<div class="settle-body">
+          <ul class="settle-stats">${rows.map(([k, v], i) => `<li style="--d:${T_ROWS + i * ROW_GAP}ms"><span>${k}</span><b data-to="${Number(v) || 0}">0</b></li>`).join('')}</ul>
+          ${rank ? `<div class="settle-rank rank-${rank}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><polygon points="${starburst()}"/></svg><b>${rank}</b><small>RANK</small></div>` : ''}
+        </div>` : ''}
         <div class="result-actions">
           <button class="btn primary" data-act="again">再來一局</button>
           <button class="btn" data-act="home">回標題</button>
         </div>
       </div>`;
-    el.querySelector('[data-act=again]').onclick = h('onAgain');
-    el.querySelector('[data-act=home]').onclick = h('onHome');
+    el.querySelector('[data-act=again]').onclick = () => { clearResultFx(); h('onAgain')(); };
+    el.querySelector('[data-act=home]').onclick = () => { clearResultFx(); h('onHome')(); };
     layers.result.hidden = false;
+    if (!stats) return;
+
+    // RESULT 字母砸下來的聲音
+    for (let i = 0; i < 6; i++) resultTimers.push(setTimeout(() => sfx('click', { pitch: 1.4 + i * 0.08, gain: 0.5 }), 120 + i * 60));
+    // 數據一列列跳數字
+    el.querySelectorAll('.settle-stats b').forEach((b, i) => {
+      const to = Number(b.dataset.to) || 0;
+      resultTimers.push(setTimeout(() => {
+        sfx('impact', { pitch: 1.8, gain: 0.4 });
+        const t0 = performance.now(), dur = 450;
+        const step = () => {
+          const k = Math.min(1, (performance.now() - t0) / dur);
+          b.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }, T_ROWS + i * ROW_GAP));
+    });
+    // 評價蓋章：落下的那一刻爆炸、整個面板震一下
+    const stamp = el.querySelector('.settle-rank');
+    if (stamp) {
+      resultTimers.push(setTimeout(() => sfx('whoosh', { pitch: 0.8 }), T_STAMP - 120));
+      resultTimers.push(setTimeout(() => {
+        const r = stamp.getBoundingClientRect();
+        stopBurst = stampBurst(el, r.left + r.width / 2, r.top + r.height / 2, RANK_COLORS[rank] || RANK_COLORS.B);
+        el.querySelector('.result-box').classList.add('jolt');
+        sfx('explode', { pitch: 1.1, gain: 1 });
+        sfx('impact', { pitch: 0.6, gain: 1 });
+        if (rank === 'S') sfx('sparkle', { pitch: 1.2, gain: 0.8 });
+      }, T_STAMP + 180));
+    }
   }
 
   function hideResult() {
+    clearResultFx();
     if (layers.result) layers.result.hidden = true;
   }
 

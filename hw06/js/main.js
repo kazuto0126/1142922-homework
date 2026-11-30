@@ -4,6 +4,7 @@ import { createBoardHud, hudWarmupObjects } from './stage/boardHud.js';
 import { cpuInsight, threats } from './core/insight.js';
 import { moveDamage, MAX_HP } from './core/hp.js';
 import { pickTier, tierSettings } from './core/autoQuality.js';
+import { matchStats, rankOf } from './core/settle.js';
 import { createMatch, outcomeFor } from './core/match.js';
 import { EMPTY, X, O } from './core/rules.js';
 import { WORLDS, FACTIONS } from './core/worlds.js';
@@ -222,6 +223,7 @@ async function boot() {
     performer.cancelCurrent();
     app.match = createMatch({ mode: app.mode, firstFaction: app.faction });
     app.hp = { gojo: MAX_HP, sukuna: MAX_HP };
+    app.moves = []; // 這一局每一手（結算時依序重播成爆炸）
     app.busy = false;
     app.thinking = false;
     boardHud.clearAll();
@@ -250,6 +252,7 @@ async function boot() {
   /** 這一步打在對手身上的傷害（SAO 風格 HP 條）。 */
   function applyHp(event) {
     const foe = event.faction === 'gojo' ? 'sukuna' : 'gojo';
+    app.moves.push({ cell: event.index, faction: event.faction, classification: event.classification });
     const dmg = moveDamage(event.classification, app.hp[foe]);
     app.hp[foe] -= dmg;
     screens.setHp(foe, app.hp[foe], dmg);
@@ -291,8 +294,12 @@ async function boot() {
     // 致勝那一手的歌一直播到合體技、領域對決演完，結局畫面出來時才換結局曲
     const done = await performer.performFinish(r);
     if (done === 'cancelled' || app.match !== m) return;
+    // 結算：這一局每一手依序重播成連環爆炸 → 黑洞 → 大爆炸，結算面板在爆炸的白光裡閃出來
+    const settled = await performer.performSettle(app.moves, { winner: r.winnerFaction });
+    if (settled === 'cancelled' || app.match !== m) return;
     audio.music.playEnding({ win: 'victory', lose: 'defeat', draw: 'draw' }[tone]);
-    screens.showResult({ banner, sub, tone, faction: r.winnerFaction });
+    const st = matchStats(app.moves, app.hp, 'gojo');
+    screens.showResult({ banner, sub, tone, faction: r.winnerFaction, stats: st, rank: rankOf(tone, st), sfx: (n, o) => audio.sfx(n, o) });
   }
 
   async function humanMove(cell) {

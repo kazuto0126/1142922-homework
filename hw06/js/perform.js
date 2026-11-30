@@ -8,6 +8,7 @@ import { SKILLS, makeFx } from './fx/skills/index.js';
 import * as leaders from './fx/leaders.js';
 import * as cutin from './ui/cutin.js';
 import { playDomainClash, clearClash } from './ui/clash.js';
+import { settlementBlast, settlementTiming } from './fx/settlement.js';
 
 export function createPerformer({ stage, audio, heroImages, leaderImages, getSettings }) {
   let current = null;
@@ -214,9 +215,25 @@ export function createPerformer({ stage, audio, heroImages, leaderImages, getSet
     return r;
   }
 
+  /**
+   * 結算爆炸：重播這一局的每一手 → 黑洞 → 大爆炸。在大爆炸那一瞬間結束（結算面板接著閃出來），
+   * 爆炸本身的餘波繼續在背後播。可以點一下跳過。
+   */
+  async function performSettle(moves, { winner = null } = {}) {
+    const myEpoch = epoch;
+    const { detonateAt } = settlementTiming(moves.length);
+    const tl = new Timeline();
+    tl.add(0, () => settlementBlast(stage, moves, { winner, audio }));
+    tl.setDuration(detonateAt + 120);
+    tl.onSkip(() => { stage.cancelFx(); stage.snapBack(); });
+    if (epoch !== myEpoch) return 'cancelled';
+    return run(tl);
+  }
+
   return {
     performMove,
     performFinish,
+    performSettle,
     get busy() { return !!current; },
     skip() { if (current) current.skip(); },
     cancelCurrent() {
