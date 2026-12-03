@@ -14,6 +14,7 @@ import { createAiClient } from './core/aiClient.js';
 import { createSequencer } from './core/sequencer.js';
 import { unlock, duck, setMuted, getMuted } from './audio/engine.js';
 import { startBattleAudio } from './audio/battleMusic.js';
+import { preloadCries } from './audio/cries.js';
 import { createHud } from './ui/hud.js';
 import { showBoot, showTitle, showResult } from './ui/screens.js';
 import { createOpening } from './fx/opening.js';
@@ -201,7 +202,7 @@ stage.freeCamera(true);
 let stopTitleCam = stage.onFrame(titleCam);
 (async () => {
   const picked = await showBoot(ui);
-  unlock();
+  unlock(); preloadCries(); // 叫聲先解碼好，召喚時才不會慢半拍
   PLAYER = picked === 'blue' ? BLUE : RED; CPU = other(PLAYER);
   game.setFirst(PLAYER); discs.syncAll(game.board);
   hud.setPlayer(PLAYER); hud.setTurn(PLAYER, 0); hints.setSide(picked === 'blue' ? 'blue' : 'red');

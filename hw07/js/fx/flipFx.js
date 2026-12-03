@@ -81,7 +81,7 @@ export function createFlipFx({ stage, board, fx, moveFx, sfx }) {
       const at = board.cellCenter(res.idx, 0);
       sfx(`tier-${side}-${lv}`);
       if (charged) { charged = false; skyDark(0.6, 0, 700); }
-      fx.ring(at, COLOR[side], { to: 2 + lv * 1.2, ms: 600 + lv * 100 });
+      fx.shock(at, COLOR[side], { to: 2.4 + lv * 1.3, ms: 420 + lv * 60, ...(red ? { teeth: 13 + lv * 3, jag: 0.09 } : {}) });
       stage.shake([0, 0.08, 0.18, 0.3, 0.45][lv]);
       if (lv >= 2) stage.flashSky(SKY[side], lv >= 4 ? 500 : 700);
       if (lv === 2 && red) moveFx.decal(at, 'crack', { size: 3.6, ms: 2000 });
@@ -96,7 +96,7 @@ export function createFlipFx({ stage, board, fx, moveFx, sfx }) {
           const a = Math.PI * (0.58 + 0.84 * (i / (N - 1))), p = new THREE.Vector3(Math.sin(a) * R, 0, Math.cos(a) * R * 0.85);
           fx.pillar(p, res.side, { h: 3.4 + Math.random() * 2.4, r: 0.6 + Math.random() * 0.35, ms: 1800, delay: Math.abs(i - (N - 1) / 2) * 40 });
         }
-        for (let k = 0; k < 3; k++) setTimeout(() => fx.ring(at, COLOR[side], { to: 9 + k * 2, ms: 1100, opacity: 0.6 - k * 0.12 }), k * 140);
+        for (let k = 0; k < 3; k++) setTimeout(() => fx.shock(at, COLOR[side], { to: 9 + k * 2, ms: 700 + k * 100, opacity: 0.9 - k * 0.2, ...(red ? { teeth: 28, jag: 0.06 } : {}) }), k * 140);
         moveFx.decal(at, red ? 'crack' : 'ripple', { size: red ? 6 : 3, ms: 2200, grow: 3 });
         bloomKick(1.0, 1100);
         punch(0.14, 700);

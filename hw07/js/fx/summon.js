@@ -4,6 +4,7 @@ import { RED } from '../core/rules.js';
 import { silhouetteTexture } from './silhouettes.js';
 import { loadModel, modelActor } from './models.js';
 import { tween, wait, ease } from '../stage/tween.js';
+import { cry } from '../audio/cries.js';
 
 function glowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -143,6 +144,7 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
       act(g, 'Roar');
       // 怒吼
       sfx(key === 'red' ? 'roar-groudon' : 'roar-kyogre');
+      cry(key === 'red' ? 'groudon' : 'kyogre'); // 疊上牠自己的叫聲
       stage.shake(short ? 0.2 : 0.35);
       const s0 = g.userData.size;
       tween(500, k => { const p = 1 + Math.sin(k * Math.PI) * 0.08; g.scale.setScalar(p); g.userData.actor?.glow(1 + Math.sin(k * Math.PI) * 2); });
@@ -180,6 +182,7 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
       let g = allies.get(id + flip);
       if (!g) { g = figure(id, 3.4, team.color, flip, out.clone().negate()); allies.set(id + flip, g); }
       act(g, 'Appear');
+      cry(id); // 一出現就叫
       g.visible = true; g.position.copy(home);
       const s0 = g.userData.size;
       await tween(320, k => { setOpacity(g, k); g.scale.setScalar(0.3 + 0.7 * k); }, { ease: ease.outBack });

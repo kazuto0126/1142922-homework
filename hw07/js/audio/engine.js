@@ -41,9 +41,20 @@ export function setMusic(url) {
 }
 
 /** 在音效軌上播一段音檔（例如開場語音），播完才 resolve。還沒 unlock 就直接 resolve。 */
+const clips = new Map(); // url → 解碼好的 AudioBuffer（Promise），同一個檔只抓、只解碼一次
+export function preloadClip(url) {
+  if (!ctx) return Promise.resolve(null);
+  if (!clips.has(url)) {
+    const p = fetch(url).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
+    p.catch(() => clips.delete(url));
+    clips.set(url, p);
+  }
+  return clips.get(url);
+}
+
 export async function playClip(url) {
   if (!ctx) return;
-  const buf = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+  const buf = await preloadClip(url);
   const src = ctx.createBufferSource();
   src.buffer = buf; src.connect(sfxBus);
   await new Promise(r => { src.onended = r; src.start(); });
