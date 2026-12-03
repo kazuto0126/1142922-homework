@@ -8,16 +8,26 @@ const PALETTE = { // 提示顏色跟著玩家的陣營
 };
 let pal = PALETTE.red;
 
+/** 「+N」標籤：深色圓角底牌＋陣營色亮邊＋大字，在任何背景上都看得清楚 */
 function labelTexture(text) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const W = 512, Hh = 256, c = document.createElement('canvas'); c.width = W; c.height = Hh;
   const ctx = c.getContext('2d');
-  ctx.font = 'bold 84px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.shadowColor = pal.glow; ctx.shadowBlur = 18;
-  ctx.lineWidth = 8; ctx.strokeStyle = pal.edge; ctx.strokeText(text, 128, 66);
-  ctx.fillStyle = pal.fill; ctx.fillText(text, 128, 66);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const x = 36, y = 40, w = W - 72, h = Hh - 80, r = h / 2;
+  const pill = () => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+  ctx.shadowColor = pal.glow; ctx.shadowBlur = 30;
+  pill(); ctx.fillStyle = 'rgba(8, 6, 14, 0.82)'; ctx.fill();
+  ctx.shadowBlur = 18; ctx.lineWidth = 10; ctx.strokeStyle = pal.glow; pill(); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; pill(); ctx.stroke();
+  ctx.font = '900 150px "Segoe UI", "Microsoft JhengHei", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = pal.glow; ctx.shadowBlur = 24;
+  ctx.lineWidth = 14; ctx.strokeStyle = pal.edge; ctx.strokeText(text, W / 2, Hh / 2 + 8);
+  ctx.fillStyle = '#ffffff'; ctx.fillText(text, W / 2, Hh / 2 + 8);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
+
+// 標籤在螢幕上的大小固定（不隨鏡頭遠近縮小）：高度約佔畫面的 8%
+const LABEL_H = 0.08;
 
 export function createHints(scene, board, discs) {
   const group = new THREE.Group();
@@ -58,8 +68,9 @@ export function createHints(scene, board, discs) {
     m.visible = false; group.add(m); return m;
   });
 
-  const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, toneMapped: false }));
-  label.scale.set(1.1, 0.55, 1);
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, sizeAttenuation: false }));
+  label.scale.set(LABEL_H * 2, LABEL_H, 1);
+  let labelBorn = -1; // 出現的瞬間彈一下
   label.visible = false;
   label.renderOrder = 10;
   group.add(label);
@@ -110,7 +121,8 @@ export function createHints(scene, board, discs) {
       const text = `+${flips.length}`;
       if (!labelCache.has(text)) labelCache.set(text, labelTexture(text));
       label.material.map = labelCache.get(text); label.material.needsUpdate = true;
-      label.position.copy(board.cellCenter(idx, 1.25));
+      label.position.copy(board.cellCenter(idx, 1.6));
+      labelBorn = -1;
     },
     clear() { this.showLegal([]); this.hover(-1, null); },
     update(dt, t) {
@@ -119,6 +131,11 @@ export function createHints(scene, board, discs) {
       for (const i of legalSet) legal[i].scale.setScalar(s);
       if (ghost.visible) { ghost.position.y = H / 2 + 0.25 + Math.sin(t * 4) * 0.05; ghost.material.opacity = 0.35 + Math.sin(t * 6) * 0.12; }
       markMat.opacity = 0.6 + Math.sin(t * 9) * 0.35;
+      if (label.visible) {
+        if (labelBorn < 0) labelBorn = t;
+        const a = Math.min(1, (t - labelBorn) / 0.22), pop = a < 1 ? 0.6 + 0.4 * a + Math.sin(a * Math.PI) * 0.3 : 1 + Math.sin(t * 5) * 0.04;
+        label.scale.set(LABEL_H * 2 * pop, LABEL_H * pop, 1);
+      }
     },
   };
 }

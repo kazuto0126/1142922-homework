@@ -24,6 +24,7 @@ import { summonPlan } from './core/allies.js';
 import { flipTier } from './core/flipTiers.js';
 import { createFlipFx } from './fx/flipFx.js';
 import { createCornerStrike } from './fx/cornerStrike.js';
+import { createSummonCam } from './fx/summonCam.js';
 import { createMoveFx } from './fx/moveFx.js';
 import { play as sfx } from './audio/sfx.js';
 
@@ -78,13 +79,14 @@ async function playMoveFx(res) {
   const plan = summonPlan(res, recent);
   recent = [...recent, plan.reason].slice(-6);
   if (!plan.legend) return;
-  // 鏡頭不再被搶走：召喚就在玩家目前的視角裡發生，玩家隨時可以自己轉視角
+  // 寶可夢登場時鏡頭滑過去框住牠，演完再滑回玩家原本的視角
   if (res.corner) await summons.cornerFlare(res.idx, res.side);
   if (res.side === BLUE) backdrop.strike(); // 蓋歐卡登場時落一道雷
-  await summons.summonLegend(res.side, { short: plan.short });
+  const legSide = res.side === RED ? 'red' : 'blue';
+  await summonCam.legend(legSide, summons.legendPos(legSide), () => summons.summonLegend(res.side, { short: plan.short }), plan.short);
   // 佔角：固拉多讓火山噴出火球砸向角落／蓋歐卡掀起巨浪衝上角落，鏡頭跟著飛過去，演完還給玩家
   if (res.corner) await cornerStrike.play(res.idx, res.side);
-  if (plan.ally) { await summons.summonAlly(plan.ally, res.idx, res.side); hooks.onAllyDocked(plan.ally, res.idx, res.side); }
+  if (plan.ally) { await summonCam.ally(board.cellCenter(res.idx, 0).toArray(), () => summons.summonAlly(plan.ally, res.idx, res.side)); hooks.onAllyDocked(plan.ally, res.idx, res.side); }
 }
 
 function refreshHints() {
@@ -175,6 +177,7 @@ const ui = document.getElementById('ui');
 const hud = createHud(ui);
 const flipFx = createFlipFx({ stage, board, discs, fx, moveFx, sfx });
 const cornerStrike = createCornerStrike({ stage, board, fx, moveFx, sfx });
+const summonCam = createSummonCam(stage);
 const ending = createEnding({ stage, fx, discs });
 hooks.onAllyDocked = (id, corner, side) => hud.setCorner(corner, side, id);
 hud.on('restart', () => restart());
@@ -266,4 +269,4 @@ canvas.addEventListener('pointerup', e => {
   if (idx >= 0) playerMove(idx);
 });
 
-window.__hw07 = { flipFx, cornerStrike, stage, backdrop, opening, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };
+window.__hw07 = { flipFx, cornerStrike, summonCam, stage, backdrop, opening, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };

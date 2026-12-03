@@ -8,9 +8,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { updateTweens, tween, ease } from './tween.js';
 
-// 下棋時的預設視角：放低、拉遠、看點往棋盤後方抬，棋盤、後方的神獸和天空背景同時入鏡
-const HOME = new THREE.Vector3(0, 8, 17);
-const HOME_TARGET = new THREE.Vector3(0, 1.3, -3);
+// 下棋時的預設視角：從棋盤斜上方看，棋盤置中；寶可夢登場時再由運鏡（summonCam.js）轉過去框住牠
+const HOME = new THREE.Vector3(0, 11, 15);
+const HOME_TARGET = new THREE.Vector3(0, 0, 0.5);
 
 export const SUN_DIR = new THREE.Vector3(-0.5, 0.2, -0.84).normalize(); // 固拉多那邊的烈日方向
 

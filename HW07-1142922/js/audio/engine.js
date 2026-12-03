@@ -52,11 +52,13 @@ export function preloadClip(url) {
   return clips.get(url);
 }
 
-export async function playClip(url) {
+export async function playClip(url, gain = 1) {
   if (!ctx) return;
   const buf = await preloadClip(url);
   const src = ctx.createBufferSource();
-  src.buffer = buf; src.connect(sfxBus);
+  src.buffer = buf;
+  if (gain === 1) src.connect(sfxBus);
+  else { const g = ctx.createGain(); g.gain.value = gain; src.connect(g).connect(sfxBus); }
   await new Promise(r => { src.onended = r; src.start(); });
 }
 

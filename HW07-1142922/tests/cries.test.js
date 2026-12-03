@@ -16,3 +16,11 @@ test('兩隻神獸和 8 隻同陣營寶可夢都有自己的叫聲檔', () => {
 test('不認得的寶可夢沒有叫聲（不會去抓不存在的檔案）', () => {
   assert.equal(cryUrl('pikachu'), null);
 });
+
+test('叫聲調小聲了，但叫的時候音樂會壓低，叫聲仍比音樂大 4 dB 以上', async () => {
+  const { CRY_GAIN } = await import('../js/audio/cries.js');
+  const { LEVELS } = await import('../js/audio/engine.js');
+  assert.ok(CRY_GAIN < 1);
+  const db = 20 * Math.log10((LEVELS.sfx * CRY_GAIN) / (LEVELS.music * 0.35));
+  assert.ok(db >= 4, `只有 ${db.toFixed(1)} dB`);
+});

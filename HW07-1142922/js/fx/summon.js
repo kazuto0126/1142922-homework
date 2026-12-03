@@ -101,6 +101,8 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
   const allies = new Map();
 
   return {
+    /** 神獸登場的位置（給運鏡構圖用） */
+    legendPos: key => LEG_POS[key].toArray(),
     /** 佔角：角落光柱＋光沿著四邊跑一圈＋佔角音效 */
     async cornerFlare(cornerIdx, side) {
       const team = side === RED ? TEAM.red : TEAM.blue;

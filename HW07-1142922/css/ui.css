@@ -103,7 +103,7 @@ b.r { color: var(--red-hot); } b.b { color: var(--blue-hot); }
 .pick.chosen.red { --a: 160vw; --b: 140vw; } .pick.chosen.blue { --a: -30vw; --b: -10vw; }
 .pick .half { position: absolute; inset: 0 -12vw; border: 0; padding: 0; margin: 0; cursor: pointer; color: #fff; font: inherit;
   translate: var(--shift) 0; transition: translate .55s cubic-bezier(.2, .9, .2, 1); will-change: translate; contain: strict; }
-.pick.chosen .half { transition: translate .55s cubic-bezier(.2, .9, .2, 1), clip-path .55s cubic-bezier(.2, .9, .2, 1); } /* 只在選定的那一下動形狀 */
+.pick.chosen .half { transition: translate .35s cubic-bezier(.2, .9, .2, 1), clip-path .35s cubic-bezier(.2, .9, .2, 1); } /* 只在選定的那一下動形狀 */
 .pick .half.red { clip-path: polygon(0 0, var(--a) 0, var(--b) 100%, 0 100%);
   background: radial-gradient(ellipse 55vw 60% at 38vw 46%, rgba(255, 140, 40, .55), transparent 70%),
     linear-gradient(125deg, #120101 0%, #4a0603 28%, #9a1a06 55%, #e2530e 80%, #ffb347 100%); }
@@ -146,7 +146,7 @@ b.r { color: var(--red-hot); } b.b { color: var(--blue-hot); }
 .pick .hint { position: absolute; left: 50%; bottom: 5vh; translate: -50% 0; margin: 0; white-space: nowrap; font-size: 14px; letter-spacing: .2em;
   opacity: .7; pointer-events: none; text-shadow: 0 1px 8px #000; transition: opacity .3s; }
 .pick.chosen .hint, .pick.chosen .seam { opacity: 0; }
-.pick.out { opacity: 0; transition: opacity .6s; }
+.pick.out { opacity: 0; transition: opacity .35s; }
 @keyframes pulse { 50% { opacity: .4; transform: scale(.92); } }
 /* 滑鼠移到圖標所在的那一半：圖標後方放射光往外射＋圖標震動，兩邊各自不同（全部只動 transform／opacity）
    紅（固拉多）：白熱衝擊環一圈圈炸開＋長短不一的尖銳光芒；圖標像地震一樣劇烈抖動、熱光閃爍
