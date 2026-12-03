@@ -43,8 +43,25 @@ export async function loadModel(id) {
  * 把 gltf 包成演員：高度縮放到 height，腳底在 y=0，面向 faceDir（世界座標的水平方向）。
  * 回傳 { group, setOpacity, play(name) → 有沒有這段動畫, update(dt), glow(k) }
  */
+/**
+ * 複製模型（含骨架）。Object3D.clone 會讓複製出來的 SkinnedMesh 還綁著原本那套骨頭，
+ * 結果模型畫在原點、動畫也動不到它；這裡依名稱改綁到複製品自己的骨頭。
+ */
+export function cloneRigged(src) {
+  const out = src.clone(true);
+  const bones = new Map();
+  out.traverse(o => { if (o.isBone) bones.set(o.name, o); });
+  out.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    const sk = o.skeleton;
+    const mine = sk.bones.map(b => bones.get(b.name) ?? b);
+    o.bind(new THREE.Skeleton(mine, sk.boneInverses), o.bindMatrix);
+  });
+  return out;
+}
+
 export function modelActor(gltf, height, faceDir) {
-  const inner = gltf.scene.clone(true);
+  const inner = cloneRigged(gltf.scene);
   const box = new THREE.Box3().setFromObject(inner);
   const size = box.getSize(new THREE.Vector3());
   const s = height / Math.max(size.y, 1e-3);
