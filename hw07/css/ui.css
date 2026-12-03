@@ -93,86 +93,99 @@ b.r { color: var(--red-hot); } b.b { color: var(--blue-hot); }
 @keyframes blink { 50% { opacity: .2; } }
 
 /* ---------- 選陣營（進入畫面）：螢幕沿斜線分成紅、藍兩半，滑過哪邊哪邊就變大 ---------- */
-.pick { --a: 57%; --b: 43%; background: #000; padding: 0; display: block; overflow: hidden; }
-.pick:has(.half.red:hover) { --a: 63%; --b: 49%; }
-.pick:has(.half.blue:hover) { --a: 51%; --b: 37%; }
-.pick.chosen.red { --a: 140%; --b: 120%; } .pick.chosen.blue { --a: -40%; --b: -20%; }
-.pick .half { position: absolute; inset: 0; border: 0; padding: 0; margin: 0; cursor: pointer; color: #fff; font: inherit;
-  transition: clip-path .55s cubic-bezier(.2, .9, .2, 1), filter .3s; }
+/* 選陣營畫面（效能）：滑鼠移動時只用 GPU 合成就能完成的「平移、透明度、旋轉、縮放」，不做每格重算的濾鏡、混色與形狀動畫。
+   兩半比畫面左右各寬 12vw，滑到哪一邊，兩半連同分界線一起往另一邊平移 6vw（看起來就是分界線被推開）。
+   位置都用 vw：元素從 -12vw 開始，所以畫面上 26vw 的地方寫成 38vw。 */
+.pick { --a: 69vw; --b: 55vw; --shift: 0vw; background: #000; padding: 0; display: block; overflow: hidden; }
+.pick:has(.half.red:hover) { --shift: 6vw; }
+.pick:has(.half.blue:hover) { --shift: -6vw; }
+.pick.chosen { --shift: 0vw; }
+.pick.chosen.red { --a: 160vw; --b: 140vw; } .pick.chosen.blue { --a: -30vw; --b: -10vw; }
+.pick .half { position: absolute; inset: 0 -12vw; border: 0; padding: 0; margin: 0; cursor: pointer; color: #fff; font: inherit;
+  translate: var(--shift) 0; transition: translate .55s cubic-bezier(.2, .9, .2, 1); will-change: translate; contain: strict; }
+.pick.chosen .half { transition: translate .55s cubic-bezier(.2, .9, .2, 1), clip-path .55s cubic-bezier(.2, .9, .2, 1); } /* 只在選定的那一下動形狀 */
 .pick .half.red { clip-path: polygon(0 0, var(--a) 0, var(--b) 100%, 0 100%);
-  background: radial-gradient(ellipse 55% 60% at 26% 46%, rgba(255, 140, 40, .55), transparent 70%),
+  background: radial-gradient(ellipse 55vw 60% at 38vw 46%, rgba(255, 140, 40, .55), transparent 70%),
     linear-gradient(125deg, #120101 0%, #4a0603 28%, #9a1a06 55%, #e2530e 80%, #ffb347 100%); }
 .pick .half.blue { clip-path: polygon(var(--a) 0, 100% 0, 100% 100%, var(--b) 100%);
-  background: radial-gradient(ellipse 55% 60% at 74% 54%, rgba(60, 200, 255, .5), transparent 70%),
+  background: radial-gradient(ellipse 55vw 60% at 86vw 54%, rgba(60, 200, 255, .5), transparent 70%),
     linear-gradient(305deg, #000814 0%, #02184a 28%, #0647a8 55%, #1a9ae8 80%, #8af0ff 100%); }
-.pick .half:hover { filter: brightness(1.12) saturate(1.1); }
-/* 兩半各自的花紋：紅＝岩層裂紋的斜條，藍＝水波的弧線 */
-.pick .half::before { content: ''; position: absolute; inset: 0; opacity: .18; mix-blend-mode: overlay; pointer-events: none; }
-.pick .half.red::before { background: repeating-linear-gradient(115deg, transparent 0 46px, rgba(255, 220, 160, .9) 46px 48px, transparent 48px 90px); }
-.pick .half.blue::before { background: repeating-radial-gradient(circle at 110% 120%, transparent 0 38px, rgba(200, 245, 255, .9) 38px 40px); }
-.pick .glow { position: absolute; width: 46vmin; height: 46vmin; border-radius: 50%; filter: blur(30px); opacity: .7; animation: pulse 3.2s ease-in-out infinite; }
-.pick .red .glow { left: calc(26% - 23vmin); top: calc(44% - 23vmin); background: radial-gradient(circle, #ffcf6a, #ff4a10 45%, transparent 70%); }
-.pick .blue .glow { left: calc(74% - 23vmin); top: calc(52% - 23vmin); background: radial-gradient(circle, #d8faff, #2ab0ff 45%, transparent 70%); animation-delay: -1.6s; }
+/* 兩半各自的花紋：紅＝岩層裂紋的斜條，藍＝水波的弧線（一般混色、固定不動，只畫一次） */
+.pick .half::before { content: ''; position: absolute; inset: 0; opacity: .09; pointer-events: none; }
+.pick .half.red::before { background: repeating-linear-gradient(115deg, transparent 0 46px, rgba(255, 230, 180, 1) 46px 48px, transparent 48px 90px); }
+.pick .half.blue::before { background: repeating-radial-gradient(circle at 110% 120%, transparent 0 38px, rgba(210, 248, 255, 1) 38px 40px); }
+/* 滑鼠移上去變亮：疊一層亮光、只動透明度（取代全螢幕的亮度濾鏡） */
+.pick .half::after { content: ''; position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.pick .half.red::after { background: radial-gradient(ellipse 50vw 70% at 38vw 45%, rgba(255, 200, 120, .22), transparent 75%); }
+.pick .half.blue::after { background: radial-gradient(ellipse 50vw 70% at 86vw 53%, rgba(170, 235, 255, .2), transparent 75%); }
+.pick .half:hover::after { opacity: 1; }
+/* 圖標後的光暈：漸層本身就是柔邊，不再用模糊濾鏡 */
+.pick .glow { position: absolute; width: 60vmin; height: 60vmin; border-radius: 50%; opacity: .7; animation: pulse 3.2s ease-in-out infinite; will-change: transform, opacity; }
+.pick .red .glow { left: calc(38vw - 30vmin); top: calc(44% - 30vmin); background: radial-gradient(circle, rgba(255, 207, 106, .95), rgba(255, 74, 16, .55) 32%, rgba(255, 74, 16, .15) 50%, transparent 66%); }
+.pick .blue .glow { left: calc(86vw - 30vmin); top: calc(52% - 30vmin); background: radial-gradient(circle, rgba(216, 250, 255, .95), rgba(42, 176, 255, .55) 32%, rgba(42, 176, 255, .15) 50%, transparent 66%); animation-delay: -1.6s; }
 .pick .mark { position: absolute; width: clamp(140px, 28vmin, 300px); height: auto; translate: -50% -50%; animation: mark-float 4.5s ease-in-out infinite;
-  transition: scale .4s cubic-bezier(.2, 1.4, .4, 1); }
-.pick .red .mark { left: 26%; top: 44%; filter: drop-shadow(0 0 30px #ff6a10); }
-.pick .blue .mark { left: 74%; top: 52%; filter: drop-shadow(0 0 30px #2ab0ff); animation-delay: -2.2s; }
+  transition: scale .4s cubic-bezier(.2, 1.4, .4, 1); will-change: transform; }
+.pick .red .mark { left: 38vw; top: 44%; filter: drop-shadow(0 0 30px #ff6a10); }
+.pick .blue .mark { left: 86vw; top: 52%; filter: drop-shadow(0 0 30px #2ab0ff); animation-delay: -2.2s; }
 .pick .half:hover .mark { scale: 1.12; }
 @keyframes mark-float { 50% { transform: translateY(-12px); } }
 .pick .name, .pick .tag { position: absolute; translate: -50% 0; white-space: nowrap; text-shadow: 0 2px 12px rgba(0, 0, 0, .6); }
 .pick .name { font-size: clamp(26px, 4.4vmin, 44px); font-weight: 900; letter-spacing: .4em; padding-left: .4em; }
 .pick .tag { font-size: clamp(12px, 1.8vmin, 16px); letter-spacing: .5em; padding-left: .5em; opacity: .75; }
-.pick .red .name { left: 26%; top: calc(44% + clamp(80px, 16vmin, 170px)); } .pick .red .tag { left: 26%; top: calc(44% + clamp(122px, 22vmin, 226px)); }
-.pick .blue .name { left: 74%; top: calc(52% + clamp(80px, 16vmin, 170px)); } .pick .blue .tag { left: 74%; top: calc(52% + clamp(122px, 22vmin, 226px)); }
-/* 中間的斜線：白熱的分界，紅藍兩色往兩邊暈開 */
-.pick .seam { position: absolute; inset: 0; pointer-events: none; transition: opacity .3s;
-  filter: drop-shadow(0 0 6px #fff) drop-shadow(-8px 0 18px rgba(255, 90, 20, .95)) drop-shadow(8px 0 18px rgba(40, 170, 255, .95)); }
-.pick .seam::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #ffd7a0, #fff 50%, #c8f4ff);
-  clip-path: polygon(calc(var(--a) - 1.5px) 0, calc(var(--a) + 1.5px) 0, calc(var(--b) + 1.5px) 100%, calc(var(--b) - 1.5px) 100%);
-  transition: clip-path .55s cubic-bezier(.2, .9, .2, 1); }
+.pick .red .name { left: 38vw; top: calc(44% + clamp(80px, 16vmin, 170px)); } .pick .red .tag { left: 38vw; top: calc(44% + clamp(122px, 22vmin, 226px)); }
+.pick .blue .name { left: 86vw; top: calc(52% + clamp(80px, 16vmin, 170px)); } .pick .blue .tag { left: 86vw; top: calc(52% + clamp(122px, 22vmin, 226px)); }
+/* 中間的斜線：白熱的分界，紅藍兩色往兩邊暈開——光暈直接畫在漸層裡（不用濾鏡），跟著兩半一起平移 */
+.pick .seam { position: absolute; left: calc((var(--a) + var(--b)) / 2 - 12vw - 40px); top: -25vh; width: 80px; height: 150vh; pointer-events: none;
+  translate: var(--shift) 0; rotate: atan2(calc(var(--a) - var(--b)), 100vh);
+  transition: translate .55s cubic-bezier(.2, .9, .2, 1), opacity .3s; will-change: translate; }
+.pick .seam::before, .pick .seam::after { content: ''; position: absolute; inset: 0; }
+.pick .seam::before { /* 外圈暈光：左紅右藍 */
+  background: linear-gradient(90deg, transparent, rgba(255, 90, 20, .35) 30%, rgba(255, 150, 60, .8) 46%, rgba(255, 255, 255, .95) 50%, rgba(80, 190, 255, .8) 54%, rgba(40, 170, 255, .35) 70%, transparent); }
+.pick .seam::after { /* 白熱的線本身 */
+  left: calc(50% - 1.5px); width: 3px; background: linear-gradient(180deg, #ffd7a0, #fff 50%, #c8f4ff); }
 .pick .hint { position: absolute; left: 50%; bottom: 5vh; translate: -50% 0; margin: 0; white-space: nowrap; font-size: 14px; letter-spacing: .2em;
   opacity: .7; pointer-events: none; text-shadow: 0 1px 8px #000; transition: opacity .3s; }
 .pick.chosen .hint, .pick.chosen .seam { opacity: 0; }
 .pick.out { opacity: 0; transition: opacity .6s; }
 @keyframes pulse { 50% { opacity: .4; transform: scale(.92); } }
-/* 滑鼠移到圖標所在的那一半：圖標後方放射光往外射＋圖標震動，兩邊各自不同
-   紅（固拉多）：鋸齒狀白熱衝擊環一圈圈炸開＋長短不一的尖銳光芒；圖標像地震一樣劇烈抖動、熱光閃爍
+/* 滑鼠移到圖標所在的那一半：圖標後方放射光往外射＋圖標震動，兩邊各自不同（全部只動 transform／opacity）
+   紅（固拉多）：白熱衝擊環一圈圈炸開＋長短不一的尖銳光芒；圖標像地震一樣劇烈抖動、熱光閃爍
    藍（蓋歐卡）：雙線水波紋一圈圈擴散＋細密柔和的光線反向旋轉；圖標像浪一樣左右擺盪、擠壓回彈 */
 .pick .burst { position: absolute; width: 96vmin; height: 96vmin; translate: -50% -50%; pointer-events: none; opacity: 0; scale: .6;
-  transition: opacity .25s, scale .5s cubic-bezier(.2, 1.4, .4, 1); }
-.pick .red .burst { left: 26%; top: 44%; } .pick .blue .burst { left: 74%; top: 52%; }
+  transition: opacity .25s, scale .5s cubic-bezier(.2, 1.4, .4, 1); will-change: opacity, scale; }
+.pick .red .burst { left: 38vw; top: 44%; } .pick .blue .burst { left: 86vw; top: 52%; }
 .pick .half:hover .burst { opacity: 1; scale: 1; }
-.pick .burst::before, .pick .burst::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
-.pick .burst i { position: absolute; inset: 0; border-radius: 50%; opacity: 0; }
-/* 紅：尖銳光芒（兩層不同數量的尖刺疊出長短不一）＋鋸齒衝擊環 */
+.pick .burst::before, .pick .burst::after { content: ''; position: absolute; inset: 0; border-radius: 50%; will-change: transform, opacity; }
+.pick .burst i { position: absolute; inset: 0; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
 .pick .red .burst::before {
   background: repeating-conic-gradient(from 3deg, rgba(255, 246, 200, .95) 0 .8deg, transparent .8deg 7.5deg),
               repeating-conic-gradient(from 0deg, rgba(255, 150, 40, .8) 0 1.6deg, transparent 1.6deg 13deg);
   -webkit-mask: radial-gradient(circle, transparent 14%, #000 17%, rgba(0, 0, 0, .55) 34%, transparent 58%);
           mask: radial-gradient(circle, transparent 14%, #000 17%, rgba(0, 0, 0, .55) 34%, transparent 58%);
   animation: rays-spin 9s linear infinite paused; }
-.pick .red .burst::after { background: radial-gradient(circle, rgba(255, 220, 120, .55), rgba(255, 90, 16, .25) 26%, transparent 46%); }
-.pick .red .burst i {
-  background: radial-gradient(circle, transparent 62%, rgba(255, 110, 16, .6) 64.6%, #fff6c8 65.8%, transparent 66.3%); }
+.pick .red .burst::after { background: radial-gradient(circle, rgba(255, 220, 120, .6), rgba(255, 90, 16, .28) 26%, transparent 46%); }
+.pick .red .burst i { background: radial-gradient(circle, transparent 62%, rgba(255, 110, 16, .6) 64.6%, #fff6c8 65.8%, transparent 66.3%); }
 .pick .red:hover .burst i { animation: shock-out .9s cubic-bezier(.1, .7, .3, 1) infinite; }
 .pick .red:hover .burst i:nth-child(2) { animation-delay: .3s; } .pick .red:hover .burst i:nth-child(3) { animation-delay: .6s; }
-/* 藍：細密柔光線＋雙線水波紋 */
 .pick .blue .burst::before {
   background: repeating-conic-gradient(from 0deg, rgba(220, 250, 255, .7) 0 .5deg, transparent .5deg 5deg);
   -webkit-mask: radial-gradient(circle, transparent 14%, rgba(0, 0, 0, .9) 18%, transparent 56%);
           mask: radial-gradient(circle, transparent 14%, rgba(0, 0, 0, .9) 18%, transparent 56%);
   animation: rays-spin 16s linear infinite reverse paused; }
-.pick .blue .burst::after { background: radial-gradient(circle, rgba(200, 248, 255, .5), rgba(42, 176, 255, .22) 28%, transparent 48%); }
-.pick .blue .burst i {
-  background: radial-gradient(circle, transparent 58%, rgba(220, 250, 255, .95) 61%, transparent 63%, transparent 65.5%, rgba(110, 215, 255, .7) 67%, transparent 69%); }
+.pick .blue .burst::after { background: radial-gradient(circle, rgba(200, 248, 255, .55), rgba(42, 176, 255, .25) 28%, transparent 48%); }
+.pick .blue .burst i { background: radial-gradient(circle, transparent 58%, rgba(220, 250, 255, .95) 61%, transparent 63%, transparent 65.5%, rgba(110, 215, 255, .7) 67%, transparent 69%); }
 .pick .blue:hover .burst i { animation: ripple-out 1.6s cubic-bezier(.2, .6, .4, 1) infinite; }
 .pick .blue:hover .burst i:nth-child(2) { animation-delay: .53s; } .pick .blue:hover .burst i:nth-child(3) { animation-delay: 1.06s; }
 .pick .half:hover .burst::before { animation-play-state: running; }
+/* 熱光／水光閃爍改成中心光的透明度與縮放（原本是在圖標上動濾鏡，每格都要重畫） */
+.pick .red:hover .burst::after { animation: flare .5s ease-in-out infinite alternate; }
+.pick .blue:hover .burst::after { animation: flare .5s ease-in-out infinite alternate; }
 /* 圖標震動 */
-.pick .red:hover .mark { animation: quake .32s linear infinite, heat .5s ease-in-out infinite alternate; }
-.pick .blue:hover .mark { animation: tide 1s ease-in-out infinite, sheen .5s ease-in-out infinite alternate; }
+.pick .red:hover .mark { animation: quake .32s linear infinite; }
+.pick .blue:hover .mark { animation: tide 1s ease-in-out infinite; }
 .pick .half:hover .glow { opacity: 1; animation-duration: 1s; }
-@keyframes rays-spin { to { rotate: 360deg; } }
+@keyframes rays-spin { to { transform: rotate(360deg); } }
+@keyframes flare { from { opacity: .7; transform: scale(.94); } to { opacity: 1; transform: scale(1.08); } }
 @keyframes shock-out { 0% { transform: scale(.22); opacity: 1; } 70% { opacity: .9; } 100% { transform: scale(1.05); opacity: 0; } }
 @keyframes ripple-out { 0% { transform: scale(.25); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 @keyframes quake {
@@ -180,14 +193,13 @@ b.r { color: var(--red-hot); } b.b { color: var(--blue-hot); }
   25% { transform: translate(5px, -3px) rotate(2.5deg); } 37% { transform: translate(-4px, -2px) rotate(-1.5deg); }
   50% { transform: translate(6px, 3px) rotate(3deg); } 62% { transform: translate(-5px, 1px) rotate(-2.5deg); }
   75% { transform: translate(3px, -4px) rotate(1.5deg); } 87% { transform: translate(-2px, 3px) rotate(-1deg); } }
-@keyframes heat { from { filter: drop-shadow(0 0 26px #ff6a10) brightness(1); } to { filter: drop-shadow(0 0 60px #ffb040) drop-shadow(0 0 14px #fff2c0) brightness(1.25); } }
 @keyframes tide {
   0%, 100% { transform: translate(0, 0) scale(1, 1) rotate(0); } 25% { transform: translate(-8px, 2px) scale(1.06, .95) rotate(-5deg); }
   50% { transform: translate(0, -7px) scale(.96, 1.06) rotate(0); } 75% { transform: translate(8px, 2px) scale(1.06, .95) rotate(5deg); } }
-@keyframes sheen { from { filter: drop-shadow(0 0 26px #2ab0ff) brightness(1); } to { filter: drop-shadow(0 0 56px #8fe6ff) drop-shadow(0 0 12px #e8fdff) brightness(1.2); } }
-@media (prefers-reduced-motion: reduce) { .pick .half:hover .mark, .pick .half:hover .burst i, .pick .half:hover .burst::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pick .half:hover .mark, .pick .half:hover .burst i, .pick .half:hover .burst::before, .pick .half:hover .burst::after { animation: none; } }
 @media (max-aspect-ratio: 4/5) {
-  .pick .red .mark, .pick .red .name, .pick .red .tag, .pick .red .burst { left: 30%; } .pick .blue .mark, .pick .blue .name, .pick .blue .tag, .pick .blue .burst { left: 70%; }
+  .pick .red .mark, .pick .red .name, .pick .red .tag, .pick .red .burst { left: 42vw; } .pick .blue .mark, .pick .blue .name, .pick .blue .tag, .pick .blue .burst { left: 82vw; }
+  .pick .red .glow { left: calc(42vw - 30vmin); } .pick .blue .glow { left: calc(82vw - 30vmin); }
 }
 
 /* ---------- 開場動畫 ---------- */
