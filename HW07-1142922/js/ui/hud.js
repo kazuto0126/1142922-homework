@@ -31,6 +31,7 @@ export function createHud(root) {
     <div class="btns">
       <button data-a="restart" title="重新開始">⟲ 重新開始</button>
       <button data-a="view" title="把鏡頭轉回預設角度">◎ 視角歸位</button>
+      <button data-a="music" title="背景音樂開關">🎵 音樂</button>
       <button data-a="sfx" title="音效開關">🔊 音效</button>
     </div>
     <div class="tip">拖曳旋轉棋盤・滾輪縮放</div>`;
