@@ -26,7 +26,7 @@ export async function loadModel(id) {
         if (o.isMesh) {
           o.castShadow = true; o.receiveShadow = true;
           const mats = Array.isArray(o.material) ? o.material : [o.material];
-          for (const m of mats) { m.transparent = true; m.userData.baseEmissive = m.emissiveIntensity ?? 1; }
+          for (const m of mats) m.userData.baseEmissive = m.emissiveIntensity ?? 1;
         }
       });
       return gltf;
@@ -76,7 +76,8 @@ export function modelActor(gltf, height, faceDir) {
   let current = null;
   return {
     group,
-    setOpacity(a) { for (const m of mats) { m.opacity = a; m.depthWrite = a > 0.95; } },
+    // 模型本身不透明；只有淡入淡出時才切到半透明，平常走不透明管線（不會和粒子排序錯亂）
+    setOpacity(a) { const t = a < 0.999; for (const m of mats) { if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.opacity = a; m.depthWrite = a > 0.95; } },
     glow(k) { for (const m of mats) if (m.emissive) m.emissiveIntensity = (m.userData.baseEmissive ?? 1) * k; },
     play(name, { loop = false } = {}) {
       const clip = gltf.animations.find(c => c.name === name);
