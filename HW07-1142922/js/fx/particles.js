@@ -73,6 +73,41 @@ export function createParticles(scene) {
     rings.push({ m, t: 0, dur: ms / 1000, to, opacity });
   }
 
+  // 銳利的衝擊波：外緣一條極細的白熱刀鋒，後面拖一段很短的陣營色殘光；
+  // 紅（固拉多）的刀鋒是一顆顆碎岩般的鋸齒，藍（蓋歐卡）是乾淨的剃刀邊。擴散先快後停、隨後變細消失。
+  const shockGeo = new THREE.CircleGeometry(1, 96);
+  shockGeo.rotateX(-Math.PI / 2);
+  const SHOCK_VS = `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+  const SHOCK_FS = `
+    uniform vec3 uColor; uniform float uK, uTeeth, uJag, uSeed, uOpacity;
+    varying vec2 vP;
+    void main(){
+      float r = length(vP), a = atan(vP.y, vP.x) / 6.2831853 + 0.5;
+      float tooth = abs(fract(a * uTeeth + uSeed) * 2.0 - 1.0);        // 0 = 齒尖、1 = 齒縫
+      tooth = mix(tooth, abs(fract(a * uTeeth * 2.3 + uSeed * 3.1) * 2.0 - 1.0), 0.35);
+      float edge = 1.0 - uJag * tooth;
+      float d = (edge - r) * (1.0 + uK * 4.0);                           // 越往後越細
+      if (d < 0.0) discard;
+      float core = exp(-d * 55.0);                                      // 白熱刀鋒
+      float trail = exp(-d * 14.0);                                // 陣營色殘光
+      vec3 col = uColor * trail * 1.6 + mix(uColor, vec3(1.0, 0.98, 0.92), 0.8) * core * 4.0;
+      float fade = (1.0 - smoothstep(0.35, 1.0, uK)) * uOpacity;
+      gl_FragColor = vec4(col * fade, 1.0);
+    }`;
+  function shock(at, color, { to = 2.4, ms = 400, y = 0.04, teeth = 0, jag = 0, opacity = 1 } = {}) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(color) }, uK: { value: 0 }, uTeeth: { value: teeth }, uJag: { value: jag }, uSeed: { value: Math.random() }, uOpacity: { value: opacity } },
+      vertexShader: SHOCK_VS, fragmentShader: SHOCK_FS,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+    });
+    const m = new THREE.Mesh(shockGeo, mat);
+    m.position.set(at.x, y, at.z);
+    m.rotation.y = Math.random() * 6.28;
+    m.scale.setScalar(0.05);
+    scene.add(m);
+    rings.push({ m, t: 0, dur: ms / 1000, to, opacity, shock: true });
+  }
+
   // 貼著棋盤的光束（連翻時從落子點裂向被翻的棋子：紅＝岩漿裂縫，藍＝水流）
   const beams = [];
   const beamGeo = new THREE.PlaneGeometry(1, 1);
@@ -107,17 +142,18 @@ export function createParticles(scene) {
   }
 
   return {
-    emit, ring, beam, pillar,
+    emit, ring, shock, beam, pillar,
     /** 落子衝擊：紅＝裂地噴岩漿碎石；藍＝水花與漣漪 */
     impact(at, side) {
       if (side === RED) {
         emit({ at, count: 40, palette: 'lava', speed: 3.5, up: 3, life: 0.8, size: 0.22 });
         emit({ at, count: 18, palette: 'rock', speed: 2.5, up: 4, life: 1.0, gravity: 12, size: 0.3, dragK: 0.5 });
-        ring(at, 0xff5a10, { to: 2.2, ms: 500 });
+        shock(at, 0xff7a10, { to: 2.5, ms: 380, teeth: 13, jag: 0.09 });
+        setTimeout(() => shock(at, 0xffb040, { to: 1.5, ms: 320, teeth: 9, jag: 0.12, opacity: 0.7 }), 70);
       } else {
         emit({ at, count: 45, palette: 'water', speed: 1.6, up: 5, life: 0.9, gravity: 11, size: 0.2, dragK: 0.6, radius: 0.3 });
-        ring(at, 0x40c8ff, { to: 2.0, ms: 650 });
-        setTimeout(() => ring(at, 0x9fe8ff, { to: 1.4, ms: 600, opacity: 0.6 }), 140);
+        shock(at, 0x2ac0ff, { to: 2.4, ms: 420 });
+        setTimeout(() => shock(at, 0x8fe6ff, { to: 1.5, ms: 360, opacity: 0.75 }), 110);
       }
     },
     /** 翻面中途：顏色交換的爆發（水變岩漿、岩漿變水） */
@@ -145,8 +181,8 @@ export function createParticles(scene) {
         const r = rings[j];
         r.t += dt;
         const k = Math.min(1, r.t / r.dur);
-        r.m.scale.setScalar(0.1 + r.to * (1 - (1 - k) ** 3));
-        r.m.material.opacity = r.opacity * (1 - k);
+        if (r.shock) { r.m.scale.setScalar(0.05 + r.to * (1 - (1 - k) ** 4)); r.m.material.uniforms.uK.value = k; }
+        else { r.m.scale.setScalar(0.1 + r.to * (1 - (1 - k) ** 3)); r.m.material.opacity = r.opacity * (1 - k); }
         if (k >= 1) { r.m.removeFromParent(); r.m.material.dispose(); rings.splice(j, 1); }
       }
       for (let j = pillars.length - 1; j >= 0; j--) {
