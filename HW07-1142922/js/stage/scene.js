@@ -16,11 +16,11 @@ function makeSky() {
     side: THREE.BackSide, depthWrite: false, toneMapped: false, fog: false,
     uniforms: {
       uBias: { value: 0 }, uTime: { value: 0 }, uFlash: { value: new THREE.Vector3() },
-      uSun: { value: SUN_DIR.clone() }, uBolt: { value: 0 }, uBoltDir: { value: new THREE.Vector3(0.8, 0.3, -0.5).normalize() },
+      uSun: { value: SUN_DIR.clone() }, uBolt: { value: 0 }, uDark: { value: 0 }, uBoltDir: { value: new THREE.Vector3(0.8, 0.3, -0.5).normalize() },
     },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
-      varying vec3 vDir; uniform float uBias; uniform float uTime; uniform vec3 uFlash; uniform vec3 uSun; uniform float uBolt; uniform vec3 uBoltDir;
+      varying vec3 vDir; uniform float uBias; uniform float uTime; uniform vec3 uFlash; uniform vec3 uSun; uniform float uBolt; uniform vec3 uBoltDir; uniform float uDark;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
@@ -62,6 +62,7 @@ function makeSky() {
         float bd = max(dot(d, uBoltDir), 0.0);
         col += vec3(0.55,0.7,1.0) * uBolt * t * (pow(bd, 40.0) * 0.9 + cloud * pow(bd, 6.0) * 0.45 + 0.04);
 
+        col *= 1.0 - uDark * 0.7; // 開場時把天空壓暗（濃煙、暴風雨）
         col += uFlash * smoothstep(0.0, 0.6, d.y + 0.2);
         if (d.y < 0.0) col *= 0.6;
         gl_FragColor = vec4(col, 1.0);
@@ -153,6 +154,45 @@ function lavaRockTexture() {
   return t;
 }
 
+/** 火山的貼圖：u 沿著山繞一圈、v 從山腳到山頂。顏色是暗褐火山岩與灰燼，發光圖是從火山口往下流的岩漿河。 */
+function volcanoTextures() {
+  const W = 1024, H = 1024;
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const c = mk(), x = c.getContext('2d'), e = mk(), ex = e.getContext('2d');
+  let sd = 11; const rand = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const g = x.createLinearGradient(0, 0, 0, H); // 圓錐的 v=1 在山頂（畫布上方）
+  g.addColorStop(0, '#2a1d1a'); g.addColorStop(0.5, '#3a2620'); g.addColorStop(1, '#4a3428');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 16000; i++) { // 岩塊與灰燼顆粒
+    const px = rand() * W, py = rand() * H, r = rand() * 4 + 0.6;
+    x.fillStyle = rand() < 0.55 ? `rgba(0,0,0,${rand() * 0.45})` : `rgba(150,120,100,${rand() * 0.18})`;
+    x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
+  }
+  x.strokeStyle = 'rgba(0,0,0,0.5)'; // 溝壑：往下的深色紋
+  for (let k = 0; k < 60; k++) { let px = rand() * W, py = rand() * H * 0.3; x.lineWidth = 1 + rand() * 4; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 12; j++) { px += (rand() - 0.5) * 24; py += 40 + rand() * 40; x.lineTo(px, py); } x.stroke(); }
+  ex.fillStyle = '#000'; ex.fillRect(0, 0, W, H);
+  // 岩漿河：從山頂往下流，越往下越細越暗；兩邊加一圈冷卻的暗紅
+  for (let k = 0; k < 9; k++) {
+    let px = (k / 9 + rand() * 0.05) * W, py = 0;
+    const len = H * (0.45 + rand() * 0.45), pts = [[px, py]];
+    while (py < len) { px += (rand() - 0.5) * 30; py += 18 + rand() * 20; pts.push([px, py]); }
+    for (const [col, w, blur] of [['rgba(120,20,0,0.7)', 16, 0], ['#ff5a10', 7, 14], ['#ffd070', 2.5, 6]]) {
+      ex.save(); ex.strokeStyle = col; ex.lineCap = 'round'; ex.lineJoin = 'round'; if (blur) { ex.shadowColor = '#ff3a00'; ex.shadowBlur = blur; }
+      for (let i = 1; i < pts.length; i++) {
+        ex.lineWidth = w * (1 - i / pts.length * 0.75);
+        ex.beginPath(); ex.moveTo(...pts[i - 1]); ex.lineTo(...pts[i]); ex.stroke();
+      }
+      ex.restore();
+    }
+  }
+  const rim = ex.createLinearGradient(0, 0, 0, H * 0.12); // 火山口邊緣被岩漿照亮
+  rim.addColorStop(0, 'rgba(255,110,30,0.9)'); rim.addColorStop(1, 'rgba(255,60,0,0)');
+  ex.fillStyle = rim; ex.fillRect(0, 0, W, H * 0.12);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const glow = new THREE.CanvasTexture(e); glow.colorSpace = THREE.SRGBColorSpace;
+  return { map, glow };
+}
+
 function makeLand() {
   // 左半邊的火山大地：凹凸不平的岩盤，裂縫透出岩漿光
   const geo = new THREE.CylinderGeometry(26, 30, 3, 96, 6, false);
@@ -172,24 +212,36 @@ function makeLand() {
   plate.position.set(-36, -2.0, -4);
   plate.receiveShadow = true;
   land.add(plate);
-  // 兩座火山，火山口發光
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x241612, roughness: 0.95, flatShading: true });
-  for (const [x, z, r, h] of [[-34, -26, 11, 13], [-48, -6, 8, 9]]) {
-    const cg = new THREE.ConeGeometry(r, h, 18, 6, true);
+  // 兩座火山：不規則的山脊和溝壑，山坡上有往下流的岩漿河，火山口發光
+  const { map: volMap, glow: volGlow } = volcanoTextures();
+  const rockMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: volMap, roughness: 0.95, metalness: 0.02,
+    emissive: 0xffffff, emissiveMap: volGlow, emissiveIntensity: 1.4, bumpMap: volMap, bumpScale: 3,
+  });
+  for (const [x, z, r, h, seed] of [[-34, -26, 11, 13, 1], [-48, -6, 8, 9, 2]]) {
+    const cg = new THREE.ConeGeometry(r, h, 72, 28, true);
     const p = cg.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i);
-      if (y > h / 2 - 0.01) { p.setX(i, p.getX(i) * 0.18 + 0.01); p.setZ(i, p.getZ(i) * 0.18); } // 削平山頂
-      else { const n = 1 + Math.sin(i * 12.9898) * 0.08; p.setX(i, p.getX(i) * n); p.setZ(i, p.getZ(i) * n); }
+      const y = p.getY(i), px = p.getX(i), pz = p.getZ(i);
+      const a = Math.atan2(pz, px), k = (y + h / 2) / h; // k：0 山腳 → 1 山頂
+      if (k > 0.985) { p.setX(i, px * 0.18 + 0.01); p.setZ(i, pz * 0.18); continue; } // 削平山頂（火山口）
+      // 山脊與溝壑：沿著角度的多層雜訊，越往山腳越明顯；山腰略微凹，輪廓才不會像金字塔
+      const ridge = Math.sin(a * 9 + seed) * 0.07 + Math.sin(a * 23 + seed * 3) * 0.035 + Math.sin(a * 5 + seed * 7) * 0.06;
+      const bulge = 1 - 0.12 * Math.sin(k * Math.PI);
+      const m = (1 + ridge * (1 - k * 0.6)) * bulge;
+      p.setX(i, px * m); p.setZ(i, pz * m);
+      p.setY(i, y + Math.sin(a * 13 + seed) * 0.12 * (1 - k));
     }
     cg.computeVertexNormals();
     const cone = new THREE.Mesh(cg, rockMat);
     cone.position.set(x, h / 2 - 1.2, z);
+    cone.castShadow = true; cone.receiveShadow = true;
     land.add(cone);
-    const crater = new THREE.Mesh(new THREE.CircleGeometry(r * 0.17, 20),
-      new THREE.MeshBasicMaterial({ color: 0xff7a20, toneMapped: false }));
+    // 火山口：一圈岩漿池
+    const crater = new THREE.Mesh(new THREE.CircleGeometry(r * 0.19, 28),
+      new THREE.MeshBasicMaterial({ color: 0xff8a2a, toneMapped: false }));
     crater.rotation.x = -Math.PI / 2;
-    crater.position.set(x, h - 1.25, z);
+    crater.position.set(x, h - 1.3, z);
     land.add(crater);
     const glow = new THREE.PointLight(0xff5010, 40, 25, 1.5);
     glow.position.set(x, h + 1, z);
@@ -330,6 +382,15 @@ export function createScene(canvas) {
         camera.position.lerpVectors(from, HOME, k);
         controls.target.lerpVectors(tgt, new THREE.Vector3(0, 0, 0.3), k);
       }, { ease: ease.inOutCubic });
+    },
+    /** 開場／標題時解除鏡頭的距離與角度限制（電影鏡頭會仰拍、貼近）；false 恢復對局時的限制。 */
+    /** 天空壓暗 0～1（開場用） */
+    setSkyDark(k) { sky.material.uniforms.uDark.value = k; },
+    freeCamera(on) {
+      Object.assign(controls, on
+        ? { minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI }
+        : { minDistance: 9, maxDistance: 26, minPolarAngle: Math.PI * 0.08, maxPolarAngle: Math.PI * 0.44 });
+      controls.enableDamping = !on;
     },
     /** -1 全紅 … +1 全藍 */
     setBias(t) { bias = Math.max(-1, Math.min(1, t)); },

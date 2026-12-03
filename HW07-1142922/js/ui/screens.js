@@ -2,6 +2,29 @@
 import { emblemDataURL } from '../assets/emblems.js';
 import { RED, BLUE } from '../core/rules.js';
 
+/** 點擊進入：瀏覽器要使用者先點一下才能放聲音，所以開場動畫前先有這一頁。 */
+export function showBoot(root) {
+  const el = document.createElement('section');
+  el.className = 'screen boot';
+  el.innerHTML = `
+    <div>
+      <div class="orbs">
+        <img class="orb red" alt="Ω" src="${emblemDataURL('red', 180)}">
+        <img class="orb blue" alt="α" src="${emblemDataURL('blue', 180)}">
+      </div>
+      <h2>始源對決黑白棋</h2>
+      <p>點擊畫面進入（建議開啟聲音）</p>
+    </div>`;
+  root.appendChild(el);
+  return new Promise(resolve => {
+    el.addEventListener('click', () => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 600);
+      resolve();
+    }, { once: true });
+  });
+}
+
 export function showTitle(root) {
   const el = document.createElement('section');
   el.className = 'screen title';

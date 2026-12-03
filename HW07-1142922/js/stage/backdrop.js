@@ -3,6 +3,7 @@
 // 蓋歐卡那邊是「始源之海」：暴雨、雷雲、偶爾落雷照亮海面；
 // 遠方正中間立著天空之柱（傳說中讓兩者停戰的地方），塔頂一點翠綠的光。
 import * as THREE from 'three';
+import { loadModel } from '../fx/models.js';
 
 function prng(seed) { let x = seed >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
 
@@ -178,6 +179,17 @@ export function createBackdrop({ scene, sky, ocean, land }) {
   pillar.position.set(34, -3, -185);
   pillar.scale.setScalar(0.75);
   group.add(pillar);
+  // 使用者做了天空之柱的模型（建模需求.md 4.3）就換上，高度縮到和程式版一樣（約 37 公尺）
+  loadModel('sky_pillar').then(gltf => {
+    if (!gltf) return;
+    const m = gltf.scene;
+    const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
+    const k = 50 / Math.max(size.y, 1e-3);
+    m.scale.setScalar(k); m.position.y = -box.min.y * k;
+    m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.fog = true; } });
+    const glow = pillar.userData.glow;
+    pillar.clear(); pillar.add(m, glow); glow.position.y = size.y * k + 4;
+  });
 
   // 遠山：固拉多那邊一排鋸齒火山稜線
   // 一條連續的稜線（環形帶子，上緣用雜訊做出山峰），也用空氣透視上色
@@ -241,15 +253,15 @@ export function createBackdrop({ scene, sky, ocean, land }) {
   scene.add(boltLight);
   let nextBolt = 3, boltT = -1;
 
-  function strike(t) {
-    const z = -60 - rand() * 80, x = 14 + rand() * (-z * 0.45); // 落在畫面右半邊看得到的範圍
+  function strike(t, at = null) {
+    const z = at ? at.z : -60 - rand() * 80, x = at ? at.x : 14 + rand() * (-z * 0.45); // 落在畫面右半邊看得到的範圍
     bolt.geometry.dispose();
     bolt.geometry = boltGeometry(rand, new THREE.Vector3(x, 60, z), new THREE.Vector3(x + (rand() - 0.5) * 16, -1.5, z + (rand() - 0.5) * 10));
     sky.material.uniforms.uBoltDir.value.set(x, 35, z).normalize();
     boltT = t;
   }
 
-  let amount = 1, pending = false;
+  let amount = 1, pending = false, pendingAt = null;
   return {
     pillar, rain: rainLines, embers: emberPts, sunLight,
     /** 依畫質等級調整天氣粒子（0～1） */
@@ -259,7 +271,8 @@ export function createBackdrop({ scene, sky, ocean, land }) {
       emberPts.geometry.setDrawRange(0, Math.floor(500 * k));
     },
     /** 手動打一道雷（召喚蓋歐卡時用） */
-    strike() { pending = true; },
+    /** 打一道雷；at = {x, z} 指定位置（開場用），不給就隨機 */
+    strike(at = null) { pending = true; pendingAt = at; },
     update(dt, t, bias) {
       rainLines.material.uniforms.uTime.value = t;
       emberPts.material.uniforms.uTime.value = t;
@@ -275,7 +288,7 @@ export function createBackdrop({ scene, sky, ocean, land }) {
       }
       pillar.userData.glow.material.opacity = 0.55 + Math.sin(t * 0.8) * 0.2;
       // 落雷：每 4～10 秒一次，亮兩三下
-      if (pending || t > nextBolt) { pending = false; strike(t); nextBolt = t + 4 + rand() * 6; }
+      if (pending || t > nextBolt) { strike(t, pending ? pendingAt : null); pending = false; pendingAt = null; nextBolt = t + 4 + rand() * 6; }
       const e = boltT < 0 ? 99 : t - boltT;
       const flash = e < 0.55 ? Math.max(0, Math.sin(e * 38) * (1 - e / 0.55)) : 0;
       boltMat.opacity = flash;

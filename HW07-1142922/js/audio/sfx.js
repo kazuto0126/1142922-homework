@@ -161,6 +161,23 @@ const SOUNDS = {
     tone(c, o, { type: 'sawtooth', f: 82, t: 0.8, dur: 1.5, peak: 0.12, attack: 0.1 });
   },
   hover: (c, o) => tone(c, o, { f: 1400, dur: 0.04, peak: 0.05 }),
+  // ---- 開場動畫 ----
+  quake: (c, o) => { // 火山轟鳴：低頻滾動的地鳴＋幾聲碎石爆裂
+    tone(c, o, { f: 42, f2: 30, dur: 2.2, peak: 0.85, attack: 0.25 });
+    noise(c, o, { type: 'lowpass', f: 180, f2: 90, dur: 2.4, peak: 0.8, attack: 0.3 });
+    for (let k = 0; k < 6; k++) noise(c, o, { type: 'bandpass', f: 600 + k * 250, q: 1.2, t: 0.6 + k * 0.17, dur: 0.1, peak: 0.3 });
+    boom(c, o, 0.55, 0.9, 75);
+  },
+  thunder: (c, o) => { // 落雷：尖銳的劈裂聲，接著長長的雷鳴
+    noise(c, o, { type: 'highpass', f: 3000, dur: 0.08, peak: 0.8 });
+    noise(c, o, { type: 'bandpass', f: 1800, f2: 300, q: 0.8, t: 0.02, dur: 0.35, peak: 0.6 });
+    noise(c, o, { type: 'lowpass', f: 400, f2: 60, t: 0.15, dur: 2.2, peak: 0.8, attack: 0.08 });
+    tone(c, o, { f: 60, f2: 32, t: 0.12, dur: 1.4, peak: 0.6 });
+  },
+  whoosh: (c, o) => { // 衝上天空的呼嘯
+    noise(c, o, { type: 'bandpass', f: 300, f2: 5000, q: 1.2, dur: 0.9, peak: 0.6, attack: 0.55 });
+    tone(c, o, { type: 'sawtooth', f: 90, f2: 400, dur: 0.85, peak: 0.08, attack: 0.5 });
+  },
   start: (c, o) => {
     noise(c, o, { type: 'bandpass', f: 200, f2: 4000, q: 1.5, dur: 0.8, peak: 0.4, attack: 0.5 });
     boom(c, o, 0.75, 0.9, 90);

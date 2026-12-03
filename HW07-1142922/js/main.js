@@ -13,7 +13,8 @@ import { createAiClient } from './core/aiClient.js';
 import { createSequencer } from './core/sequencer.js';
 import { unlock, duck, setMuted, getMuted } from './audio/engine.js';
 import { createHud } from './ui/hud.js';
-import { showTitle, showResult } from './ui/screens.js';
+import { showBoot, showTitle, showResult } from './ui/screens.js';
+import { createOpening } from './fx/opening.js';
 import { createEnding } from './fx/ending.js';
 import { createSummons } from './fx/summon.js';
 import { summonPlan } from './core/allies.js';
@@ -172,20 +173,30 @@ function applyAutoQuality() {
   backdrop.setDetail(q.particles);
   window.__hw07.tier = tier;
 }
-// 開場：鏡頭在低角度慢慢環繞，看得到兩邊的天氣和遠方的天空之柱；按下開始再飛回棋盤上方
-stage.controls.enabled = false;
-const stopTitleCam = stage.onFrame((dt, t) => {
+// 開場流程：點擊進入（解鎖聲音）→ 開場動畫（可跳過）→ 標題畫面（鏡頭低角度環繞）→ 開始對戰
+const opening = createOpening({ stage, fx, backdrop, sfx, root: ui });
+const titleCam = (dt, t) => {
   const a = Math.sin(t * 0.08) * 0.35;
   stage.camera.position.set(Math.sin(a) * 15, 4.2 + Math.sin(t * 0.13) * 0.4, Math.cos(a) * 15);
   stage.controls.target.set(0, 3.2, -6);
-});
-showTitle(ui).then(async () => {
+};
+stage.controls.enabled = false;
+stage.freeCamera(true);
+let stopTitleCam = stage.onFrame(titleCam);
+(async () => {
+  await showBoot(ui);
+  unlock();
   stopTitleCam();
-  applyAutoQuality(); unlock(); sfx('start');
+  await opening.play();
+  stopTitleCam = stage.onFrame(titleCam);
+  await showTitle(ui);
+  stopTitleCam();
+  applyAutoQuality(); sfx('start');
   await stage.resetView();
+  stage.freeCamera(false);
   stage.controls.enabled = true;
   started = true; refreshHints();
-});
+})();
 
 // ---------- 滑鼠／觸控 ----------
 function pickCell(e) {
@@ -209,4 +220,4 @@ canvas.addEventListener('pointerup', e => {
   if (idx >= 0) playerMove(idx);
 });
 
-window.__hw07 = { stage, backdrop, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };
+window.__hw07 = { stage, backdrop, opening, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };

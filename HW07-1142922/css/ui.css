@@ -84,12 +84,29 @@ b.r { color: var(--red-hot); } b.b { color: var(--blue-hot); }
 .go:hover { transform: scale(1.06); }
 .id { margin-top: 18px; font-size: 13px; opacity: .5; }
 
+/* ---------- 點擊進入 ---------- */
+.boot { background: radial-gradient(ellipse at 50% 50%, #120a10 0%, #030308 70%); cursor: pointer; transition: opacity .6s; }
+.boot.out { opacity: 0; pointer-events: none; }
+.boot .orbs .orb { width: 96px; height: 96px; }
+.boot h2 { font-size: 22px; letter-spacing: 8px; margin: 22px 0 8px; opacity: .9; }
+.boot p { opacity: .55; font-size: 14px; animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+
+/* ---------- 開場動畫 ---------- */
+.opening { position: absolute; inset: 0; z-index: 9; cursor: pointer; transition: opacity .6s; }
+.opening.out { opacity: 0; pointer-events: none; }
+.opening .bar { position: absolute; left: 0; right: 0; height: 9vh; background: #000; }
+.opening .bar.top { top: 0; } .opening .bar.bottom { bottom: 0; }
+.opening .speed { position: absolute; inset: 0; width: 100%; height: 100%; }
+.opening .flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.opening .skip { position: absolute; right: 18px; bottom: calc(9vh + 10px); margin: 0; font-size: 13px; opacity: .55; letter-spacing: 1px; }
+
 /* ---------- 結算 ---------- */
 .result { background: rgba(2, 6, 16, 0); transition: background .6s; pointer-events: none; }
 .result.in { background: rgba(2, 6, 16, .55); pointer-events: auto; }
 /* 結算時記分板淡出，避免和結算文字重疊 */
 .hud { transition: opacity .5s; }
-:has(> .result.in) > .hud, :has(> .title:not(.out)) > .hud { opacity: 0; pointer-events: none; }
+:has(> .result.in) > .hud, :has(> .title:not(.out)) > .hud, :has(> .boot) > .hud, :has(> .opening) > .hud { opacity: 0; pointer-events: none; }
 .result-inner { opacity: 0; transform: scale(.85); transition: opacity .6s, transform .6s cubic-bezier(.2, 1.4, .4, 1); }
 .result.in .result-inner { opacity: 1; transform: none; }
 .r-title { font-size: 20px; letter-spacing: 6px; opacity: .85; }
