@@ -3,6 +3,7 @@ import { createScene } from './stage/scene.js';
 import { createBoard } from './stage/board.js';
 import { createDiscs } from './stage/discs.js';
 import { createHints } from './stage/hints.js';
+import { createBackdrop } from './stage/backdrop.js';
 import { createParticles, setParticleScale } from './fx/particles.js';
 import { pickTier, tierSettings } from './core/autoQuality.js';
 import { wait } from './stage/tween.js';
@@ -27,8 +28,9 @@ const board = createBoard(stage.scene);
 const discs = createDiscs(stage.scene, board);
 const hints = createHints(stage.scene, board, discs);
 const fx = createParticles(stage.scene);
+const backdrop = createBackdrop(stage);
 const summons = createSummons({ stage, board, fx, sfx, duck });
-stage.onFrame((dt, t) => { discs.update(dt, t); hints.update(dt, t); fx.update(dt); summons.update(dt); });
+stage.onFrame((dt, t) => { backdrop.update(dt, t, stage.sky.material.uniforms.uBias.value); board.update(t); discs.update(dt, t); hints.update(dt, t); fx.update(dt); summons.update(dt); });
 
 const game = new Game();
 discs.syncAll(game.board);
@@ -66,6 +68,7 @@ async function playMoveFx(res) {
   if (res.corner) await summons.cornerFlare(res.idx, res.side);
   const restore = await stage.cinematic(SUMMON_VIEW, plan.short ? 350 : 600);
   try {
+    if (res.side === BLUE) backdrop.strike(); // 蓋歐卡登場時落一道雷
     await summons.summonLegend(res.side, { short: plan.short });
     if (plan.ally) { await summons.summonAlly(plan.ally, res.idx, res.side); hooks.onAllyDocked(plan.ally, res.idx, res.side); }
   } finally { await restore(plan.short ? 350 : 600); }
@@ -166,9 +169,23 @@ function applyAutoQuality() {
   const q = tierSettings(tier);
   stage.setQuality({ pixelRatio: Math.min(window.devicePixelRatio || 1, q.pixelRatioCap), bloom: q.bloom, shadows: q.shadows });
   setParticleScale(q.particles);
+  backdrop.setDetail(q.particles);
   window.__hw07.tier = tier;
 }
-showTitle(ui).then(() => { applyAutoQuality(); unlock(); sfx('start'); started = true; refreshHints(); });
+// 開場：鏡頭在低角度慢慢環繞，看得到兩邊的天氣和遠方的天空之柱；按下開始再飛回棋盤上方
+stage.controls.enabled = false;
+const stopTitleCam = stage.onFrame((dt, t) => {
+  const a = Math.sin(t * 0.08) * 0.35;
+  stage.camera.position.set(Math.sin(a) * 15, 4.2 + Math.sin(t * 0.13) * 0.4, Math.cos(a) * 15);
+  stage.controls.target.set(0, 3.2, -6);
+});
+showTitle(ui).then(async () => {
+  stopTitleCam();
+  applyAutoQuality(); unlock(); sfx('start');
+  await stage.resetView();
+  stage.controls.enabled = true;
+  started = true; refreshHints();
+});
 
 // ---------- 滑鼠／觸控 ----------
 function pickCell(e) {
@@ -192,4 +209,4 @@ canvas.addEventListener('pointerup', e => {
   if (idx >= 0) playerMove(idx);
 });
 
-window.__hw07 = { stage, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };
+window.__hw07 = { stage, backdrop, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };

@@ -1,7 +1,6 @@
 // 3D 場景：天空（紅藍兩半，跟著優勢方偏移）、左邊火山大地、右邊海洋、燈光、光暈、可旋轉鏡頭。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -10,63 +9,123 @@ import { updateTweens, tween, ease } from './tween.js';
 
 const HOME = new THREE.Vector3(0, 11.5, 10.5);
 
+export const SUN_DIR = new THREE.Vector3(-0.5, 0.2, -0.84).normalize(); // 固拉多那邊的烈日方向
+
 function makeSky() {
   const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, toneMapped: false,
-    uniforms: { uBias: { value: 0 }, uTime: { value: 0 }, uFlash: { value: new THREE.Vector3() } },
+    side: THREE.BackSide, depthWrite: false, toneMapped: false, fog: false,
+    uniforms: {
+      uBias: { value: 0 }, uTime: { value: 0 }, uFlash: { value: new THREE.Vector3() },
+      uSun: { value: SUN_DIR.clone() }, uBolt: { value: 0 }, uBoltDir: { value: new THREE.Vector3(0.8, 0.3, -0.5).normalize() },
+    },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
-      varying vec3 vDir; uniform float uBias; uniform float uTime; uniform vec3 uFlash;
+      varying vec3 vDir; uniform float uBias; uniform float uTime; uniform vec3 uFlash; uniform vec3 uSun; uniform float uBolt; uniform vec3 uBoltDir;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+      float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=.5; } return v; }
       void main(){
         vec3 d = normalize(vDir);
         float h = clamp(d.y, -0.2, 1.0);
-        float t = smoothstep(-0.55, 0.55, d.x * 0.85 + uBias * 0.95);
-        vec3 redTop = vec3(0.10,0.015,0.01), redHor = vec3(0.85,0.22,0.05);
-        vec3 blueTop = vec3(0.005,0.02,0.08), blueHor = vec3(0.06,0.35,0.62);
+        // t：0＝固拉多（紅）那半邊，1＝蓋歐卡（藍）那半邊；優勢方會把分界推過去
+        float t = smoothstep(-0.45, 0.35, d.x * 0.85 + uBias * 0.95);
+        // 紅：終結之地的烈日天空；藍：始源之海的暴風雨天空
+        vec3 redTop = vec3(0.16,0.03,0.015), redHor = vec3(1.0,0.36,0.08);
+        vec3 blueTop = vec3(0.006,0.014,0.04), blueHor = vec3(0.03,0.13,0.28);
         vec3 top = mix(redTop, blueTop, t), hor = mix(redHor, blueHor, t);
-        vec3 col = mix(hor, top, pow(max(h, 0.0), 0.55));
-        // 雲：紅邊是火山灰，藍邊是雨雲
-        vec2 uv = d.xz / max(d.y + 0.25, 0.08) * 1.6 + vec2(uTime * 0.01, 0.0);
-        float n = noise(uv) * 0.6 + noise(uv * 2.3) * 0.3 + noise(uv * 5.1) * 0.1;
-        float cloud = smoothstep(0.45, 0.85, n) * smoothstep(0.0, 0.35, d.y);
-        col = mix(col, mix(vec3(0.18,0.05,0.03), vec3(0.06,0.1,0.16), t), cloud * 0.65);
+        vec3 col = mix(hor, top, pow(max(h, 0.0), 0.5));
+        // 地平線上一條熱霧／海霧
+        col += mix(vec3(1.0,0.45,0.12), vec3(0.1,0.35,0.55), t) * exp(-abs(d.y) * 18.0) * 0.35;
+
+        // 烈日：日輪＋光暈＋緩慢旋轉的光芒
+        float sd = max(dot(d, uSun), 0.0);
+        vec3 sunCol = vec3(1.0, 0.62, 0.22);
+        float rays = 0.0;
+        { vec3 up = normalize(cross(uSun, vec3(0,1,0))); vec3 vv = cross(up, uSun);
+          float ang = atan(dot(d, vv), dot(d, up));
+          rays = pow(0.5 + 0.5 * sin(ang * 18.0 + uTime * 0.15) * sin(ang * 7.0 - uTime * 0.1), 3.0); }
+        float sunK = (1.0 - t);
+        col += sunCol * (smoothstep(0.9993, 0.9997, sd) * 6.0 + pow(sd, 90.0) * 1.6 + pow(sd, 10.0) * 0.45 + rays * pow(sd, 5.0) * 0.5) * sunK;
+
+        // 雲：紅邊是被陽光照亮的火山灰，藍邊是低垂的厚重雨雲
+        vec2 uv = d.xz / max(d.y + 0.22, 0.06) * 1.3 + vec2(uTime * 0.012, uTime * 0.004);
+        float n = fbm(uv);
+        float cover = mix(0.55, 0.38, t);
+        float cloud = smoothstep(cover, cover + 0.28, n) * smoothstep(-0.02, 0.3, d.y);
+        vec3 ash = mix(vec3(0.32,0.09,0.04), vec3(1.0,0.5,0.2), pow(sd, 4.0) * 0.8);
+        vec3 storm = vec3(0.035,0.05,0.08) + vec3(0.25,0.35,0.5) * (1.0 - n) * 0.25;
+        col = mix(col, mix(ash, storm, t), cloud * mix(0.6, 0.92, t));
+        // 雨幕：藍邊靠近地平線的垂直灰紗
+        col = mix(col, vec3(0.08,0.13,0.2), t * smoothstep(0.35, 0.0, d.y) * (0.35 + 0.25 * noise(vec2(d.x * 40.0, uTime * 3.0))));
+        // 閃電：照亮附近的雲
+        float bd = max(dot(d, uBoltDir), 0.0);
+        col += vec3(0.55,0.7,1.0) * uBolt * t * (pow(bd, 40.0) * 0.9 + cloud * pow(bd, 6.0) * 0.45 + 0.04);
+
         col += uFlash * smoothstep(0.0, 0.6, d.y + 0.2);
         if (d.y < 0.0) col *= 0.6;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
-  return new THREE.Mesh(new THREE.SphereGeometry(200, 48, 24), mat);
+  return new THREE.Mesh(new THREE.SphereGeometry(200, 64, 32), mat);
 }
 
 function makeOcean() {
-  const geo = new THREE.PlaneGeometry(260, 260, 160, 160);
+  const geo = new THREE.PlaneGeometry(260, 260, 200, 200);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
-    transparent: false,
-    uniforms: { uTime: { value: 0 }, uBias: { value: 0 }, uSurge: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uBias: { value: 0 }, uSurge: { value: 0 }, uSun: { value: SUN_DIR.clone() }, uBolt: { value: 0 } },
     vertexShader: `
-      uniform float uTime; uniform float uSurge; varying vec3 vPos; varying float vH;
+      uniform float uTime; uniform float uSurge; varying vec3 vPos; varying float vH; varying vec3 vN;
+      float wave(vec2 p){
+        return sin(p.x*0.35 + uTime*1.3)*0.18 + sin(p.y*0.5 + uTime*1.7)*0.12 + sin((p.x+p.y)*0.9 + uTime*2.3)*0.05
+             + sin((p.x*0.7 - p.y*1.1) + uTime*2.9)*0.03;
+      }
       void main(){
         vec3 p = position;
-        float h = sin(p.x*0.35 + uTime*1.3)*0.18 + sin(p.z*0.5 + uTime*1.7)*0.12 + sin((p.x+p.z)*0.9 + uTime*2.3)*0.05;
-        h *= 1.0 + uSurge * 1.3;
+        vec2 xz = (modelMatrix * vec4(p,1.0)).xz;
+        float k = 1.0 + uSurge * 1.3;
+        float h = wave(xz) * k;
+        // 用有限差分算法線，反光才會跟著浪走
+        float hx = wave(xz + vec2(0.15, 0.0)) * k, hz = wave(xz + vec2(0.0, 0.15)) * k;
+        vN = normalize(vec3(h - hx, 0.15, h - hz));
         p.y += h; vH = h; vPos = (modelMatrix * vec4(p,1.0)).xyz;
         gl_Position = projectionMatrix * viewMatrix * vec4(vPos,1.0);
       }`,
     fragmentShader: `
-      uniform float uBias; varying vec3 vPos; varying float vH;
+      uniform float uBias; uniform float uTime; uniform vec3 uSun; uniform float uBolt; varying vec3 vPos; varying float vH; varying vec3 vN;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
       void main(){
-        vec3 deep = vec3(0.0, 0.05, 0.16), shallow = vec3(0.02, 0.35, 0.55);
-        vec3 col = mix(deep, shallow, smoothstep(-0.2, 0.3, vH));
-        float foam = smoothstep(0.2, 0.32, vH);
-        col += foam * vec3(0.5, 0.8, 1.0) * 0.6;
+        vec3 V = normalize(cameraPosition - vPos);
+        // 細浪：讓法線多一層高頻擾動
+        // 兩層互相旋轉的雜訊，打散格子感
+        mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+        vec2 q = vPos.xz * 0.9 + vec2(uTime * 0.5, uTime * 0.3), q2 = rot * vPos.xz * 1.7 - vec2(uTime * 0.4, 0.0);
+        vec2 ripple = vec2(noise(q) + noise(q2) - 1.0, noise(q + 7.3) + noise(q2 + 3.1) - 1.0);
+        vec3 N = normalize(vN + vec3(ripple.x, 0.0, ripple.y) * 0.12);
+        float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+        vec3 deep = vec3(0.0, 0.04, 0.13), shallow = vec3(0.02, 0.3, 0.5);
+        vec3 col = mix(deep, shallow, smoothstep(-0.25, 0.3, vH) * 0.45);
+        // 反射天空：靠固拉多那邊映出橘紅、靠蓋歐卡那邊映出暴風灰藍
+        float side = smoothstep(-30.0, 30.0, vPos.x + uBias * 25.0);
+        vec3 skyRef = mix(vec3(0.9, 0.35, 0.1), vec3(0.08, 0.16, 0.26), side);
+        col = mix(col, skyRef, fres * 0.6);
+        // 烈日在海面上的反光帶
+        vec3 R = reflect(-V, N);
+        float spec = pow(max(dot(R, uSun), 0.0), 220.0) * 3.0 + pow(max(dot(R, uSun), 0.0), 18.0) * 0.25;
+        col += vec3(1.0, 0.6, 0.25) * spec * (1.0 - side * 0.8);
+        // 浪尖白沫（細碎，不要大塊）
+        float fn = noise(rot * vPos.xz * 2.2 + uTime * 0.4) * 0.6 + noise(vPos.xz * 4.7 - uTime * 0.3) * 0.4;
+        float foam = smoothstep(0.26, 0.36, vH) * smoothstep(0.5, 0.8, fn);
+        col += foam * vec3(0.7, 0.85, 1.0) * 0.35;
         // 靠近大地那一側有岩漿反光
-        col += vec3(0.6, 0.15, 0.02) * smoothstep(0.0, -14.0, vPos.x) * (0.5 - uBias * 0.3) * 0.5;
+        col += vec3(0.6, 0.15, 0.02) * smoothstep(0.0, -14.0, vPos.x) * (0.5 - uBias * 0.3) * 0.4;
+        // 閃電照亮海面
+        col += vec3(0.3, 0.42, 0.6) * uBolt * side * 0.18;
         float dist = length(vPos.xz);
-        col = mix(col, col * 0.35, smoothstep(30.0, 110.0, dist));
+        col = mix(col, col * 0.4, smoothstep(40.0, 120.0, dist));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -139,6 +198,27 @@ function makeLand() {
   return land;
 }
 
+/**
+ * 反射用的環境光：用同一個紅藍天空，再加幾塊「燈箱」——左上暖橘（固拉多的烈日）、右上冷藍（蓋歐卡的海光）、
+ * 正上方柔白主光。金屬和清漆會反射出左紅右藍的光，看起來像真的站在兩個陣營之間。
+ */
+function makeEnvironment(renderer, skyMat) {
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat));
+  const box = (w, h, color, k, pos) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(...pos); m.lookAt(0, 0, 0); env.add(m);
+  };
+  box(18, 10, 0xff8a3a, 3.2, [-26, 22, 6]);   // 固拉多：烈日
+  box(18, 10, 0x4ab8ff, 3.0, [26, 20, 4]);    // 蓋歐卡：海光
+  box(24, 24, 0xfff4e8, 1.6, [0, 40, 0]);     // 頂光
+  box(30, 6, 0xffe0b0, 0.9, [0, 10, 30]);     // 前方補光（給清漆一條亮邊）
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const tex = pmrem.fromScene(env, 0.03).texture;
+  pmrem.dispose();
+  return tex;
+}
+
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -148,8 +228,8 @@ export function createScene(canvas) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const sky = makeSky();
+  scene.environment = makeEnvironment(renderer, sky.material);
   scene.fog = new THREE.Fog(0x0a0810, 40, 140);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
@@ -163,7 +243,7 @@ export function createScene(canvas) {
   controls.target.set(0, 0, 0.3);
   controls.update();
 
-  const sky = makeSky(); scene.add(sky);
+  scene.add(sky);
   const ocean = makeOcean(); scene.add(ocean);
   const land = makeLand(); scene.add(land);
 
@@ -172,7 +252,8 @@ export function createScene(canvas) {
   const key = new THREE.DirectionalLight(0xfff1e0, 1.6);
   key.position.set(4, 14, 6);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.normalBias = 0.02; key.shadow.radius = 3;
   Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 40 });
   key.shadow.bias = -0.0005;
   scene.add(key);
@@ -206,7 +287,8 @@ export function createScene(canvas) {
   let bias = 0, last = performance.now(), frameTimes = [];
   function frame(now) {
     const raw = now - last, dt = Math.min(100, raw); last = now;
-    frameTimes.push(raw); // 記原始值：背景分頁被節流時要看得出來 if (frameTimes.length > 120) frameTimes.shift();
+    frameTimes.push(raw); // 記原始值：背景分頁被節流時要看得出來
+    if (frameTimes.length > 120) frameTimes.shift();
     tick(dt, now);
     requestAnimationFrame(frame);
   }
@@ -219,6 +301,7 @@ export function createScene(canvas) {
     sky.material.uniforms.uBias.value += (bias - sky.material.uniforms.uBias.value) * 0.03;
     ocean.material.uniforms.uTime.value = t;
     ocean.material.uniforms.uBias.value = sky.material.uniforms.uBias.value;
+    ocean.material.uniforms.uBolt.value = sky.material.uniforms.uBolt.value;
     const b = sky.material.uniforms.uBias.value;
     redLight.intensity = 60 * (1 - b * 0.6);
     blueLight.intensity = 60 * (1 + b * 0.6);

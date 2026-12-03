@@ -64,7 +64,7 @@
 
 /* ---------- 開場 ---------- */
 .screen { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; z-index: 10; }
-.title { background: radial-gradient(ellipse at 30% 50%, rgba(90, 15, 5, .85), transparent 60%), radial-gradient(ellipse at 70% 50%, rgba(5, 30, 90, .85), transparent 60%), rgba(3, 4, 10, .82); transition: opacity .7s; }
+.title { background: radial-gradient(ellipse at 50% 52%, rgba(3, 4, 10, .72), rgba(3, 4, 10, .25) 55%, rgba(3, 4, 10, .05) 80%); transition: opacity .7s; }
 .title.out { opacity: 0; pointer-events: none; }
 .title-inner { max-width: 640px; padding: 16px; }
 .orbs { display: flex; align-items: center; justify-content: center; gap: 28px; }
@@ -89,7 +89,7 @@ b.r { color: var(--red-hot); } b.b { color: var(--blue-hot); }
 .result.in { background: rgba(2, 6, 16, .55); pointer-events: auto; }
 /* 結算時記分板淡出，避免和結算文字重疊 */
 .hud { transition: opacity .5s; }
-:has(> .result.in) > .hud { opacity: 0; pointer-events: none; }
+:has(> .result.in) > .hud, :has(> .title:not(.out)) > .hud { opacity: 0; pointer-events: none; }
 .result-inner { opacity: 0; transform: scale(.85); transition: opacity .6s, transform .6s cubic-bezier(.2, 1.4, .4, 1); }
 .result.in .result-inner { opacity: 1; transform: none; }
 .r-title { font-size: 20px; letter-spacing: 6px; opacity: .85; }
