@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RED, BLUE, EMPTY } from '../core/rules.js';
 import { discFace } from '../assets/emblems.js';
 import { tween, ease } from './tween.js';
+import { hopHeight } from '../fx/quake.js';
 
 export const R = 0.42, H = 0.16;
 const REST_Y = H / 2 + 0.005;
@@ -78,6 +79,10 @@ export function createDiscs(scene, board) {
     meshes.push(m); holders.push(holder);
   }
   const lifted = new Float32Array(64), liftCur = new Float32Array(64);
+  // 整盤跳起來（hop）：每格自己的開始時間、高度、歪斜方向；時間用 update 累加的時鐘
+  const hopStart = new Float32Array(64).fill(-1), hopH = new Float32Array(64), hopTx = new Float32Array(64), hopTz = new Float32Array(64);
+  const HOP_DUR = 0.62;
+  let clock = 0;
 
   return {
     group, meshes, materials: { red: redMat, blue: blueMat, rim: rimMat, rimBlue },
@@ -132,13 +137,32 @@ export function createDiscs(scene, board) {
       lifted.fill(0);
       for (const i of idxs) lifted[i] = amount;
     },
+    /** 依 quake.js 的排程讓棋子跳起來：plan = [{ idx, delay(ms), h }] */
+    hop(plan) {
+      for (const { idx, delay, h } of plan) {
+        if (state[idx] === EMPTY) continue;
+        hopStart[idx] = clock + delay / 1000; hopH[idx] = h;
+        hopTx[idx] = (Math.random() - 0.5) * 0.5; hopTz[idx] = (Math.random() - 0.5) * 0.5;
+      }
+    },
     update(dt, t) {
+      clock += dt;
       redMat.emissiveIntensity = 0.65 + Math.sin(t * 2.2) * 0.2;
       blueMat.emissiveIntensity = 0.65 + Math.sin(t * 1.7 + 1) * 0.2;
       const k = Math.min(1, dt * 12);
       for (let i = 0; i < 64; i++) {
         liftCur[i] += (lifted[i] - liftCur[i]) * k;
-        holders[i].position.y = liftCur[i] + (lifted[i] ? Math.sin(t * 7 + i) * 0.03 : 0);
+        let hop = 0;
+        if (hopStart[i] >= 0) {
+          const hk = (clock - hopStart[i]) / HOP_DUR;
+          if (hk >= 1) { hopStart[i] = -1; holders[i].rotation.set(0, 0, 0); }
+          else if (hk > 0) {
+            const s = hopHeight(hk);
+            hop = hopH[i] * s;
+            holders[i].rotation.set(hopTx[i] * s, 0, hopTz[i] * s); // 跳起來時歪一下
+          }
+        }
+        holders[i].position.y = liftCur[i] + hop + (lifted[i] ? Math.sin(t * 7 + i) * 0.03 : 0);
         const m = meshes[i], ao = aos[i];
         ao.visible = m.visible;
         if (m.visible) {

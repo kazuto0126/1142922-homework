@@ -8,7 +8,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { updateTweens, tween, ease } from './tween.js';
 
-const HOME = new THREE.Vector3(0, 11.5, 10.5);
+// 下棋時的預設視角：放低、拉遠、看點往棋盤後方抬，棋盤、後方的神獸和天空背景同時入鏡
+const HOME = new THREE.Vector3(0, 8, 17);
+const HOME_TARGET = new THREE.Vector3(0, 1.3, -3);
 
 export const SUN_DIR = new THREE.Vector3(-0.5, 0.2, -0.84).normalize(); // 固拉多那邊的烈日方向
 
@@ -319,7 +321,7 @@ export function createScene(canvas) {
   controls.enablePan = false;
   controls.minDistance = 9; controls.maxDistance = 26;
   controls.minPolarAngle = Math.PI * 0.08; controls.maxPolarAngle = Math.PI * 0.44;
-  controls.target.set(0, 0, 0.3);
+  controls.target.copy(HOME_TARGET);
   controls.update();
 
   scene.add(sky);
@@ -410,15 +412,17 @@ export function createScene(canvas) {
   let virtualNow = 0;
   return {
     /** 開發用：視窗不在畫面上時（瀏覽器暫停動畫），手動推進 n 幀。 */
+    /** 不推進時間、照正常流程（含光暈後製）畫一幀：開場前預先編譯著色器、上傳貼圖用。 */
+    renderOnce() { if (quality.bloom) composer.render(); else renderer.render(scene, camera); },
     debugStep(n = 1, ms = 16.7) { for (let i = 0; i < n; i++) { virtualNow += ms; tick(ms, performance.now() + virtualNow); } },
-    home: { pos: HOME.toArray(), target: [0, 0, 0.3] },
+    home: { pos: HOME.toArray(), target: HOME_TARGET.toArray() },
     renderer, scene, camera, controls, sky, ocean, land, lights: { key, redLight, blueLight }, bloom, grade, lens,
     onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); },
     resetView() {
       const from = camera.position.clone(), tgt = controls.target.clone();
       return tween(700, k => {
         camera.position.lerpVectors(from, HOME, k);
-        controls.target.lerpVectors(tgt, new THREE.Vector3(0, 0, 0.3), k);
+        controls.target.lerpVectors(tgt, HOME_TARGET, k);
       }, { ease: ease.inOutCubic });
     },
     /** 開場／標題時解除鏡頭的距離與角度限制（電影鏡頭會仰拍、貼近）；false 恢復對局時的限制。 */

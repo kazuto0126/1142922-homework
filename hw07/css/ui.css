@@ -135,8 +135,59 @@ b.r { color: var(--red-hot); } b.b { color: var(--blue-hot); }
 .pick.chosen .hint, .pick.chosen .seam { opacity: 0; }
 .pick.out { opacity: 0; transition: opacity .6s; }
 @keyframes pulse { 50% { opacity: .4; transform: scale(.92); } }
+/* 滑鼠移到圖標所在的那一半：圖標後方放射光往外射＋圖標震動，兩邊各自不同
+   紅（固拉多）：鋸齒狀白熱衝擊環一圈圈炸開＋長短不一的尖銳光芒；圖標像地震一樣劇烈抖動、熱光閃爍
+   藍（蓋歐卡）：雙線水波紋一圈圈擴散＋細密柔和的光線反向旋轉；圖標像浪一樣左右擺盪、擠壓回彈 */
+.pick .burst { position: absolute; width: 96vmin; height: 96vmin; translate: -50% -50%; pointer-events: none; opacity: 0; scale: .6;
+  transition: opacity .25s, scale .5s cubic-bezier(.2, 1.4, .4, 1); }
+.pick .red .burst { left: 26%; top: 44%; } .pick .blue .burst { left: 74%; top: 52%; }
+.pick .half:hover .burst { opacity: 1; scale: 1; }
+.pick .burst::before, .pick .burst::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
+.pick .burst i { position: absolute; inset: 0; border-radius: 50%; opacity: 0; }
+/* 紅：尖銳光芒（兩層不同數量的尖刺疊出長短不一）＋鋸齒衝擊環 */
+.pick .red .burst::before {
+  background: repeating-conic-gradient(from 3deg, rgba(255, 246, 200, .95) 0 .8deg, transparent .8deg 7.5deg),
+              repeating-conic-gradient(from 0deg, rgba(255, 150, 40, .8) 0 1.6deg, transparent 1.6deg 13deg);
+  -webkit-mask: radial-gradient(circle, transparent 14%, #000 17%, rgba(0, 0, 0, .55) 34%, transparent 58%);
+          mask: radial-gradient(circle, transparent 14%, #000 17%, rgba(0, 0, 0, .55) 34%, transparent 58%);
+  animation: rays-spin 9s linear infinite paused; }
+.pick .red .burst::after { background: radial-gradient(circle, rgba(255, 220, 120, .55), rgba(255, 90, 16, .25) 26%, transparent 46%); }
+.pick .red .burst i {
+  background: radial-gradient(circle, transparent 62%, rgba(255, 110, 16, .6) 64.6%, #fff6c8 65.8%, transparent 66.3%); }
+.pick .red:hover .burst i { animation: shock-out .9s cubic-bezier(.1, .7, .3, 1) infinite; }
+.pick .red:hover .burst i:nth-child(2) { animation-delay: .3s; } .pick .red:hover .burst i:nth-child(3) { animation-delay: .6s; }
+/* 藍：細密柔光線＋雙線水波紋 */
+.pick .blue .burst::before {
+  background: repeating-conic-gradient(from 0deg, rgba(220, 250, 255, .7) 0 .5deg, transparent .5deg 5deg);
+  -webkit-mask: radial-gradient(circle, transparent 14%, rgba(0, 0, 0, .9) 18%, transparent 56%);
+          mask: radial-gradient(circle, transparent 14%, rgba(0, 0, 0, .9) 18%, transparent 56%);
+  animation: rays-spin 16s linear infinite reverse paused; }
+.pick .blue .burst::after { background: radial-gradient(circle, rgba(200, 248, 255, .5), rgba(42, 176, 255, .22) 28%, transparent 48%); }
+.pick .blue .burst i {
+  background: radial-gradient(circle, transparent 58%, rgba(220, 250, 255, .95) 61%, transparent 63%, transparent 65.5%, rgba(110, 215, 255, .7) 67%, transparent 69%); }
+.pick .blue:hover .burst i { animation: ripple-out 1.6s cubic-bezier(.2, .6, .4, 1) infinite; }
+.pick .blue:hover .burst i:nth-child(2) { animation-delay: .53s; } .pick .blue:hover .burst i:nth-child(3) { animation-delay: 1.06s; }
+.pick .half:hover .burst::before { animation-play-state: running; }
+/* 圖標震動 */
+.pick .red:hover .mark { animation: quake .32s linear infinite, heat .5s ease-in-out infinite alternate; }
+.pick .blue:hover .mark { animation: tide 1s ease-in-out infinite, sheen .5s ease-in-out infinite alternate; }
+.pick .half:hover .glow { opacity: 1; animation-duration: 1s; }
+@keyframes rays-spin { to { rotate: 360deg; } }
+@keyframes shock-out { 0% { transform: scale(.22); opacity: 1; } 70% { opacity: .9; } 100% { transform: scale(1.05); opacity: 0; } }
+@keyframes ripple-out { 0% { transform: scale(.25); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes quake {
+  0%, 100% { transform: translate(0, 0) rotate(0); } 12% { transform: translate(-6px, 2px) rotate(-3deg); }
+  25% { transform: translate(5px, -3px) rotate(2.5deg); } 37% { transform: translate(-4px, -2px) rotate(-1.5deg); }
+  50% { transform: translate(6px, 3px) rotate(3deg); } 62% { transform: translate(-5px, 1px) rotate(-2.5deg); }
+  75% { transform: translate(3px, -4px) rotate(1.5deg); } 87% { transform: translate(-2px, 3px) rotate(-1deg); } }
+@keyframes heat { from { filter: drop-shadow(0 0 26px #ff6a10) brightness(1); } to { filter: drop-shadow(0 0 60px #ffb040) drop-shadow(0 0 14px #fff2c0) brightness(1.25); } }
+@keyframes tide {
+  0%, 100% { transform: translate(0, 0) scale(1, 1) rotate(0); } 25% { transform: translate(-8px, 2px) scale(1.06, .95) rotate(-5deg); }
+  50% { transform: translate(0, -7px) scale(.96, 1.06) rotate(0); } 75% { transform: translate(8px, 2px) scale(1.06, .95) rotate(5deg); } }
+@keyframes sheen { from { filter: drop-shadow(0 0 26px #2ab0ff) brightness(1); } to { filter: drop-shadow(0 0 56px #8fe6ff) drop-shadow(0 0 12px #e8fdff) brightness(1.2); } }
+@media (prefers-reduced-motion: reduce) { .pick .half:hover .mark, .pick .half:hover .burst i, .pick .half:hover .burst::before { animation: none; } }
 @media (max-aspect-ratio: 4/5) {
-  .pick .red .mark, .pick .red .name, .pick .red .tag { left: 30%; } .pick .blue .mark, .pick .blue .name, .pick .blue .tag { left: 70%; }
+  .pick .red .mark, .pick .red .name, .pick .red .tag, .pick .red .burst { left: 30%; } .pick .blue .mark, .pick .blue .name, .pick .blue .tag, .pick .blue .burst { left: 70%; }
 }
 
 /* ---------- 開場動畫 ---------- */

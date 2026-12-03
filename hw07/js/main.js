@@ -170,7 +170,7 @@ function restart() {
 // ---------- 介面 ----------
 const ui = document.getElementById('ui');
 const hud = createHud(ui);
-const flipFx = createFlipFx({ stage, board, fx, moveFx, sfx });
+const flipFx = createFlipFx({ stage, board, discs, fx, moveFx, sfx });
 const ending = createEnding({ stage, fx, discs });
 hooks.onAllyDocked = (id, corner, side) => hud.setCorner(corner, side, id);
 hud.on('restart', () => restart());

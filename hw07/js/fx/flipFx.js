@@ -11,12 +11,13 @@
 import * as THREE from 'three';
 import { RED } from '../core/rules.js';
 import { tween, wait } from '../stage/tween.js';
+import { hopPlan, QUAKE_LEVEL } from './quake.js';
 
 const COLOR = { red: 0xff5a14, blue: 0x2ab0ff };
 const SKY = { red: 0xff3a08, blue: 0x3aa8ff };
 const LEAD = { red: [0, 420, 380, 460, 120], blue: [0, 480, 300, 420, 640] }; // 投射物飛行時間（毫秒）
 
-export function createFlipFx({ stage, board, fx, moveFx, sfx }) {
+export function createFlipFx({ stage, board, discs, fx, moveFx, sfx }) {
   let charged = false;
 
   function bloomKick(peak, ms) {
@@ -29,6 +30,25 @@ export function createFlipFx({ stage, board, fx, moveFx, sfx }) {
   }
   const skyDark = (from, to, ms) => tween(ms, k => stage.setSkyDark(from + (to - from) * k));
   const sideOf = res => (res.side === RED ? 'red' : 'blue');
+  /** 棋盤本體連同棋子一起震（位移＋微微傾斜），越來越小 */
+  function quakeBoard(amp, ms) {
+    const groups = [board.group, discs.group];
+    return tween(ms, k => {
+      const a = amp * (1 - k) ** 1.5, w = k * ms * 0.07;
+      for (const g of groups) {
+        g.position.set(Math.sin(w * 1.7) * a, Math.abs(Math.sin(w * 2.3)) * a * 0.6, Math.cos(w * 1.3) * a);
+        g.rotation.set(Math.sin(w * 1.1) * a * 0.05, 0, Math.cos(w * 0.9) * a * 0.05);
+      }
+    }).then(() => { for (const g of groups) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); } });
+  }
+  /** 一次翻很多顆：棋盤震動、整盤棋子從落子點往外一波波跳起來 */
+  function boardQuake(res, lv) {
+    if (lv < QUAKE_LEVEL || !discs) return;
+    const cells = [];
+    for (let i = 0; i < 64; i++) if (discs.get(i)) cells.push(i);
+    discs.hop(hopPlan(cells, i => board.cellCenter(i, 0), board.cellCenter(res.idx, 0), lv));
+    quakeBoard(lv >= 4 ? 0.22 : 0.13, lv >= 4 ? 1000 : 700);
+  }
 
   return {
     /** 翻面開始前：放出投射物並等到第一波打中。回傳每一波翻面之間的間隔（毫秒）。 */
@@ -83,6 +103,7 @@ export function createFlipFx({ stage, board, fx, moveFx, sfx }) {
       if (charged) { charged = false; skyDark(0.6, 0, 700); }
       fx.shock(at, COLOR[side], { to: 2.4 + lv * 1.3, ms: 420 + lv * 60, ...(red ? { teeth: 13 + lv * 3, jag: 0.09 } : {}) });
       stage.shake([0, 0.08, 0.18, 0.3, 0.45][lv]);
+      boardQuake(res, lv);
       if (lv >= 2) stage.flashSky(SKY[side], lv >= 4 ? 500 : 700);
       if (lv === 2 && red) moveFx.decal(at, 'crack', { size: 3.6, ms: 2000 });
       if (lv >= 3) {

@@ -13,7 +13,7 @@ export function createHud(root) {
   el.innerHTML = `
     <div class="hud-side red">
       <img class="emblem" alt="Ω" src="${emblemDataURL('red')}">
-      <div class="who"><b>固拉多</b><small class="role">老師・先手</small></div>
+      <div class="who"><b>固拉多</b><small class="role">玩家・先手</small></div>
       <div class="num" data-n="red">2</div>
     </div>
     <div class="tug"><i class="tug-red"></i><i class="tug-blue"></i></div>
@@ -75,8 +75,8 @@ export function createHud(root) {
     /** 玩家扮演哪一方（RED／BLUE），更新雙方的身分標籤 */
     setPlayer(side) {
       player = side;
-      el.querySelector('.hud-side.red .role').textContent = side === RED ? '老師・先手' : '電腦・後手';
-      el.querySelector('.hud-side.blue .role').textContent = side === RED ? '電腦・後手' : '老師・先手';
+      el.querySelector('.hud-side.red .role').textContent = side === RED ? '玩家・先手' : '電腦・後手';
+      el.querySelector('.hud-side.blue .role').textContent = side === RED ? '電腦・後手' : '玩家・先手';
     },
     setTurn(side, moveNo, over = false) {
       el.dataset.turn = over ? '' : side === RED ? 'red' : 'blue';
