@@ -1,5 +1,7 @@
 // 全部音效都用振盪器、雜訊和濾波器即時合成（沒有語音、沒有外部音檔）。
 import { getCtx, getSfxBus } from './engine.js';
+import { flipNote } from '../core/flipTiers.js';
+import { RED, BLUE } from '../core/rules.js';
 
 const semis = n => 2 ** (n / 12);
 let noiseBuf = null;
@@ -80,13 +82,14 @@ const SOUNDS = {
     noise(c, o, { type: 'highpass', f: 2500, dur: 0.45, peak: 0.35, attack: 0.01 });
     tone(c, o, { f: 120, f2: 50, dur: 0.35, peak: 0.45 });
   },
+  // 連翻時每一顆沿著音階往上爬（flipTiers.js），翻越多就是一段越長的旋律
   'flip-red': (c, o, { i = 0 } = {}) => {
-    const f = 330 * semis(Math.min(i, 18) * 1.5);
+    const f = flipNote(Math.min(i, 19), RED);
     tone(c, o, { type: 'triangle', f, f2: f * 1.5, glide: 0.06, dur: 0.22, peak: 0.45 });
     noise(c, o, { type: 'bandpass', f: 3500, q: 2, dur: 0.15, peak: 0.4 }); // 岩漿嘶嘶聲
   },
   'flip-blue': (c, o, { i = 0 } = {}) => {
-    const f = 523 * semis(Math.min(i, 18) * 1.5);
+    const f = flipNote(Math.min(i, 19), BLUE);
     tone(c, o, { f: f * 0.7, f2: f * 1.4, glide: 0.05, dur: 0.2, peak: 0.48 });
     tone(c, o, { f: f * 2, t: 0.03, dur: 0.15, peak: 0.08 });
     noise(c, o, { type: 'highpass', f: 4000, dur: 0.1, peak: 0.12 });
@@ -159,6 +162,63 @@ const SOUNDS = {
   lose: (c, o) => {
     [7, 3, 0, -5].forEach((n, k) => tone(c, o, { type: 'triangle', f: 330 * semis(n), t: k * 0.22, dur: 0.6, peak: 0.38 }));
     tone(c, o, { type: 'sawtooth', f: 82, t: 0.8, dur: 1.5, peak: 0.12, attack: 0.1 });
+  },
+  // ---- 連翻等級（flipTiers.js）：招式音效，等級越高越長、越重 ----
+  'tier-red-1': (c, o) => { // 岩崩：一串滾落的碎石
+    for (let k = 0; k < 6; k++) noise(c, o, { type: 'bandpass', f: 1500 - k * 160, q: 2, t: k * 0.055, dur: 0.07, peak: 0.42 });
+    tone(c, o, { f: 120, f2: 55, t: 0.05, dur: 0.3, peak: 0.55 });
+  },
+  'tier-red-2': (c, o) => { // 地震：地鳴＋重擊＋岩層裂開
+    tone(c, o, { f: 46, f2: 32, dur: 1.3, peak: 0.85, attack: 0.08 });
+    noise(c, o, { type: 'lowpass', f: 220, f2: 70, dur: 1.4, peak: 0.75, attack: 0.1 });
+    boom(c, o, 0.05, 0.9, 85);
+    for (let k = 0; k < 5; k++) noise(c, o, { type: 'bandpass', f: 700 + Math.random() * 900, q: 1.4, t: 0.2 + k * 0.13, dur: 0.09, peak: 0.35 });
+  },
+  'tier-red-3': (c, o) => { // 大地之力：地底壓力往上衝 → 爆發＋岩漿嘶嘶＋強力和弦
+    noise(c, o, { type: 'lowpass', f: 90, f2: 900, dur: 0.45, peak: 0.6, attack: 0.4 });
+    boom(c, o, 0.45, 1.0, 80);
+    noise(c, o, { type: 'bandpass', f: 3200, q: 1.2, t: 0.45, dur: 1.2, peak: 0.3, attack: 0.05 });
+    [0, 7, 12].forEach(n => tone(c, o, { type: 'sawtooth', f: 98 * semis(n), t: 0.45, dur: 1.3, peak: 0.1, attack: 0.01 }));
+  },
+  'tier-red-4': (c, o) => { // 斷崖之劍：三把岩刃破地而出（金屬鏗鏘）→ 雙重巨響＋小調和弦＋次低音下墜
+    for (let k = 0; k < 3; k++) {
+      const t = k * 0.14;
+      noise(c, o, { type: 'bandpass', f: 2200, f2: 7000, q: 4, t, dur: 0.22, peak: 0.45, attack: 0.02 });
+      for (const [r, p] of [[1, 0.16], [2.76, 0.09], [5.4, 0.05]]) tone(c, o, { f: (520 + k * 90) * r, t, dur: 0.7, peak: p });
+      boom(c, o, t, 0.55, 120 - k * 15);
+    }
+    boom(c, o, 0.5, 1.0, 70); boom(c, o, 0.62, 0.8, 55);
+    tone(c, o, { f: 70, f2: 24, t: 0.5, dur: 1.9, peak: 0.85 });
+    [0, 3, 7, 12, 15].forEach(n => tone(c, o, { type: 'sawtooth', f: 98 * semis(n), t: 0.5, dur: 1.8, peak: 0.07, attack: 0.02 }));
+    noise(c, o, { type: 'lowpass', f: 400, f2: 60, t: 0.5, dur: 1.8, peak: 0.6, attack: 0.03 });
+  },
+  'tier-blue-1': (c, o) => { // 泡沫光線：一串往上冒的泡泡
+    for (let k = 0; k < 8; k++) { const f = 600 + Math.random() * 700 + k * 60; tone(c, o, { f, f2: f * 1.8, glide: 0.05, t: k * 0.055, dur: 0.07, peak: 0.22 }); }
+    tone(c, o, { f: 140, f2: 70, dur: 0.25, peak: 0.4 });
+  },
+  'tier-blue-2': (c, o) => { // 衝浪：大浪湧起、拍下，接兩聲清亮的鈴
+    noise(c, o, { type: 'lowpass', f: 300, f2: 2600, dur: 0.55, peak: 0.6, attack: 0.5 });
+    noise(c, o, { type: 'highpass', f: 1800, t: 0.55, dur: 0.8, peak: 0.45, attack: 0.01 });
+    tone(c, o, { f: 110, f2: 45, t: 0.55, dur: 0.6, peak: 0.7 });
+    bell(c, o, 1046, 0.6, 0.16); bell(c, o, 1568, 0.72, 0.13);
+  },
+  'tier-blue-3': (c, o) => { // 水炮：高壓水柱噴射＋重擊＋往上衝的琶音
+    noise(c, o, { type: 'highpass', f: 1200, f2: 3000, dur: 1.1, peak: 0.55, attack: 0.03 });
+    noise(c, o, { type: 'bandpass', f: 700, q: 1.5, dur: 0.9, peak: 0.4, attack: 0.03 });
+    boom(c, o, 0.05, 0.85, 95);
+    [0, 2, 4, 7, 9, 12, 14, 16].forEach((n, k) => tone(c, o, { type: 'triangle', f: 523 * semis(n), t: 0.1 + k * 0.05, dur: 0.35, peak: 0.13 }));
+  },
+  'tier-blue-4': (c, o) => { // 根源波動：三聲聲納 → 巨大的脈衝波＋閃爍的鐘聲和弦＋大調長音
+    for (let k = 0; k < 3; k++) { tone(c, o, { f: 1240, t: k * 0.18, dur: 0.9, peak: 0.22 }); tone(c, o, { f: 1240, t: k * 0.18 + 0.09, dur: 0.6, peak: 0.07 }); }
+    tone(c, o, { f: 95, f2: 28, t: 0.55, dur: 1.9, peak: 0.95, attack: 0.01 });
+    noise(c, o, { type: 'bandpass', f: 200, f2: 6000, q: 0.9, t: 0.5, dur: 1.0, peak: 0.55, attack: 0.08 });
+    [0, 4, 7, 11, 14, 19, 24].forEach((n, k) => bell(c, o, 523 * semis(n), 0.6 + k * 0.06, 0.15, 1.6));
+    [0, 7, 12, 16].forEach(n => tone(c, o, { type: 'sawtooth', f: 131 * semis(n), t: 0.55, dur: 1.9, peak: 0.06, attack: 0.05 }));
+  },
+  cutin: (c, o) => { // 最高級的切入畫面：刷一聲＋重擊＋金屬餘韻
+    noise(c, o, { type: 'bandpass', f: 1500, f2: 9000, q: 1.5, dur: 0.22, peak: 0.55, attack: 0.15 });
+    boom(c, o, 0.24, 0.9, 130);
+    for (const [r, p] of [[1, 0.14], [2.76, 0.08]]) tone(c, o, { f: 660 * r, t: 0.24, dur: 0.9, peak: p });
   },
   hover: (c, o) => tone(c, o, { f: 1400, dur: 0.04, peak: 0.05 }),
   // ---- 開場動畫 ----

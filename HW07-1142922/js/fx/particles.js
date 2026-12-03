@@ -73,8 +73,23 @@ export function createParticles(scene) {
     rings.push({ m, t: 0, dur: ms / 1000, to, opacity });
   }
 
+  // 貼著棋盤的光束（連翻時從落子點裂向被翻的棋子：紅＝岩漿裂縫，藍＝水流）
+  const beams = [];
+  const beamGeo = new THREE.PlaneGeometry(1, 1);
+  beamGeo.rotateX(-Math.PI / 2);
+  function beam(a, b, color, { ms = 700, width = 0.14, y = 0.05, opacity = 0.95 } = {}) {
+    const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
+    if (len < 1e-3) return;
+    const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    m.position.set((a.x + b.x) / 2, y, (a.z + b.z) / 2);
+    m.rotation.y = -Math.atan2(dz, dx);
+    m.scale.set(0.001, 1, width);
+    scene.add(m);
+    beams.push({ m, t: 0, dur: ms / 1000, len, opacity });
+  }
+
   return {
-    emit, ring,
+    emit, ring, beam,
     /** 落子衝擊：紅＝裂地噴岩漿碎石；藍＝水花與漣漪 */
     impact(at, side) {
       if (side === RED) {
@@ -115,6 +130,14 @@ export function createParticles(scene) {
         r.m.scale.setScalar(0.1 + r.to * (1 - (1 - k) ** 3));
         r.m.material.opacity = r.opacity * (1 - k);
         if (k >= 1) { r.m.removeFromParent(); r.m.material.dispose(); rings.splice(j, 1); }
+      }
+      for (let j = beams.length - 1; j >= 0; j--) {
+        const b = beams[j];
+        b.t += dt;
+        const k = Math.min(1, b.t / b.dur), grow = Math.min(1, k / 0.25);
+        b.m.scale.x = b.len * (1 - (1 - grow) ** 3);           // 先快速裂開到全長
+        b.m.material.opacity = b.opacity * (k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75);
+        if (k >= 1) { b.m.removeFromParent(); b.m.material.dispose(); beams.splice(j, 1); }
       }
     },
   };
