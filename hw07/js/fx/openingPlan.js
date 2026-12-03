@@ -1,8 +1,8 @@
 // 開場動畫的分鏡時間表（純資料，可以單元測試）。參考影片開頭兩隻神獸登場的節奏，見 設計文件.md 5.11。
 export const SHOTS = [
-  { id: 'groudon', start: 0, end: 3.6 },  // 火山口岩漿噴發，固拉多升起怒吼
-  { id: 'kyogre', start: 3.6, end: 7.2 }, // 兩根水龍捲間落雷，蓋歐卡破海而出飛向鏡頭
-  { id: 'pillar', start: 7.2, end: 9.8 }, // 天空之柱上空捲起暴風漩渦
+  { id: 'groudon', start: 0, end: 4.6 },  // 貼著山坡衝向火山口 → 噴發 → 固拉多升起（Emerge 2.4s 完整播完）→ 怒吼急推特寫
+  { id: 'kyogre', start: 4.6, end: 8.8 }, // 貼海面衝刺 → 蓋歐卡破海（Breach 1.6s）→ 滑翔從頭頂掠過 → 衝上天空
+  { id: 'pillar', start: 8.8, end: 11.6 }, // 從塔底仰拍升到塔頂，暴風漩渦與翠綠閃光，拉回標題
 ];
 export const TOTAL = SHOTS.at(-1).end;
 
