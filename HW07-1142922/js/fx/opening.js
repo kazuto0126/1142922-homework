@@ -408,7 +408,7 @@ export function createOpening({ stage, fx, backdrop, sfx, root }) {
     await Promise.all([groudon.loaded, kyogre.loaded, debris.loaded, craterLoaded].map(p => p.catch(() => {})));
     if (elapsed >= 0) return; // 開場已經開始了就不要再插一幀
     const r = stage.renderer;
-    const objs = [groudon.holder, kyogre.holder, ...spouts, sky, ...smokes, ...debris.meshes];
+    const objs = [groudon.holder, kyogre.holder, ...spouts, sky, ...smokes, ...debris.meshes, ...(scene.userData.warm || [])];
     const vis = objs.map(o => o.visible);
     // 開場與對局會用到的光環、衝擊波也在畫面外先放一次（很快就自己消失）
     const far = new THREE.Vector3(0, -60, 0);
