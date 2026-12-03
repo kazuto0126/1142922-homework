@@ -102,7 +102,7 @@ sweep('AI 後手對隨機對手 60 局全勝', randomPlayer, range(1, 60));
 sweep('AI 後手對貪心對手 20 局全勝', greedyPlayer, range(1, 20));
 sweep('AI 後手對位置表對手 20 局全勝', positionalPlayer, range(1, 20));
 
-test('預設參數下單手耗時 ≤ 2000ms', () => {
+test('預設參數下單手耗時 ≤ 700ms（電腦不讓玩家乾等）', () => {
   let worst = 0;
   for (const seed of [1, 2, 3, 4, 5]) {
     const { b, side } = randomPosition(seed, 24 + seed * 3);
@@ -111,7 +111,7 @@ test('預設參數下單手耗時 ≤ 2000ms', () => {
     chooseMove(b, side);
     worst = Math.max(worst, Date.now() - t0);
   }
-  assert.ok(worst <= 2000, `最慢 ${worst}ms`);
+  assert.ok(worst <= 700, `最慢 ${worst}ms`);
 });
 
 test('過期的 requestId 結果被丟棄', async () => {

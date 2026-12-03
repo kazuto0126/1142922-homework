@@ -26,7 +26,7 @@ import { createMoveFx } from './fx/moveFx.js';
 import { play as sfx } from './audio/sfx.js';
 
 let PLAYER = RED, CPU = BLUE; // 玩家在進入畫面選的陣營（玩家一律先手）
-const AI_MIN_MS = 650; // 蓋歐卡至少「想」這麼久，節奏比較自然
+const AI_GAP_MS = 250; // 上一手演完到電腦落子之間至少停這麼久，節奏比較自然（電腦在演出期間就已經在算了）
 
 const canvas = document.getElementById('stage');
 const stage = createScene(canvas);
@@ -114,18 +114,22 @@ async function finish() {
   restart();
 }
 
-async function aiTurn(myGen) {
-  while (!game.over && game.turn === CPU && myGen === gen) {
+/** 輪到電腦時立刻開始算（棋盤在送出時就複製了），讓思考時間和上一手的演出重疊。 */
+const askAi = () => (!game.over && game.turn === CPU ? ai.request(game.board, CPU) : null);
+
+async function aiTurn(myGen, pending = askAi()) {
+  while (pending && myGen === gen) {
     hud.setThinking(true);
     const t0 = performance.now();
-    const r = await ai.request(game.board, CPU);
+    const r = await pending;
     if (!r || myGen !== gen) return;
-    const left = AI_MIN_MS - (performance.now() - t0);
+    const left = AI_GAP_MS - (performance.now() - t0);
     if (left > 0) await wait(left);
     hud.setThinking(false);
     if (myGen !== gen) return;
     const res = game.play(r.idx, CPU);
     if (!res) return;
+    pending = askAi(); // 玩家無處可下、電腦連下時，下一手也邊演邊算
     await playMoveFx(res);
     await afterMove(res, myGen);
   }
@@ -136,13 +140,13 @@ function playerMove(idx) {
   if (!started || seq.busy || game.over || game.turn !== PLAYER) return;
   const res = game.play(idx, PLAYER);
   if (!res) return;
-  const myGen = gen;
+  const myGen = gen, pending = askAi(); // 玩家的棋子還在翻，電腦就先開始想
   hints.clear();
   hud.setTurn(game.turn, game.moveNo);
   seq.run(async () => {
     await playMoveFx(res);
     await afterMove(res, myGen);
-    await aiTurn(myGen);
+    await aiTurn(myGen, pending);
   }).finally(refreshHints);
 }
 

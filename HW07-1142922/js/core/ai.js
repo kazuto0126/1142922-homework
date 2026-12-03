@@ -249,7 +249,7 @@ export function evaluate(board, side) {
  * 選一手。純函式，不改動傳入的 board。
  * 回傳 { idx, score, depth, exact }；score ≥ WIN 代表必勝（WIN + 最終子數差）。
  */
-export function chooseMove(board, side, { timeMs = 1300, exactEmpties = 16, exactBudgetMs = 6000 } = {}) {
+export function chooseMove(board, side, { timeMs = 550, exactEmpties = 16, exactBudgetMs = 2500 } = {}) {
   const [ph, pl, oh, ol] = toBits(board, side);
   moves(ph, pl, oh, ol);
   const mh = MH, ml = ML;
