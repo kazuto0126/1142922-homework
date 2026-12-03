@@ -1,11 +1,10 @@
 // 記分板「四個角」：每一格裡放一隻 3D 寶可夢在轉圈（取代原本的平面剪影圖示）。
-// 還沒被佔的角：玩家陣營會在這裡登場的那一隻，壓暗、慢慢轉，提示「佔下來就會出現」。
+// 還沒被佔的角：空白（使用者要求一開始不要有東西）。
 // 被佔下來：換成佔角那一方的寶可夢，全彩、播 Idle 動畫、彈出來後持續轉圈，背後有陣營色光暈（CSS）。
 // 四格共用一個小 canvas＋一個 WebGL renderer，用 scissor 分格畫。
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadModel, modelActor } from '../fx/models.js';
-import { ALLIES } from '../core/allies.js';
 import { RED } from '../core/rules.js';
 
 const CORNERS = [0, 7, 56, 63];
@@ -31,13 +30,13 @@ export function createCornerViews(container) {
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   cam.position.set(0, 1.45, 4.3); cam.lookAt(0, 1.05, 0);
 
-  // 每一格：{ el, root（轉盤）, actor, id, mode: 'ghost'|'taken', born }
+  // 每一格：{ el, root（轉盤）, actor, id, mode: null|'taken', born }
   const slots = new Map(CORNERS.map(c => [c, { el: container.querySelector(`.corner[data-c="${c}"]`), root: new THREE.Group(), actor: null, id: null, mode: null, born: 0, token: 0, spin: Math.random() * 6 }]));
   slots.forEach(s => { s.root.visible = false; scene.add(s.root); });
   let player = 'red', t = 0;
 
 
-  /** 把格子換成某一隻寶可夢（ghost＝半透明投影、taken＝全彩） */
+  /** 把格子換成某一隻寶可夢（全彩、轉圈） */
   async function show(corner, id, mode, side) {
     const s = slots.get(corner), my = ++s.token;
     s.mode = mode; s.id = id; s.side = side;
@@ -45,14 +44,6 @@ export function createCornerViews(container) {
     if (s.token !== my || !gltf) return;
     if (s.actor) s.root.remove(s.actor.group);
     const actor = modelActor(gltf, 2.2, new THREE.Vector3(0, 0, 1));
-    if (mode === 'ghost') actor.group.traverse(o => { // 還沒佔：原本的模型壓暗（不用半透明，免得看到模型內部），像一張褪色的預告
-      if (!o.isMesh) return;
-      for (const m of [].concat(o.material)) {
-        if (m.color) m.color.multiplyScalar(0.32);
-        if (m.emissive) m.emissiveIntensity *= 0.15;
-        m.envMapIntensity = 0.4;
-      }
-    });
     actor.play('Idle', { loop: true });
     // 腰身較寬的（吼鯨王、煤炭龜）縮一點，免得頂到框
     const box = new THREE.Box3().setFromObject(actor.group), size = box.getSize(new THREE.Vector3());
@@ -63,8 +54,9 @@ export function createCornerViews(container) {
     if (mode === 'taken') actor.play('Cheer') && setTimeout(() => s.token === my && actor.play('Idle', { loop: true }), 1600);
   }
 
-  function ghostAll() {
-    for (const c of CORNERS) if (slots.get(c).mode !== 'taken') show(c, ALLIES[c][player], 'ghost', player);
+  function clearUntaken() {
+    // 使用者要求：沒佔的角一開始什麼都不放
+    for (const c of CORNERS) { const sl = slots.get(c); if (sl.mode === 'taken') continue; sl.token++; sl.mode = null; sl.root.visible = false; if (sl.actor) { sl.root.remove(sl.actor.group); sl.actor = null; } }
   }
 
   function resize() {
@@ -73,10 +65,27 @@ export function createCornerViews(container) {
   }
 
   return {
-    setPlayer(side) { player = side === RED ? 'red' : 'blue'; ghostAll(); },
+    setPlayer(side) { player = side === RED ? 'red' : 'blue'; clearUntaken(); },
+    /** 暖機：8 隻都先在這個小畫布裡畫一次（看不到的 1×1 區域），佔角時才不會卡一下 */
+    async warm(ids) {
+      const gltfs = await Promise.all(ids.map(id => loadModel(id).catch(() => null)));
+      const tmp = new THREE.Group();
+      gltfs.forEach(g => { if (g) tmp.add(modelActor(g, 2.2, new THREE.Vector3(0, 0, 1)).group); });
+      const vis = [...slots.values()].map(sl => sl.root.visible);
+      slots.forEach(sl => { sl.root.visible = false; });
+      scene.add(tmp);
+      try {
+        if (renderer.compileAsync) await renderer.compileAsync(scene, cam);
+        tmp.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture) renderer.initTexture(v); });
+        renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, cam);
+      } finally {
+        scene.remove(tmp);
+        [...slots.values()].forEach((sl, i) => { sl.root.visible = vis[i]; });
+      }
+    },
     /** 佔角的寶可夢「回到」記分板那一格 */
     take(corner, side, id) { show(corner, id, 'taken', side === RED ? 'red' : 'blue'); },
-    reset() { slots.forEach(s => { s.mode = null; }); ghostAll(); },
+    reset() { slots.forEach(s => { s.mode = null; }); clearUntaken(); },
     update(dt) {
       t += dt;
       if (!container.offsetParent) return; // 記分板沒顯示（開場、標題）就不畫
@@ -86,7 +95,7 @@ export function createCornerViews(container) {
       for (const s of slots.values()) {
         if (!s.actor || !s.el) continue;
         s.actor.update(dt);
-        s.spin += dt * (s.mode === 'taken' ? 1.1 : 0.45);
+        s.spin += dt * 1.1;
         s.root.rotation.y = s.spin;
         const pop = s.mode === 'taken' ? Math.min(1, (t - s.born) / 0.5) : 1;
         s.root.scale.setScalar(pop < 1 ? 1 + 2.70158 * (pop - 1) ** 3 + 1.70158 * (pop - 1) ** 2 : 1); // outBack 彈出
