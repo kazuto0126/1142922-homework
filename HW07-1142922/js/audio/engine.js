@@ -9,8 +9,12 @@ export const isUnlocked = () => !!ctx;
 export const getCtx = () => ctx;
 export const getSfxBus = () => sfxBus;
 
-export function unlock() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+/**
+ * 先建立音訊引擎（暫停狀態）：建立 AudioContext 在這台電腦上要同步卡約 0.5 秒，
+ * 所以趁頁面載入後的空檔先做，玩家點下去時只要 resume（瞬間）。瀏覽器允許先建立、點擊後再啟動。
+ */
+export function prepare() {
+  if (ctx) return ctx;
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();
@@ -21,6 +25,13 @@ export function unlock() {
   sfxBus = ctx.createGain(); sfxBus.gain.value = LEVELS.sfx; sfxBus.connect(master);
   musicBus = ctx.createGain(); musicBus.gain.value = LEVELS.music; musicBus.connect(master);
   if (musicEl) attachMusic();
+  return ctx;
+}
+
+/** 玩家第一次點擊時呼叫：還沒建立就建立，然後啟動 */
+export function unlock() {
+  prepare();
+  if (ctx && ctx.state === 'suspended') ctx.resume();
   return ctx;
 }
 
@@ -53,7 +64,8 @@ export function preloadClip(url) {
 }
 
 export async function playClip(url, gain = 1) {
-  if (!ctx) return;
+  if (!ctx || ctx.state === 'closed') return;
+  if (ctx.state === 'suspended') await ctx.resume().catch(() => {}); // 只會在點擊之後被呼叫
   const buf = await preloadClip(url);
   const src = ctx.createBufferSource();
   src.buffer = buf;

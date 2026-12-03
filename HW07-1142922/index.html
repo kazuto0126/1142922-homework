@@ -11,6 +11,73 @@
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
   </script>
+  <!-- 開場要用的模型：HTML 一解析就開始下載，不用等 JS 跑起來 -->
+  <link rel="preload" href="assets/models/groudon.glb" as="fetch" crossorigin>
+  <link rel="preload" href="assets/models/kyogre.glb" as="fetch" crossorigin>
+  <link rel="preload" href="assets/models/volcano_crater.glb" as="fetch" crossorigin>
+  <link rel="preload" href="assets/models/debris_rocks.glb" as="fetch" crossorigin>
+  <link rel="preload" href="assets/models/sky_pillar.glb" as="fetch" crossorigin>
+  <!-- modulepreload:start -->
+  <link rel="modulepreload" href="js/assets/emblems.js">
+  <link rel="modulepreload" href="js/audio/battleMusic.js">
+  <link rel="modulepreload" href="js/audio/cries.js">
+  <link rel="modulepreload" href="js/audio/engine.js">
+  <link rel="modulepreload" href="js/audio/sfx.js">
+  <link rel="modulepreload" href="js/core/ai.js">
+  <link rel="modulepreload" href="js/core/aiClient.js">
+  <link rel="modulepreload" href="js/core/allies.js">
+  <link rel="modulepreload" href="js/core/autoQuality.js">
+  <link rel="modulepreload" href="js/core/flipOrder.js">
+  <link rel="modulepreload" href="js/core/flipTiers.js">
+  <link rel="modulepreload" href="js/core/game.js">
+  <link rel="modulepreload" href="js/core/rules.js">
+  <link rel="modulepreload" href="js/core/sequencer.js">
+  <link rel="modulepreload" href="js/fx/cornerStrike.js">
+  <link rel="modulepreload" href="js/fx/cornerStrikePlan.js">
+  <link rel="modulepreload" href="js/fx/ending.js">
+  <link rel="modulepreload" href="js/fx/endingPlan.js">
+  <link rel="modulepreload" href="js/fx/finisher.js">
+  <link rel="modulepreload" href="js/fx/flipFx.js">
+  <link rel="modulepreload" href="js/fx/lookAround.js">
+  <link rel="modulepreload" href="js/fx/models.js">
+  <link rel="modulepreload" href="js/fx/moveFx.js">
+  <link rel="modulepreload" href="js/fx/opening.js">
+  <link rel="modulepreload" href="js/fx/openingPlan.js">
+  <link rel="modulepreload" href="js/fx/particles.js">
+  <link rel="modulepreload" href="js/fx/prewarm.js">
+  <link rel="modulepreload" href="js/fx/quake.js">
+  <link rel="modulepreload" href="js/fx/silhouettes.js">
+  <link rel="modulepreload" href="js/fx/summon.js">
+  <link rel="modulepreload" href="js/fx/summonCam.js">
+  <link rel="modulepreload" href="js/fx/summonCamPlan.js">
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/stage/backdrop.js">
+  <link rel="modulepreload" href="js/stage/board.js">
+  <link rel="modulepreload" href="js/stage/discs.js">
+  <link rel="modulepreload" href="js/stage/hints.js">
+  <link rel="modulepreload" href="js/stage/scene.js">
+  <link rel="modulepreload" href="js/stage/tween.js">
+  <link rel="modulepreload" href="js/stage/warmup.js">
+  <link rel="modulepreload" href="js/ui/cornerViews.js">
+  <link rel="modulepreload" href="js/ui/hud.js">
+  <link rel="modulepreload" href="js/ui/screens.js">
+  <link rel="modulepreload" href="vendor/three/addons/controls/OrbitControls.js">
+  <link rel="modulepreload" href="vendor/three/addons/environments/RoomEnvironment.js">
+  <link rel="modulepreload" href="vendor/three/addons/libs/meshopt_decoder.module.js">
+  <link rel="modulepreload" href="vendor/three/addons/loaders/GLTFLoader.js">
+  <link rel="modulepreload" href="vendor/three/addons/postprocessing/EffectComposer.js">
+  <link rel="modulepreload" href="vendor/three/addons/postprocessing/MaskPass.js">
+  <link rel="modulepreload" href="vendor/three/addons/postprocessing/OutputPass.js">
+  <link rel="modulepreload" href="vendor/three/addons/postprocessing/Pass.js">
+  <link rel="modulepreload" href="vendor/three/addons/postprocessing/RenderPass.js">
+  <link rel="modulepreload" href="vendor/three/addons/postprocessing/ShaderPass.js">
+  <link rel="modulepreload" href="vendor/three/addons/postprocessing/UnrealBloomPass.js">
+  <link rel="modulepreload" href="vendor/three/addons/shaders/CopyShader.js">
+  <link rel="modulepreload" href="vendor/three/addons/shaders/LuminosityHighPassShader.js">
+  <link rel="modulepreload" href="vendor/three/addons/shaders/OutputShader.js">
+  <link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
+  <link rel="modulepreload" href="vendor/three/three.module.min.js">
+  <!-- modulepreload:end -->
 </head>
 <body>
   <canvas id="stage"></canvas>

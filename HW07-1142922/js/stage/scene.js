@@ -145,9 +145,9 @@ function makeOcean() {
  * 回傳 { map 顏色, glow 發光, bump 凹凸 }，三張圖對齊、可以無縫重複。
  */
 function lavaRockTextures() {
-  const S = 256, N = 42;
+  const S = 256, C = 7, CW = S / C; // 抖動格點 Voronoi：每格一個點，每個像素只要檢查周圍 3×3 格（比暴力法快約 40 倍）
   let sd = 3; const rand = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  const pts = Array.from({ length: N }, () => [rand() * S, rand() * S, rand()]);
+  const pts = Array.from({ length: C * C }, (_, k) => [((k % C) + 0.15 + rand() * 0.7) * CW, (Math.floor(k / C) + 0.15 + rand() * 0.7) * CW, rand()]);
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
   const cm = mk(), cg = mk(), cb = mk();
   const im = cm.getContext('2d').createImageData(S, S), ig = cg.getContext('2d').createImageData(S, S), ib = cb.getContext('2d').createImageData(S, S);
@@ -161,8 +161,11 @@ function lavaRockTextures() {
   };
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     let d1 = 1e9, d2 = 1e9, cell = 0;
-    for (const [px, py, pr] of pts) for (let ox = -S; ox <= S; ox += S) for (let oy = -S; oy <= S; oy += S) {
-      const dx = x - px - ox, dy = y - py - oy, d = dx * dx + dy * dy;
+    const gx = Math.floor(x / CW), gy = Math.floor(y / CW);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const cx = gx + i, cy = gy + j, wx = ((cx % C) + C) % C, wy = ((cy % C) + C) % C; // 邊界繞回去（貼圖可無縫重複）
+      const [px, py, pr] = pts[wy * C + wx];
+      const dx = x - (px + (cx - wx) * CW), dy = y - (py + (cy - wy) * CW), d = dx * dx + dy * dy;
       if (d < d1) { d2 = d1; d1 = d; cell = pr; } else if (d < d2) d2 = d;
     }
     const edge = Math.sqrt(d2) - Math.sqrt(d1); // 離接縫的距離（像素）
@@ -453,6 +456,21 @@ export function createScene(canvas) {
     /** 時間倍率：0.2＝慢動作、0＝定格、1＝正常（補間、粒子、模型動畫一起變慢） */
     setTimeScale(k) { timeScale = k; },
     renderOnce() { if (quality.bloom) composer.render(); else renderer.render(scene, camera); },
+    /**
+     * 預先非同步編譯著色器。一定要用這個，不要直接呼叫 renderer.compileAsync：
+     * 開著光暈後製時，場景是畫進後製的渲染目標（線性色彩、不在著色器裡做色調映射），
+     * three.js 會為它產生和「直接畫到螢幕」不同的著色器；在螢幕狀態下預先編譯等於白編，真正畫的時候還是會同步編譯而卡住。
+     */
+    compileAsync(obj = scene, target = scene) {
+      if (!renderer.compileAsync) return Promise.resolve();
+      // 兩種都編：自動畫質可能在暖機之後才把光暈關掉（改成直接畫到螢幕），兩組著色器都要準備好
+      const prev = renderer.getRenderTarget(), jobs = [];
+      for (const rt of [composer.readBuffer, null]) {
+        renderer.setRenderTarget(rt);
+        try { jobs.push(renderer.compileAsync(obj, camera, target)); } finally { renderer.setRenderTarget(prev); }
+      }
+      return Promise.all(jobs);
+    },
     debugStep(n = 1, ms = 16.7) { for (let i = 0; i < n; i++) { virtualNow += ms; tick(ms, performance.now() + virtualNow); } },
     home: { pos: HOME.toArray(), target: HOME_TARGET.toArray() },
     renderer, scene, camera, controls, sky, ocean, land, lights: { key, redLight, blueLight }, bloom, grade, lens,

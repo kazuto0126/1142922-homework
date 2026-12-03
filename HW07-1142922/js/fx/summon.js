@@ -4,6 +4,7 @@ import { RED, BLUE } from '../core/rules.js';
 import { ALLIES } from '../core/allies.js';
 import { silhouetteTexture } from './silhouettes.js';
 import { loadModel, modelActor } from './models.js';
+import { uploadTextures, renderEach } from '../stage/warmup.js';
 import { tween, wait, ease } from '../stage/tween.js';
 import { cry } from '../audio/cries.js';
 
@@ -70,7 +71,7 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
 
   // 光柱
   const pillarMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false,
     uniforms: { uColor: { value: new THREE.Color() }, uA: { value: 0 }, uT: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec2 vUv; uniform vec3 uColor; uniform float uA; uniform float uT;
@@ -125,17 +126,17 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
       await Promise.all(['groudon', 'kyogre', ...Object.values(ALLIES).flatMap(p => [p.red, p.blue])].map(id => loadModel(id).catch(() => null)));
       await new Promise(r => setTimeout(r, 0)); // 讓 figure() 把載好的模型掛上去
       const r = stage.renderer, cam = stage.camera;
-      const vis = figs.map(g => g.visible), pos = figs.map(g => g.position.clone()), unculled = [];
-      scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; unculled.push(o); } });
+      const vis = figs.map(g => g.visible), pos = figs.map(g => g.position.clone());
+      // （關掉視錐剔除改在 renderEach 裡逐一處理，平常的畫面照樣剔除）
       figs.forEach(g => { g.visible = true; g.position.set(0, -300, 0); g.userData.body.visible = !g.userData.actor; setOpacity(g, 0.5); }); // 藏在海面下很深的地方畫，玩家看不到
       try {
-        if (r.compileAsync) await r.compileAsync(scene, cam);
-        scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture) r.initTexture(v); });
-        stage.renderOnce();
-        figs.forEach(g => setOpacity(g, 1));
-        stage.renderOnce();
+        // 半透明（淡入淡出中）和不透明（站好）是兩組不同的著色器，兩組都要非同步編譯；
+        // 以前只編了半透明那組，不透明那組在畫的時候同步編譯，每隻卡 0.5～1.6 秒
+        for (const a of [0.5, 1]) { figs.forEach(g => setOpacity(g, a)); await Promise.all(figs.map(g => stage.compileAsync(g))); }
+        figs.forEach(g => { g.visible = false; });
+        await uploadTextures(r, figs);
+        await renderEach(stage, figs, [g => setOpacity(g, 0.5), g => setOpacity(g, 1)]); // 一隻一隻畫，中間讓出主執行緒
       } finally {
-        unculled.forEach(o => { o.frustumCulled = true; });
         figs.forEach((g, i) => { setOpacity(g, 0); g.visible = vis[i]; g.position.copy(pos[i]); });
       }
     },

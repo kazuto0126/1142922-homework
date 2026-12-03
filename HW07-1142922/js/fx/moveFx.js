@@ -57,7 +57,7 @@ export function createMoveFx(scene, fx) {
   const orbGeo = new THREE.SphereGeometry(0.28, 20, 14);
   const bladeGeo = new THREE.ConeGeometry(0.22, 1, 4, 1); bladeGeo.translate(0, 0.5, 0);
 
-  const additive = (color, opacity = 1, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, ...extra });
+  const additive = (color, opacity = 1, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true, ...extra });
   const fresnel = color => new THREE.ShaderMaterial({ // 泡泡：邊緣亮、中間透明
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uC: { value: new THREE.Color(color) }, uA: { value: 1 } },
@@ -160,7 +160,7 @@ export function createMoveFx(scene, fx) {
       }
       g.computeVertexNormals();
       const mat = new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending,
         uniforms: { uA: { value: 0 }, uT: { value: 0 } },
         vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
         fragmentShader: 'uniform float uA; uniform float uT; varying vec2 vU; void main(){ float crest = smoothstep(.55,1.,vU.y); float foam = step(.82, fract(sin(floor(vU.x*60.+uT*20.)*12.9898)*43758.5)); vec3 c = mix(vec3(.04,.35,.8), vec3(.85,.97,1.), crest*.8+foam*crest*.6); gl_FragColor = vec4(c, (.06+.94*crest*crest)*uA*smoothstep(0.,.1,vU.x)*smoothstep(1.,.9,vU.x)); }',

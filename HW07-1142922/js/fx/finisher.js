@@ -24,10 +24,10 @@ export function createFinisher({ stage, board, discs, fx, sfx, root }) {
     /** 取代一般的落子：慢動作落下＋定格衝擊。回傳時棋子已經落地、時間恢復正常。 */
     async drop(res) {
       const red = res.side === RED, cell = board.cellCenter(res.idx, 0);
-      el = document.createElement('section');
-      el.className = 'opening finisher';
-      el.innerHTML = '<i class="bar top"></i><i class="bar bottom"></i><i class="flash"></i>';
-      root.appendChild(el);
+      const box = el = document.createElement('section'); // 用區域變數：中途被 close()／reset() 也不會出錯
+      box.className = 'opening finisher';
+      box.innerHTML = '<i class="bar top"></i><i class="bar bottom"></i><i class="flash"></i>';
+      root.appendChild(box);
       // 鏡頭推近：從落點斜前上方看下去
       const toward = new THREE.Vector3(cell.x * 0.3, 0, 5).normalize();
       stage.controls.enabled = false; stage.freeCamera(true);
@@ -40,7 +40,7 @@ export function createFinisher({ stage, board, discs, fx, sfx, root }) {
       stage.setTimeScale(0);
       const u = stage.grade.uniforms;
       u.uImpactTint.value.set(red ? 0xff4a10 : 0x2ab0ff); u.uImpact.value = 1;
-      const lines = speedLines(red ? '#ffd2a0' : '#d0f0ff'); el.appendChild(lines);
+      const lines = speedLines(red ? '#ffd2a0' : '#d0f0ff'); box.appendChild(lines);
       sfx(red ? 'tier-red-4' : 'tier-blue-4');
       fx.shock(cell, red ? 0xff5a14 : 0x2ab0ff, { to: 9, ms: 700, ...(red ? { teeth: 24, jag: 0.07 } : {}) });
       fx.impact(cell, res.side);
@@ -49,7 +49,7 @@ export function createFinisher({ stage, board, discs, fx, sfx, root }) {
       await realWait(90);
       u.uImpact.value = 0;
       lines.remove();
-      const flash = el.querySelector('.flash');
+      const flash = box.querySelector('.flash');
       flash.style.background = '#fff'; flash.style.opacity = 0.85; void flash.offsetWidth;
       flash.style.transition = 'opacity 420ms ease-out'; flash.style.opacity = 0;
       stage.setTimeScale(1);

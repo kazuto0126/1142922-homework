@@ -12,7 +12,7 @@ import { Game } from './core/game.js';
 import { RED, BLUE, other, flipsFor, count } from './core/rules.js';
 import { createAiClient } from './core/aiClient.js';
 import { createSequencer } from './core/sequencer.js';
-import { unlock, duck, setMuted, getMuted } from './audio/engine.js';
+import { unlock, prepare as prepareAudio, duck, setMuted, getMuted } from './audio/engine.js';
 import { startBattleAudio } from './audio/battleMusic.js';
 import { preloadCries } from './audio/cries.js';
 import { createHud } from './ui/hud.js';
@@ -20,6 +20,8 @@ import { showBoot, showTitle, showResult } from './ui/screens.js';
 import { createOpening } from './fx/opening.js';
 import { createEnding } from './fx/ending.js';
 import { createFinisher } from './fx/finisher.js';
+import { prewarmEffects } from './fx/prewarm.js';
+import { setWarmGate } from './stage/warmup.js';
 import { isFinalMove } from './fx/endingPlan.js';
 import { createSummons } from './fx/summon.js';
 import { summonPlan, ALLY_NAMES } from './core/allies.js';
@@ -179,6 +181,9 @@ function restart() {
 // ---------- 介面 ----------
 const ui = document.getElementById('ui');
 const hud = createHud(ui);
+// 暖機只在安靜時段做：標題畫面（還沒開始、也不在環顧鏡頭），或輪到玩家且沒有任何演出進行中
+let inCinematic = false;
+setWarmGate(() => !inCinematic && (!started || (!seq.busy && !game.over && game.turn === PLAYER)));
 stage.onFrame(dt => hud.update(dt));
 const flipFx = createFlipFx({ stage, board, discs, fx, moveFx, sfx });
 const cornerStrike = createCornerStrike({ stage, board, fx, moveFx, sfx });
@@ -215,6 +220,10 @@ stage.freeCamera(true);
 let stopTitleCam = stage.onFrame(titleCam);
 (async () => {
   stage.setPaused(true); // 選陣營畫面整個蓋住 3D 場景，背後不用畫
+  // 第一次繪製（後製著色器、渲染目標、陰影貼圖）約 0.3 秒：趁模型還在下載、瀏覽器空檔時先做掉，不要和神獸暖機疊在一起
+  (globalThis.requestIdleCallback || setTimeout)(() => stage.renderOnce());
+  // 音訊引擎與寶可夢叫聲也趁空檔先準備（建立 AudioContext 約 0.5 秒，不要等到點擊那一下才做）
+  (globalThis.requestIdleCallback || setTimeout)(() => { prepareAudio(); preloadCries(); }, { timeout: 2000 });
   const picked = await showBoot(ui);
   stage.setPaused(false);
   unlock(); preloadCries(); // 叫聲先解碼好，召喚時才不會慢半拍
@@ -225,13 +234,15 @@ let stopTitleCam = stage.onFrame(titleCam);
   stopTitleCam();
   await opening.play();
   stopTitleCam = stage.onFrame(titleCam);
+  // 先決定畫質（開場時已經量到幀率）再暖機：畫質會開關陰影／光暈，著色器跟著不同，暖機要照最後的設定來編
+  applyAutoQuality();
   // 標題畫面停著的時候，把所有寶可夢的著色器、貼圖先準備好（對局中第一次登場就不會卡）
-  const warming = Promise.all([summons.warm(), hud.warm(ALLY_IDS)]).catch(() => {});
+  const warming = (async () => { await prewarmEffects({ stage, fx, moveFx }); await summons.warm(); await hud.warm(ALLY_IDS); })().catch(() => {}); // 依序做，避免互相搶主執行緒
   await showTitle(ui, PLAYER === RED ? 'red' : 'blue');
-  await warming;
+  warming.then(() => { window.__hw07.warmDone = true; }); // 不等暖機做完：按下開始對戰就立刻開始；暖機在背景、只在安靜時段繼續
   stopTitleCam();
-  applyAutoQuality(); startBattleAudio(); // 這時才喊「ポケモン、ゲットだぜー！」，接著循環配樂
-  await lookAround();
+  startBattleAudio(); // 這時才喊「ポケモン、ゲットだぜー！」，接著循環配樂
+  inCinematic = true; await lookAround(); inCinematic = false;
   stage.freeCamera(false);
   stage.controls.enabled = true;
   started = true; refreshHints();

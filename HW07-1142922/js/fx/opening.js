@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { SHOTS, TOTAL, shotAt } from './openingPlan.js';
 import { silhouetteTexture } from './silhouettes.js';
 import { loadModel, modelActor } from './models.js';
+import { uploadTextures, renderEach } from '../stage/warmup.js';
 import { cry } from '../audio/cries.js';
 
 const CRATER = new THREE.Vector3(-34, 11.8, -26);     // 大火山的火山口（scene.js 的 makeLand）
@@ -87,7 +88,7 @@ function waterspout() {
   }
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false,
     uniforms: { uTime: { value: 0 }, uA: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec2 vUv; uniform float uTime; uniform float uA;
@@ -107,7 +108,7 @@ function waterspout() {
 /** 暴風漩渦：天空之柱上空一大片往中心捲的暗雲，中心會閃一下翠綠的光。 */
 function vortex() {
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false,
     uniforms: { uTime: { value: 0 }, uA: { value: 0 }, uGreen: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec2 vUv; uniform float uTime; uniform float uA; uniform float uGreen;
@@ -413,20 +414,22 @@ export function createOpening({ stage, fx, backdrop, sfx, root }) {
     // 開場與對局會用到的光環、衝擊波也在畫面外先放一次（很快就自己消失）
     const far = new THREE.Vector3(0, -60, 0);
     fx.ring(far, 0xffffff, { ms: 60 }); fx.shock(far, 0xff7a10, { ms: 60, teeth: 13, jag: 0.09 }); fx.beam(far, far.clone().setX(1), 0xffffff, { ms: 60 });
-    const unculled = [];
-    scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; unculled.push(o); } }); // 不在鏡頭裡的也要畫到
+    // （關掉視錐剔除改在 renderEach 裡逐一處理，平常的畫面照樣剔除）
     objs.forEach(o => { o.visible = true; });
     smokes.forEach(s => { s.material.opacity = 0.01; });
+    const abort = () => elapsed >= 0; // 開場已經開始就停（剩下的讓它第一次出現時再做）
     try {
-      if (r.compileAsync) await r.compileAsync(scene, cam);
-      if (elapsed >= 0) return;
-      scene.traverse(o => {
-        for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture) r.initTexture(v);
-      });
-      groudon.set(0.5, 1); kyogre.set(0.5, 1); stage.renderOnce(); // 淡入中（半透明）
-      groudon.set(1, 1.5); kyogre.set(1, 1.5); stage.renderOnce(); // 完全現身（不透明）
+      await stage.compileAsync(); // 非同步編譯（不會卡住主執行緒）
+      // 神獸還有「不透明（完全現身）」那組著色器，也要先非同步編譯，不然畫的時候同步編譯會卡
+      groudon.set(1, 1.5); kyogre.set(1, 1.5);
+      await Promise.all([groudon.holder, kyogre.holder].map(o => stage.compileAsync(o)));
+      if (abort()) return;
+      objs.forEach(o => { o.visible = false; });
+      // 分段：貼圖一張一張傳、物件一個一個畫（神獸要畫半透明與不透明兩種），中間讓出主執行緒
+      await uploadTextures(r, [scene], abort);
+      const legendStates = [o => (o === groudon.holder ? groudon : o === kyogre.holder ? kyogre : null)?.set(0.5, 1), o => (o === groudon.holder ? groudon : o === kyogre.holder ? kyogre : null)?.set(1, 1.5)];
+      await renderEach(stage, objs, legendStates, abort);
     } finally {
-      unculled.forEach(o => { o.frustumCulled = true; });
       objs.forEach((o, i) => { o.visible = vis[i]; });
       groudon.set(0); kyogre.set(0);
       smokes.forEach(s => { s.material.opacity = 0; });
