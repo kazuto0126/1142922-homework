@@ -10,11 +10,13 @@ export function showBoot(root) {
   el.innerHTML = `
     <button class="half red" data-side="red" aria-label="選擇固拉多">
       <span class="glow"></span>
+      <span class="burst" aria-hidden="true"><i></i><i></i><i></i></span>
       <img class="mark" alt="Ω" src="${emblemDataURL('red', 320)}">
       <span class="name">固拉多</span><span class="tag">大地 ・ Ω</span>
     </button>
     <button class="half blue" data-side="blue" aria-label="選擇蓋歐卡">
       <span class="glow"></span>
+      <span class="burst" aria-hidden="true"><i></i><i></i><i></i></span>
       <img class="mark" alt="α" src="${emblemDataURL('blue', 320)}">
       <span class="name">蓋歐卡</span><span class="tag">海洋 ・ α</span>
     </button>
