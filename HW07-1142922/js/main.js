@@ -9,6 +9,8 @@ import { Game } from './core/game.js';
 import { RED, BLUE, flipsFor } from './core/rules.js';
 import { createAiClient } from './core/aiClient.js';
 import { createSequencer } from './core/sequencer.js';
+import { unlock } from './audio/engine.js';
+import { play as sfx } from './audio/sfx.js';
 
 const AI_MIN_MS = 650; // 蓋歐卡至少「想」這麼久，節奏比較自然
 
@@ -29,16 +31,19 @@ let gen = 0; // 每次重新開始 +1，舊的演出和 AI 結果就作廢
 /** 一手的演出：落下 → 衝擊 → 一圈一圈翻面。 */
 async function playMoveFx(res) {
   hints.clear();
+  const name = res.side === RED ? 'red' : 'blue';
   await discs.drop(res.idx, res.side);
+  sfx(`place-${name}`);
   const at = board.cellCenter(res.idx, 0);
   fx.impact(at, res.side);
   stage.shake(res.side === RED ? 0.06 : 0.04);
   const jobs = [];
+  let n = 0;
   res.waves.forEach((wave, w) => {
     for (const f of wave) {
-      const delay = w * 110;
+      const delay = w * 110, i = n++;
       jobs.push(discs.flip(f, res.side, { from: res.idx, delay }));
-      setTimeout(() => fx.flipBurst(board.cellCenter(f, 0), res.side), delay + 190);
+      setTimeout(() => { fx.flipBurst(board.cellCenter(f, 0), res.side); sfx(`flip-${name}`, { i }); }, delay + 190);
     }
   });
   await Promise.all(jobs);
@@ -89,7 +94,7 @@ function pickCell(e) {
   return board.cellFromPointer(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, stage.camera);
 }
 let down = null;
-canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerdown', e => { unlock(); down = { x: e.clientX, y: e.clientY }; });
 canvas.addEventListener('pointermove', e => {
   if (e.buttons || seq.busy || game.over || game.turn !== RED) { hints.hover(-1, null); return; }
   const idx = pickCell(e);
@@ -103,4 +108,6 @@ canvas.addEventListener('pointerup', e => {
 });
 
 refreshHints();
-window.__hw07 = { stage, board, discs, hints, fx, game, seq, playerMove, restart };
+import * as audioEngine from "./audio/engine.js";
+import { SFX_NAMES } from "./audio/sfx.js";
+window.__hw07 = { stage, board, discs, hints, fx, game, seq, playerMove, restart, sfx, audioEngine, SFX_NAMES };
