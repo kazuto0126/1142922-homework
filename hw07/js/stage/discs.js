@@ -93,15 +93,16 @@ export function createDiscs(scene, board) {
     syncAll(b) { for (let i = 0; i < 64; i++) this.set(i, b[i]); },
 
     /** 從空中落下，落地時稍微壓扁再彈回。 */
-    drop(idx, side, ms = 460) {
+    drop(idx, side, ms = 460, h = ms < 300 ? 1.4 : 3.2) {
       this.set(idx, side);
       const m = meshes[idx];
-      m.position.y = REST_Y + 3.2;
-      return tween(ms, k => { m.position.y = REST_Y + 3.2 * (1 - k); }, { ease: ease.inCubic })
-        .then(() => tween(160, k => {
+      m.position.y = REST_Y + h;
+      // 落地就 resolve（手感比較跟手），壓扁回彈在背後播
+      return tween(ms, k => { m.position.y = REST_Y + h * (1 - k); }, { ease: ease.inCubic })
+        .then(() => { tween(160, k => {
           const s = Math.sin(k * Math.PI);
           m.scale.set(1 + 0.15 * s, 1 - 0.35 * s, 1 + 0.15 * s);
-        }));
+        }); });
     },
 
     /** 翻到 toSide；from 是落子的格子，翻轉軸垂直於「落點→這顆」的方向，看起來像被推倒。 */

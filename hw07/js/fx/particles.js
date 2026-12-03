@@ -88,8 +88,26 @@ export function createParticles(scene) {
     beams.push({ m, t: 0, dur: ms / 1000, len, opacity });
   }
 
+  // 從地面竄出的柱子：紅＝發著岩漿光的尖岩（斷崖之劍），藍＝半透明的水柱（根源波動）
+  const pillars = [];
+  const spikeGeo = new THREE.ConeGeometry(0.5, 1, 6, 1); spikeGeo.translate(0, 0.5, 0);
+  const colGeo = new THREE.CylinderGeometry(0.36, 0.5, 1, 20, 1, true); colGeo.translate(0, 0.5, 0);
+  function pillar(at, side, { h = 2.4, r = 0.45, ms = 1200, delay = 0 } = {}) {
+    const red = side === RED;
+    const mat = red
+      ? new THREE.MeshStandardMaterial({ color: 0x4a2618, emissive: 0xff3a0a, emissiveIntensity: 0.9, roughness: 0.75, flatShading: true })
+      : new THREE.MeshBasicMaterial({ color: 0x58d0ff, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const m = new THREE.Mesh(red ? spikeGeo : colGeo, mat);
+    m.position.set(at.x, 0, at.z);
+    m.rotation.set((Math.random() - 0.5) * (red ? 0.5 : 0.08), Math.random() * 6, (Math.random() - 0.5) * (red ? 0.5 : 0.08));
+    m.scale.set(r, 0.001, r);
+    m.visible = false;
+    scene.add(m);
+    pillars.push({ m, t: -delay / 1000, dur: ms / 1000, h, red });
+  }
+
   return {
-    emit, ring, beam,
+    emit, ring, beam, pillar,
     /** 落子衝擊：紅＝裂地噴岩漿碎石；藍＝水花與漣漪 */
     impact(at, side) {
       if (side === RED) {
@@ -130,6 +148,19 @@ export function createParticles(scene) {
         r.m.scale.setScalar(0.1 + r.to * (1 - (1 - k) ** 3));
         r.m.material.opacity = r.opacity * (1 - k);
         if (k >= 1) { r.m.removeFromParent(); r.m.material.dispose(); rings.splice(j, 1); }
+      }
+      for (let j = pillars.length - 1; j >= 0; j--) {
+        const p = pillars[j];
+        p.t += dt;
+        if (p.t < 0) continue;
+        const k = Math.min(1, p.t / p.dur);
+        p.m.visible = true;
+        const up = k < 0.16 ? 1 - (1 - k / 0.16) ** 3 * (1 - 0.25 * Math.sin(k / 0.16 * Math.PI)) : 1; // 猛竄出來
+        const down = k > 0.65 ? 1 - (k - 0.65) / 0.35 : 1;                                             // 再縮回地裡
+        p.m.scale.y = p.h * up * down;
+        if (p.red) p.m.material.emissiveIntensity = 0.12 + 0.9 * Math.max(0, 1 - k * 3); // 竄出時熾熱，很快冷卻成岩石
+        else p.m.material.opacity = 0.4 * down;
+        if (k >= 1) { p.m.removeFromParent(); p.m.material.dispose(); pillars.splice(j, 1); }
       }
       for (let j = beams.length - 1; j >= 0; j--) {
         const b = beams[j];
