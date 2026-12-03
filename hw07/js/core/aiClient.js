@@ -2,7 +2,7 @@
 // cancel() 之後，之前還沒回來的結果都會變成 null（重新開始時，舊的一局的答案不會下到新局裡）。
 import { chooseMove } from './ai.js';
 
-export function createAiClient({ timeMs = 1300 } = {}) {
+export function createAiClient({ timeMs = 550 } = {}) {
   let worker = null, seq = 0;
   const pending = new Map(); // requestId → { done, board, side }
   const settle = (requestId, value) => {
