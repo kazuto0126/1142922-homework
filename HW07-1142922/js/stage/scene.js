@@ -290,9 +290,9 @@ function makeLand() {
  * 高光降飽和（不會螢光刺眼）、黑位微微抬起、暗角、細顆粒——電影感的「高級」色調。
  */
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.38 }, uGrain: { value: 0.03 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.38 }, uGrain: { value: 0.03 }, uImpact: { value: 0 }, uImpactTint: { value: new THREE.Color(1, 0.3, 0.1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVignette; uniform float uGrain; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVignette; uniform float uGrain; uniform float uImpact; uniform vec3 uImpactTint; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec4 src = texture2D(tDiffuse, vUv); vec3 c = src.rgb;
@@ -305,6 +305,12 @@ const GRADE = {
       vec2 q = vUv - 0.5;
       c *= 1.0 - uVignette * smoothstep(0.32, 0.85, length(q * vec2(1.0, 0.85)) * 1.15);
       c += (hash(vUv * 913.0 + fract(uTime) * 61.0) - 0.5) * uGrain;
+      // 最後一擊的「衝擊幀」（格鬥遊戲 KO 那一下）：反相＋高對比的陣營色剪影
+      if (uImpact > 0.0) {
+        float li = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        vec3 inv = mix(vec3(1.0), uImpactTint, smoothstep(0.15, 0.55, li)) * (1.0 - smoothstep(0.35, 0.6, li)) + uImpactTint * 0.08;
+        c = mix(c, inv, uImpact);
+      }
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), src.a);
     }`,
 };
@@ -407,7 +413,9 @@ export function createScene(canvas) {
   requestAnimationFrame(frame);
 
   let paused = false;
-  function tick(dt, now) {
+  let timeScale = 1; // 慢動作／定格（最後一擊）
+  function tick(dt0, now) {
+    const dt = dt0 * timeScale;
     updateTweens(dt);
     const t = now / 1000;
     sky.material.uniforms.uTime.value = t;
@@ -442,6 +450,8 @@ export function createScene(canvas) {
     /** 不推進時間、照正常流程（含光暈後製）畫一幀：開場前預先編譯著色器、上傳貼圖用。 */
     /** 整個畫面被不透明的介面蓋住時（選陣營）暫停繪製，把顯示卡讓給介面動畫。 */
     setPaused(v) { paused = v; },
+    /** 時間倍率：0.2＝慢動作、0＝定格、1＝正常（補間、粒子、模型動畫一起變慢） */
+    setTimeScale(k) { timeScale = k; },
     renderOnce() { if (quality.bloom) composer.render(); else renderer.render(scene, camera); },
     debugStep(n = 1, ms = 16.7) { for (let i = 0; i < n; i++) { virtualNow += ms; tick(ms, performance.now() + virtualNow); } },
     home: { pos: HOME.toArray(), target: HOME_TARGET.toArray() },

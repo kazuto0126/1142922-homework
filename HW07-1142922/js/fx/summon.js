@@ -139,6 +139,24 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
         figs.forEach((g, i) => { setOpacity(g, 0); g.visible = vis[i]; g.position.copy(pos[i]); });
       }
     },
+    /** 結局用：神獸從地底／海裡升起並留在場上（直到 dismiss），回傳時已經站好 */
+    async rise(side, ms = 1100) {
+      const key = side === RED ? 'red' : 'blue', g = legends[key], pos = LEG_POS[key];
+      const from = pos.clone(); from.y -= 10;
+      g.visible = true; g.position.copy(from); g.scale.setScalar(1);
+      act(g, 'Appear');
+      await tween(ms, k => { g.position.lerpVectors(from, pos, k); setOpacity(g, Math.min(1, k * 1.4)); }, { ease: ease.outCubic });
+      act(g, 'Idle', { loop: true });
+    },
+    /** 結局用：怒吼（叫聲＋模型發光脈動） */
+    roar(side) {
+      const key = side === RED ? 'red' : 'blue', g = legends[key];
+      act(g, 'Roar');
+      sfx(key === 'red' ? 'roar-groudon' : 'roar-kyogre'); cry(key === 'red' ? 'groudon' : 'kyogre');
+      return tween(1400, k => { g.userData.actor?.glow(1 + Math.sin(k * Math.PI) * 3); g.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.06); });
+    },
+    /** 收掉留在場上的神獸 */
+    dismiss() { for (const g of Object.values(legends)) { setOpacity(g, 0); g.visible = false; g.scale.setScalar(1); g.userData.actor?.glow(1); } },
     /** 神獸登場的位置（給運鏡構圖用） */
     legendPos: key => LEG_POS[key].toArray(),
     /** 佔角：角落光柱＋光沿著四邊跑一圈＋佔角音效 */

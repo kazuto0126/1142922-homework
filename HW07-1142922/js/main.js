@@ -19,6 +19,8 @@ import { createHud } from './ui/hud.js';
 import { showBoot, showTitle, showResult } from './ui/screens.js';
 import { createOpening } from './fx/opening.js';
 import { createEnding } from './fx/ending.js';
+import { createFinisher } from './fx/finisher.js';
+import { isFinalMove } from './fx/endingPlan.js';
 import { createSummons } from './fx/summon.js';
 import { summonPlan, ALLY_NAMES } from './core/allies.js';
 const ALLY_IDS = Object.keys(ALLY_NAMES);
@@ -55,10 +57,9 @@ const hooks = { onAllyDocked: () => {} }; // 給記分板用
 async function playMoveFx(res) {
   hints.clear();
   const name = res.side === RED ? 'red' : 'blue';
-  await discs.drop(res.idx, res.side, 200);
-  sfx(`place-${name}`);
   const at = board.cellCenter(res.idx, 0);
-  fx.impact(at, res.side);
+  if (isFinalMove(game)) { await finisher.drop(res); sfx(`place-${name}`); } // 決定勝負的一手：慢動作＋定格衝擊
+  else { await discs.drop(res.idx, res.side, 200); sfx(`place-${name}`); fx.impact(at, res.side); }
   stage.shake(res.side === RED ? 0.06 : 0.04);
   // 翻幾顆決定演出等級（特效與招式音效，不出現文字），4 級會先蓄力、翻面放慢
   const tier = flipTier(res.flips.length, res.side);
@@ -116,6 +117,7 @@ async function finish() {
   hints.clear();
   const c = count(game.board);
   sfx(game.winner === BLUE ? 'win' : game.winner === RED ? 'lose' : 'pass');
+  finisher.close();
   await ending.play(game.winner);
   await showResult(ui, { winner: game.winner, red: c.red, blue: c.blue });
   restart();
@@ -165,6 +167,7 @@ function restart() {
   return seq.run(async () => {
     game.restart();
     recent = [];
+    finisher.reset();
     ending.reset();
     flipFx.reset();
     discs.syncAll(game.board);
@@ -180,7 +183,8 @@ stage.onFrame(dt => hud.update(dt));
 const flipFx = createFlipFx({ stage, board, discs, fx, moveFx, sfx });
 const cornerStrike = createCornerStrike({ stage, board, fx, moveFx, sfx });
 const summonCam = createSummonCam(stage);
-const ending = createEnding({ stage, fx, discs });
+const ending = createEnding({ stage, fx, discs, board, summons, backdrop, sfx, root: ui });
+const finisher = createFinisher({ stage, board, discs, fx, sfx, root: ui });
 hooks.onAllyDocked = (id, corner, side) => hud.setCorner(corner, side, id);
 hud.on('restart', () => restart());
 hud.on('view', () => stage.resetView());
@@ -274,4 +278,4 @@ canvas.addEventListener('pointerup', e => {
   if (idx >= 0) playerMove(idx);
 });
 
-window.__hw07 = { flipFx, cornerStrike, summonCam, stage, backdrop, opening, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };
+window.__hw07 = { finisher, flipFx, cornerStrike, summonCam, stage, backdrop, opening, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };
