@@ -1,0 +1,6 @@
+id: aggron (波士可多拉｜紅方右下 H8｜招式：鐵頭)
+Attack 預備：0.00 - 0.30 秒（右腳後踏蓄力、壓低雙角鋼鐵頭盔）
+Attack 爆發：0.48 秒（0.46 - 0.54 秒定格爆發在鐵頭衝撞最前端，額頭空節點 head_tip 與雙角猛力頂在正前方極限位置）
+Attack 收招：0.54 - 1.20 秒（霸氣左右甩頭後收回站姿）
+特效掛載空節點：head_tip（鐵頭盔正前方額尖，掛於 Head 骨頭下隨衝撞推進）
+材質分層（4 個）：AggronHideMat (2048 霧面黑甲底層 + 地熱裂紋)、AggronSteelMat (1024 Metallic 0.92 刮痕凹痕鋼甲 + 燒紅鍛造接縫 Emissive)、AggronEyeMat (獨立天藍眼球 Roughness 0.05)、AggronCoreMat (利齒與胸甲火口)

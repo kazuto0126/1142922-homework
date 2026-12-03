@@ -1,0 +1,6 @@
+id: sharpedo (巨牙鯊｜藍方左上 A1｜招式：咬碎)
+Attack 預備：0.00 - 0.28 秒（魚雷身軀往後縮蓄力、胸鰭收攏）
+Attack 爆發：0.46 秒（0.44 - 0.52 秒定格爆發在上下顎張到最大往前撲出的瞬間，兩排白利齒完全張開，緊接著 0.64 秒猛力咬合甩頭）
+Attack 收招：0.52 - 1.15 秒（猛烈咬合左右甩頭撕咬後回正）
+特效掛載空節點：jaw_tip（口腔咬合中心前端，掛於 Jaw_Tip 骨頭下隨開合推進）
+材質分層（4 個）：SharpedoSkinMat (2048 粗糙方向性盾鱗 Normal + 側線深海螢光線＋點)、SharpedoTeethMat (Roughness 0.08 濕亮利齒 + 牙根微螢光)、SharpedoEyeMat (獨立紅眼球 Roughness 0.05)、SharpedoMouthMat (Roughness 0.09 濕亮口腔內部)

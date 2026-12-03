@@ -101,6 +101,8 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
   const allies = new Map();
 
   return {
+    /** 先把 8 隻同陣營寶可夢的模型下載好（開始對戰後呼叫），佔角時就不用等 */
+    preloadAllies: ids => Promise.all(ids.map(id => loadModel(id).catch(() => null))),
     /** 神獸登場的位置（給運鏡構圖用） */
     legendPos: key => LEG_POS[key].toArray(),
     /** 佔角：角落光柱＋光沿著四邊跑一圈＋佔角音效 */
@@ -183,11 +185,13 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
       const flip = corner.x < 0;
       let g = allies.get(id + flip);
       if (!g) { g = figure(id, 3.4, team.color, flip, out.clone().negate()); allies.set(id + flip, g); }
+      await loadModel(id); // 等 3D 模型到位才登場，不再先閃一個平面剪影
+      if (g.userData.actor) g.userData.body.visible = false;
       act(g, 'Appear');
       cry(id); // 一出現就叫
       g.visible = true; g.position.copy(home);
       const s0 = g.userData.size;
-      await tween(320, k => { setOpacity(g, k); g.scale.setScalar(0.3 + 0.7 * k); }, { ease: ease.outBack });
+      await tween(500, k => { setOpacity(g, k); g.scale.setScalar(0.3 + 0.7 * k); }, { ease: ease.outBack });
       sfx(`ally-${id}`);
       act(g, 'Attack');
       const p = g.position;
@@ -233,7 +237,11 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
           await wait(1000); break;
         default: await wait(600);
       }
-      await tween(300, k => { setOpacity(g, 1 - k); g.scale.setScalar(1 - 0.6 * k); });
+      // 放完招在角落多站一會兒、歡呼，讓玩家看清楚牠的模型
+      act(g, 'Cheer') || act(g, 'Idle', { loop: true });
+      await wait(1500);
+      act(g, 'Exit');
+      await tween(500, k => { setOpacity(g, 1 - k); g.scale.setScalar(1 - 0.6 * k); });
       g.scale.setScalar(1);
       g.visible = false;
     },

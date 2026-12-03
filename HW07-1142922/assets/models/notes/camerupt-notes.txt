@@ -1,0 +1,6 @@
+id: camerupt (熔岩駱駝｜紅方左上 A1｜招式：噴火)
+Attack 預備：0.00 - 0.30 秒（前腳蹬地、身體深沉蓄力、駝峰壓縮）
+Attack 爆發：0.48 秒（0.46 - 0.54 秒定格爆發，雙座火山口同時鼓脹噴發、身體往上彈起張嘴怒吼）
+Attack 收招：0.54 - 1.25 秒（身體落地餘震抖動收招）
+特效掛載空節點：vent_L（前駝峰火山口中心，掛於 HumpF_Top）、vent_R（後駝峰火山口中心，掛於 HumpR_Top）
+材質分層（4 個）：CameruptBodyMat (2048)、CameruptRockMat (1024 粗糙火山岩 0.95)、CameruptEyeMat (獨立眼球 Roughness 0.05 + Clearcoat)、CameruptMagmaMat (火山口岩漿池 + 偶蹄)

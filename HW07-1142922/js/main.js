@@ -20,7 +20,8 @@ import { showBoot, showTitle, showResult } from './ui/screens.js';
 import { createOpening } from './fx/opening.js';
 import { createEnding } from './fx/ending.js';
 import { createSummons } from './fx/summon.js';
-import { summonPlan } from './core/allies.js';
+import { summonPlan, ALLY_NAMES } from './core/allies.js';
+const ALLY_IDS = Object.keys(ALLY_NAMES);
 import { flipTier } from './core/flipTiers.js';
 import { createFlipFx } from './fx/flipFx.js';
 import { createCornerStrike } from './fx/cornerStrike.js';
@@ -175,6 +176,7 @@ function restart() {
 // ---------- 介面 ----------
 const ui = document.getElementById('ui');
 const hud = createHud(ui);
+stage.onFrame(dt => hud.update(dt));
 const flipFx = createFlipFx({ stage, board, discs, fx, moveFx, sfx });
 const cornerStrike = createCornerStrike({ stage, board, fx, moveFx, sfx });
 const summonCam = createSummonCam(stage);
@@ -226,6 +228,7 @@ let stopTitleCam = stage.onFrame(titleCam);
   stage.freeCamera(false);
   stage.controls.enabled = true;
   started = true; refreshHints();
+  summons.preloadAllies(ALLY_IDS);
 })();
 
 /** 開始對戰後環顧背景一圈再落到對局視角；點一下、拖曳或按 Esc 可以跳過。 */

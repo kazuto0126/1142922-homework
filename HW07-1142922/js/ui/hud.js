@@ -1,6 +1,6 @@
 // 記分板（畫面右側；手機直式時在下方）：雙方頭像與子數、拔河條、輪到誰、四個角、最近幾手、按鈕。
 import { emblemDataURL } from '../assets/emblems.js';
-import { silhouetteDataURL } from '../fx/silhouettes.js';
+import { createCornerViews } from './cornerViews.js';
 import { ALLY_NAMES } from '../core/allies.js';
 import { RED, toCoord } from '../core/rules.js';
 
@@ -25,7 +25,7 @@ export function createHud(root) {
     <div class="turn"><span class="turn-text">輪到固拉多</span><span class="move">第 1 手</span></div>
     <div class="sec">四個角</div>
     <div class="corners">
-      ${[0, 7, 56, 63].map(c => `<div class="corner" data-c="${c}"><span class="cl">${CORNER_LABEL[c]}</span><img alt=""><em></em></div>`).join('')}
+      ${[0, 7, 56, 63].map(c => `<div class="corner" data-c="${c}"><span class="cl">${CORNER_LABEL[c]}</span><em></em></div>`).join('')}
     </div>
     <div class="sec">對局紀錄</div>
     <ol class="log"></ol>
@@ -37,6 +37,7 @@ export function createHud(root) {
     </div>
     <div class="tip">拖曳旋轉棋盤・滾輪縮放</div>`;
   root.appendChild(el);
+  const views = createCornerViews(el.querySelector('.corners'));
   const toastEl = document.createElement('div');
   toastEl.className = 'toast';
   root.appendChild(toastEl);
@@ -75,6 +76,7 @@ export function createHud(root) {
     /** 玩家扮演哪一方（RED／BLUE），更新雙方的身分標籤 */
     setPlayer(side) {
       player = side;
+      views.setPlayer(side);
       el.querySelector('.hud-side.red .role').textContent = side === RED ? '玩家・先手' : '電腦・後手';
       el.querySelector('.hud-side.blue .role').textContent = side === RED ? '電腦・後手' : '玩家・先手';
     },
@@ -102,12 +104,15 @@ export function createHud(root) {
     setCorner(cornerIdx, side, allyId) {
       const c = $(`.corner[data-c="${cornerIdx}"]`);
       c.className = `corner taken ${side === RED ? 'red' : 'blue'}`;
-      c.querySelector('img').src = silhouetteDataURL(allyId);
+      views.take(cornerIdx, side, allyId);
       c.querySelector('em').textContent = ALLY_NAMES[allyId];
     },
+    /** 每一幀：四個角裡的 3D 寶可夢轉圈 */
+    update(dt) { views.update(dt); },
     reset() {
       $('.log').innerHTML = '';
-      el.querySelectorAll('.corner').forEach(c => { c.className = 'corner'; c.querySelector('img').removeAttribute('src'); c.querySelector('em').textContent = ''; });
+      el.querySelectorAll('.corner').forEach(c => { c.className = 'corner'; c.querySelector('em').textContent = ''; });
+      views.reset();
       this.setScore(2, 2);
     },
     toast(text, ms = 1800) {

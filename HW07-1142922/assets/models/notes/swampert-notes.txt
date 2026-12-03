@@ -1,0 +1,6 @@
+id: swampert (巨沼怪｜藍方左下 A8｜招式：濁流)
+Attack 預備：0.00 - 0.34 秒（上半身後仰蓄力，雙臂高高舉過頭頂，大嘴張開）
+Attack 爆發：0.48 秒（0.46 - 0.54 秒定格爆發在雙手巨掌同時猛力拍擊地面的瞬間，激起濁流震波）
+Attack 收招：0.54 - 1.20 秒（抬頭威嚇後沉穩壓回低重心站姿）
+特效掛載空節點：palm_L、palm_R（左右巨掌拍地中心，分別掛於 Hand_L、Hand_R 骨頭下隨高舉拍地同步運動）
+材質分層（4 個）：SwampertSkinMat (2048 濕泥光澤交錯 Roughness 0.30-0.70 + 肩膀至指尖三階深海螢光線)、SwampertFinMat (1024 霧面黑頭鰭與大尾鰭)、SwampertEyeMat (獨立橘金眼球 Roughness 0.05)、SwampertGillPadMat (橘色頰鰓內側微光 + 護墊與白爪)
