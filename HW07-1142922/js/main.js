@@ -6,10 +6,13 @@ import { createHints } from './stage/hints.js';
 import { createParticles } from './fx/particles.js';
 import { wait } from './stage/tween.js';
 import { Game } from './core/game.js';
-import { RED, BLUE, flipsFor } from './core/rules.js';
+import { RED, BLUE, flipsFor, count } from './core/rules.js';
 import { createAiClient } from './core/aiClient.js';
 import { createSequencer } from './core/sequencer.js';
-import { unlock, duck } from './audio/engine.js';
+import { unlock, duck, setMuted, getMuted } from './audio/engine.js';
+import { createHud } from './ui/hud.js';
+import { showTitle, showResult } from './ui/screens.js';
+import { createEnding } from './fx/ending.js';
 import { createSummons } from './fx/summon.js';
 import { summonPlan } from './core/allies.js';
 import { play as sfx } from './audio/sfx.js';
@@ -72,51 +75,105 @@ function refreshHints() {
   else hints.clear();
 }
 
+/** 每一手演完之後：記分板、天空偏向、跳過回合提示、終局。 */
+async function afterMove(res, myGen) {
+  const c = count(game.board);
+  hud.setScore(c.red, c.blue);
+  hud.addLog(res);
+  stage.setBias((c.blue - c.red) / (c.blue + c.red));
+  if (res.passed) {
+    hud.addPass(res.passed);
+    hud.toast(res.passed === RED ? '固拉多無處可下，換蓋歐卡再下一手' : '蓋歐卡無處可下，換你再下一手', 2200);
+    sfx('pass');
+    await wait(900);
+  }
+  hud.setTurn(game.turn, game.moveNo, game.over);
+  if (game.over && myGen === gen) await finish();
+}
+
+async function finish() {
+  hints.clear();
+  const c = count(game.board);
+  sfx(game.winner === BLUE ? 'win' : game.winner === RED ? 'lose' : 'pass');
+  await ending.play(game.winner);
+  await showResult(ui, { winner: game.winner, red: c.red, blue: c.blue });
+  restart();
+}
+
 async function aiTurn(myGen) {
   while (!game.over && game.turn === BLUE && myGen === gen) {
+    hud.setThinking(true);
     const t0 = performance.now();
     const r = await ai.request(game.board, BLUE);
     if (!r || myGen !== gen) return;
     const left = AI_MIN_MS - (performance.now() - t0);
     if (left > 0) await wait(left);
+    hud.setThinking(false);
     if (myGen !== gen) return;
     const res = game.play(r.idx, BLUE);
-    if (res) await playMoveFx(res);
+    if (!res) return;
+    await playMoveFx(res);
+    await afterMove(res, myGen);
   }
+  hud.setThinking(false);
 }
 
 function playerMove(idx) {
-  if (seq.busy || game.over || game.turn !== RED) return;
+  if (!started || seq.busy || game.over || game.turn !== RED) return;
   const res = game.play(idx, RED);
   if (!res) return;
   const myGen = gen;
+  hints.clear();
+  hud.setTurn(BLUE, game.moveNo);
   seq.run(async () => {
     await playMoveFx(res);
+    await afterMove(res, myGen);
     await aiTurn(myGen);
   }).finally(refreshHints);
-  hints.clear();
 }
 
+/** 重新開始：先作廢 AI 的計算，等目前的演出播完再清盤（不會把舊局的動畫疊到新局上）。 */
 function restart() {
   gen++;
   ai.cancel();
-  game.restart();
-  recent = [];
-  discs.syncAll(game.board);
-  refreshHints();
+  hud.setThinking(false);
+  return seq.run(async () => {
+    game.restart();
+    recent = [];
+    ending.reset();
+    discs.syncAll(game.board);
+    hud.reset();
+    hud.setTurn(RED, 0);
+  }).finally(refreshHints);
 }
+
+// ---------- 介面 ----------
+const ui = document.getElementById('ui');
+const hud = createHud(ui);
+const ending = createEnding({ stage, fx, discs });
+hooks.onAllyDocked = (id, corner, side) => hud.setCorner(corner, side, id);
+hud.on('restart', () => restart());
+hud.on('view', () => stage.resetView());
+hud.on('sfx', b => { const m = !getMuted().sfx; setMuted({ sfx: m }); b.classList.toggle('off', m); b.textContent = m ? '🔇 音效' : '🔊 音效'; });
+hud.setScore(2, 2);
+hud.setTurn(RED, 0);
+let started = false;
+showTitle(ui).then(() => { unlock(); sfx('start'); started = true; refreshHints(); });
 
 // ---------- 滑鼠／觸控 ----------
 function pickCell(e) {
   const r = canvas.getBoundingClientRect();
   return board.cellFromPointer(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, stage.camera);
 }
-let down = null;
+let down = null, lastHover = -1;
 canvas.addEventListener('pointerdown', e => { unlock(); down = { x: e.clientX, y: e.clientY }; });
 canvas.addEventListener('pointermove', e => {
-  if (e.buttons || seq.busy || game.over || game.turn !== RED) { hints.hover(-1, null); return; }
+  if (!started || e.buttons || seq.busy || game.over || game.turn !== RED) { hints.hover(-1, null); lastHover = -1; return; }
   const idx = pickCell(e);
-  hints.hover(idx, idx >= 0 ? flipsFor(game.board, idx, RED) : null);
+  const flips = idx >= 0 ? flipsFor(game.board, idx, RED) : [];
+  hints.hover(flips.length ? idx : -1, flips);
+  if (flips.length && idx !== lastHover) sfx('hover');
+  lastHover = flips.length ? idx : -1;
 });
 canvas.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
@@ -125,7 +182,4 @@ canvas.addEventListener('pointerup', e => {
   if (idx >= 0) playerMove(idx);
 });
 
-refreshHints();
-import * as audioEngine from "./audio/engine.js";
-import { SFX_NAMES } from "./audio/sfx.js";
-window.__hw07 = { stage, board, discs, hints, fx, summons, game, seq, playerMove, restart, sfx, audioEngine, SFX_NAMES, playMoveFx };
+window.__hw07 = { stage, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };

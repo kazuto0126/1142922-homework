@@ -193,8 +193,9 @@ export function createScene(canvas) {
     composer.setPixelRatio(quality.pixelRatio);
     composer.setSize(w, h);
     camera.aspect = w / h;
-    // 直式螢幕把鏡頭拉遠，整個棋盤都看得到
-    camera.fov = w / h < 0.9 ? 58 : 40;
+    // 直式螢幕：依寬度反推垂直視角，讓水平視角至少 44°，整個棋盤左右都看得到
+    const a = w / h;
+    camera.fov = a < 0.9 ? Math.min(85, Math.max(40, 2 * Math.atan(Math.tan(22 * Math.PI / 180) / a) * 180 / Math.PI)) : 40;
     camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize);
