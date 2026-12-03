@@ -1,6 +1,7 @@
 // 召喚演出：佔角光柱、固拉多／蓋歐卡登場、同陣營寶可夢的招式。
 import * as THREE from 'three';
-import { RED } from '../core/rules.js';
+import { RED, BLUE } from '../core/rules.js';
+import { ALLIES } from '../core/allies.js';
 import { silhouetteTexture } from './silhouettes.js';
 import { loadModel, modelActor } from './models.js';
 import { tween, wait, ease } from '../stage/tween.js';
@@ -99,10 +100,45 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
 
   let t = 0;
   const allies = new Map();
+  /** 同陣營寶可夢的演員（每隻固定在自己的角落，面向棋盤中央；剪影原本面向左，在右半邊要翻轉） */
+  function allyFigure(id, cornerIdx, side) {
+    const corner = board.cellCenter(cornerIdx, 0), flip = corner.x < 0;
+    let g = allies.get(id + flip);
+    if (!g) {
+      const out = new THREE.Vector3(Math.sign(corner.x), 0, Math.sign(corner.z));
+      g = figure(id, 3.4, (side === RED ? TEAM.red : TEAM.blue).color, flip, out.negate());
+      allies.set(id + flip, g);
+    }
+    return g;
+  }
 
   return {
-    /** 先把 8 隻同陣營寶可夢的模型下載好（開始對戰後呼叫），佔角時就不用等 */
-    preloadAllies: ids => Promise.all(ids.map(id => loadModel(id).catch(() => null))),
+    /**
+     * 暖機：把兩隻神獸和 8 隻同陣營寶可夢都先在幕後畫一次（半透明＋不透明兩種狀態、連陰影），
+     * 讓著色器編譯和貼圖上傳在標題畫面時就做完。不然每一隻第一次登場那一格會卡 0.4～1.4 秒。
+     */
+    async warm() {
+      const figs = [legends.red, legends.blue];
+      for (const [c, pair] of Object.entries(ALLIES)) {
+        figs.push(allyFigure(pair.red, +c, RED), allyFigure(pair.blue, +c, BLUE));
+      }
+      await Promise.all(['groudon', 'kyogre', ...Object.values(ALLIES).flatMap(p => [p.red, p.blue])].map(id => loadModel(id).catch(() => null)));
+      await new Promise(r => setTimeout(r, 0)); // 讓 figure() 把載好的模型掛上去
+      const r = stage.renderer, cam = stage.camera;
+      const vis = figs.map(g => g.visible), pos = figs.map(g => g.position.clone()), unculled = [];
+      scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; unculled.push(o); } });
+      figs.forEach(g => { g.visible = true; g.position.set(0, -300, 0); g.userData.body.visible = !g.userData.actor; setOpacity(g, 0.5); }); // 藏在海面下很深的地方畫，玩家看不到
+      try {
+        if (r.compileAsync) await r.compileAsync(scene, cam);
+        scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture) r.initTexture(v); });
+        stage.renderOnce();
+        figs.forEach(g => setOpacity(g, 1));
+        stage.renderOnce();
+      } finally {
+        unculled.forEach(o => { o.frustumCulled = true; });
+        figs.forEach((g, i) => { setOpacity(g, 0); g.visible = vis[i]; g.position.copy(pos[i]); });
+      }
+    },
     /** 神獸登場的位置（給運鏡構圖用） */
     legendPos: key => LEG_POS[key].toArray(),
     /** 佔角：角落光柱＋光沿著四邊跑一圈＋佔角音效 */
@@ -181,10 +217,7 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
       const out = new THREE.Vector3(Math.sign(corner.x), 0, Math.sign(corner.z));
       const home = corner.clone().addScaledVector(out, -0.9); home.y = 2.0;
       const inward = corner.clone().addScaledVector(out, -2.4); inward.y = 1.3;
-      // 面向棋盤中央：剪影原本面向左，在右半邊要翻轉
-      const flip = corner.x < 0;
-      let g = allies.get(id + flip);
-      if (!g) { g = figure(id, 3.4, team.color, flip, out.clone().negate()); allies.set(id + flip, g); }
+      const g = allyFigure(id, cornerIdx, side);
       await loadModel(id); // 等 3D 模型到位才登場，不再先閃一個平面剪影
       if (g.userData.actor) g.userData.body.visible = false;
       act(g, 'Appear');
@@ -246,6 +279,6 @@ export function createSummons({ stage, board, fx, sfx, duck }) {
       g.visible = false;
     },
 
-    update(dt) { t += dt; pillarMat.uniforms.uT.value = t; for (const a of actors) a.update(dt); },
+    update(dt) { t += dt; pillarMat.uniforms.uT.value = t; for (const a of actors) if (a.group.parent?.visible) a.update(dt); }, // 藏起來的不用算骨架動畫
   };
 }

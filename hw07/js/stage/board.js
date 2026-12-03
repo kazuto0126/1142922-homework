@@ -195,16 +195,33 @@ export function createBoard(scene) {
   orbs.red.position.set(-4.96, TOP + 0.2, 0);
   orbs.blue.position.set(4.96, TOP + 0.2, 0);
   group.add(orbs.red, orbs.blue);
-  // 石台：左半岩石、右半水晶
-  const half = (color, x, rough, metal, emissiveColor) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 7.6, 2.6, 6, 1, false, x < 0 ? Math.PI : 0, Math.PI),
-      new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, emissive: emissiveColor, emissiveIntensity: 0.25, flatShading: true }));
+  // 石台（寫實版）：左半是粗糙玄武岩、右半是拋光的深海水晶。
+  // 不再用 6 邊形平面著色；改成圓滑的高面數柱體，外側用多層雜訊推出岩面起伏（水晶那半推得少、切面感保留一點）。
+  const half = (left) => {
+    const geo = new THREE.CylinderGeometry(6.2, 7.6, 2.6, 72, 10, false, left ? Math.PI : 0, Math.PI);
+    const p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k), y = p.getY(k), z = p.getZ(k), r = Math.hypot(x, z);
+      if (r < 1e-3) continue;
+      const a = Math.atan2(z, x);
+      const n = left
+        ? Math.sin(a * 11 + y * 1.7) * 0.16 + Math.sin(a * 29 - y * 3.1) * 0.07 + Math.sin(a * 63 + y * 7) * 0.03
+        : Math.round(Math.sin(a * 7) * 3) / 3 * 0.12 + Math.sin(a * 19 + y * 2) * 0.03; // 水晶：階梯狀的大切面
+      const top = y > 1.29; // 頂面邊緣不動，才和棋盤底座貼齊
+      const m = top ? 1 : 1 + n / r;
+      p.setX(k, x * m); p.setZ(k, z * m);
+    }
+    geo.computeVertexNormals();
+    const mat = left
+      ? new THREE.MeshStandardMaterial({ color: 0x2a1c17, roughness: 0.93, metalness: 0.02, emissive: 0x3a0800, emissiveIntensity: 0.18 })
+      : new THREE.MeshPhysicalMaterial({ color: 0x0b2744, roughness: 0.12, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x002040, emissiveIntensity: 0.22, envMapIntensity: 1.3 });
+    const m = new THREE.Mesh(geo, mat);
     m.position.y = TOP - 1.85;
-    m.receiveShadow = true;
+    m.receiveShadow = true; m.castShadow = true;
     return m;
   };
-  group.add(half(0x2e1610, -1, 0.85, 0.1, 0x3a0800));
-  group.add(half(0x0e2848, 1, 0.18, 0.6, 0x001a3a));
+  group.add(half(true));
+  group.add(half(false));
   scene.add(group);
 
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP);

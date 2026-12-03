@@ -221,14 +221,16 @@ let stopTitleCam = stage.onFrame(titleCam);
   stopTitleCam();
   await opening.play();
   stopTitleCam = stage.onFrame(titleCam);
+  // 標題畫面停著的時候，把所有寶可夢的著色器、貼圖先準備好（對局中第一次登場就不會卡）
+  const warming = Promise.all([summons.warm(), hud.warm(ALLY_IDS)]).catch(() => {});
   await showTitle(ui, PLAYER === RED ? 'red' : 'blue');
+  await warming;
   stopTitleCam();
   applyAutoQuality(); startBattleAudio(); // 這時才喊「ポケモン、ゲットだぜー！」，接著循環配樂
   await lookAround();
   stage.freeCamera(false);
   stage.controls.enabled = true;
   started = true; refreshHints();
-  summons.preloadAllies(ALLY_IDS);
 })();
 
 /** 開始對戰後環顧背景一圈再落到對局視角；點一下、拖曳或按 Esc 可以跳過。 */

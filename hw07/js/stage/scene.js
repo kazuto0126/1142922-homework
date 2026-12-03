@@ -140,23 +140,48 @@ function makeOcean() {
   return m;
 }
 
-function lavaRockTexture() {
-  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, S, S);
-  let s = 3;
-  const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  ctx.strokeStyle = '#ff5a10'; ctx.lineCap = 'round';
-  for (let k = 0; k < 40; k++) {
-    let x = rand() * S, y = rand() * S;
-    ctx.lineWidth = 1 + rand() * 3;
-    ctx.beginPath(); ctx.moveTo(x, y);
-    for (let j = 0; j < 6; j++) { x += (rand() - 0.5) * 60; y += (rand() - 0.5) * 60; ctx.lineTo(x, y); }
-    ctx.stroke();
+/**
+ * 火山大地的貼圖（寫實版）：冷卻的玄武岩板塊（Voronoi 分格），板塊之間的接縫透出岩漿光。
+ * 回傳 { map 顏色, glow 發光, bump 凹凸 }，三張圖對齊、可以無縫重複。
+ */
+function lavaRockTextures() {
+  const S = 256, N = 42;
+  let sd = 3; const rand = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const pts = Array.from({ length: N }, () => [rand() * S, rand() * S, rand()]);
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+  const cm = mk(), cg = mk(), cb = mk();
+  const im = cm.getContext('2d').createImageData(S, S), ig = cg.getContext('2d').createImageData(S, S), ib = cb.getContext('2d').createImageData(S, S);
+  // 簡單的值雜訊（可重複）
+  const G = 32, grid = Array.from({ length: G * G }, () => rand());
+  const vn = (x, y) => {
+    const fx = (x / S) * G, fy = (y / S) * G, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+    const g = (a, b) => grid[((b % G) + G) % G * G + ((a % G) + G) % G];
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    return (g(x0, y0) * (1 - sx) + g(x0 + 1, y0) * sx) * (1 - sy) + (g(x0, y0 + 1) * (1 - sx) + g(x0 + 1, y0 + 1) * sx) * sy;
+  };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let d1 = 1e9, d2 = 1e9, cell = 0;
+    for (const [px, py, pr] of pts) for (let ox = -S; ox <= S; ox += S) for (let oy = -S; oy <= S; oy += S) {
+      const dx = x - px - ox, dy = y - py - oy, d = dx * dx + dy * dy;
+      if (d < d1) { d2 = d1; d1 = d; cell = pr; } else if (d < d2) d2 = d;
+    }
+    const edge = Math.sqrt(d2) - Math.sqrt(d1); // 離接縫的距離（像素）
+    const n = vn(x, y) * 0.6 + vn(x * 3.1, y * 3.1) * 0.4;
+    const crack = Math.max(0, 1 - edge / 2.2), seam = Math.max(0, 1 - edge / 7);
+    const k = (y * S + x) * 4;
+    // 顏色：深灰黑玄武岩，每塊色調略有不同，接縫旁邊燒成暗紅
+    const base = 18 + cell * 16 + n * 22;
+    im.data[k] = base + seam * 38; im.data[k + 1] = base * 0.86 + seam * 6; im.data[k + 2] = base * 0.8; im.data[k + 3] = 255;
+    // 發光：只有接縫最細的地方亮，亮度沿接縫起伏（有的地方已經冷掉）
+    const hot = crack ** 1.6 * (0.35 + 0.65 * vn(x * 0.7 + 50, y * 0.7)) + seam ** 3 * 0.12;
+    ig.data[k] = Math.min(255, hot * 255); ig.data[k + 1] = Math.min(255, hot * hot * 120); ig.data[k + 2] = hot * hot * 20; ig.data[k + 3] = 255;
+    // 凹凸：板塊中間鼓起、接縫凹下去，表面有細碎顆粒
+    const h = Math.min(1, edge / 10) * 0.7 + n * 0.3;
+    ib.data[k] = ib.data[k + 1] = ib.data[k + 2] = h * 255; ib.data[k + 3] = 255;
   }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  cm.getContext('2d').putImageData(im, 0, 0); cg.getContext('2d').putImageData(ig, 0, 0); cb.getContext('2d').putImageData(ib, 0, 0);
+  const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  return { map: tex(cm, true), glow: tex(cg, true), bump: tex(cb, false) };
 }
 
 /** 火山的貼圖：u 沿著山繞一圈、v 從山腳到山頂。顏色是暗褐火山岩與灰燼，發光圖是從火山口往下流的岩漿河。 */
@@ -208,9 +233,10 @@ function makeLand() {
     if (y > 1) pos.setY(i, y + n);
   }
   geo.computeVertexNormals();
+  const lava = lavaRockTextures();
   const mat = new THREE.MeshStandardMaterial({
-    color: 0x1e1210, roughness: 0.92, metalness: 0.05,
-    emissive: 0xffffff, emissiveMap: lavaRockTexture(), emissiveIntensity: 1.2,
+    map: lava.map, roughness: 0.88, metalness: 0.04, bumpMap: lava.bump, bumpScale: 2.2,
+    emissive: 0xffffff, emissiveMap: lava.glow, emissiveIntensity: 1.6,
   });
   const land = new THREE.Group();
   const plate = new THREE.Mesh(geo, mat);
@@ -270,11 +296,11 @@ const GRADE = {
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec4 src = texture2D(tDiffuse, vUv); vec3 c = src.rgb;
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.42); // 底片 S 曲線：暗部更沉、亮部更亮
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c *= mix(vec3(0.9, 0.97, 1.07), vec3(1.05, 1.0, 0.92), smoothstep(0.12, 0.7, l));
       float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(vec3(l2), c, 0.95 - 0.2 * smoothstep(0.65, 1.0, l2));
+      c = mix(vec3(l2), c, 1.18 - 0.25 * smoothstep(0.7, 1.0, l2)); // AgX 偏灰，中間調補回飽和度；最亮處仍略收，像底片
       c = c * 0.965 + vec3(0.008, 0.012, 0.02);
       vec2 q = vUv - 0.5;
       c *= 1.0 - uVignette * smoothstep(0.32, 0.85, length(q * vec2(1.0, 0.85)) * 1.15);
@@ -303,8 +329,8 @@ function makeEnvironment(renderer, skyMat) {
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.AgXToneMapping; // 比 ACES 更接近底片／寫實的高光過渡與色彩
+  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -343,7 +369,7 @@ export function createScene(canvas) {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.82);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.38, 0.42, 0.88); // 光暈收斂一點，畫面才不會霧濛濛的
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GRADE);
