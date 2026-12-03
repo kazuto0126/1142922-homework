@@ -380,6 +380,7 @@ export function createScene(canvas) {
   }
   requestAnimationFrame(frame);
 
+  let paused = false;
   function tick(dt, now) {
     updateTweens(dt);
     const t = now / 1000;
@@ -404,7 +405,7 @@ export function createScene(canvas) {
       camera.position.x += ox; camera.position.y += oy;
       shake.amount *= Math.pow(0.9, dt / 16.7);
     }
-    if (quality.bloom) composer.render(); else renderer.render(scene, camera);
+    if (!paused) { if (quality.bloom) composer.render(); else renderer.render(scene, camera); }
     camera.position.x -= ox; camera.position.y -= oy;
     if (lens.roll) camera.rotateZ(-lens.roll);
   }
@@ -413,6 +414,8 @@ export function createScene(canvas) {
   return {
     /** 開發用：視窗不在畫面上時（瀏覽器暫停動畫），手動推進 n 幀。 */
     /** 不推進時間、照正常流程（含光暈後製）畫一幀：開場前預先編譯著色器、上傳貼圖用。 */
+    /** 整個畫面被不透明的介面蓋住時（選陣營）暫停繪製，把顯示卡讓給介面動畫。 */
+    setPaused(v) { paused = v; },
     renderOnce() { if (quality.bloom) composer.render(); else renderer.render(scene, camera); },
     debugStep(n = 1, ms = 16.7) { for (let i = 0; i < n; i++) { virtualNow += ms; tick(ms, performance.now() + virtualNow); } },
     home: { pos: HOME.toArray(), target: HOME_TARGET.toArray() },

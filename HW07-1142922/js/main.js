@@ -201,7 +201,9 @@ stage.controls.enabled = false;
 stage.freeCamera(true);
 let stopTitleCam = stage.onFrame(titleCam);
 (async () => {
+  stage.setPaused(true); // 選陣營畫面整個蓋住 3D 場景，背後不用畫
   const picked = await showBoot(ui);
+  stage.setPaused(false);
   unlock(); preloadCries(); // 叫聲先解碼好，召喚時才不會慢半拍
   PLAYER = picked === 'blue' ? BLUE : RED; CPU = other(PLAYER);
   game.setFirst(PLAYER); discs.syncAll(game.board);
