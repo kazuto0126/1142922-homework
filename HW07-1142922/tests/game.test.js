@@ -90,3 +90,16 @@ test('flipWaves 依距離由近到遠分組', () => {
   assert.deepEqual(flipWaves(27, [28, 29, 45]), [[28], [29, 45]]);
   assert.deepEqual(flipWaves(0, []), []);
 });
+
+test('玩家選蓋歐卡也是先手：setFirst(BLUE) 後藍先下，重新開始仍然藍先', () => {
+  const g = new Game();
+  g.setFirst(BLUE);
+  assert.equal(g.turn, BLUE);
+  assert.equal(g.play(19, RED), null, '紅不能先下');
+  assert.ok(g.legal(BLUE).length > 0);
+  const res = g.play(g.legal(BLUE)[0], BLUE);
+  assert.ok(res && g.turn === RED);
+  g.restart();
+  assert.equal(g.turn, BLUE);
+  assert.equal(g.moveNo, 0);
+});
