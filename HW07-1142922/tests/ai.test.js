@@ -124,3 +124,20 @@ test('過期的 requestId 結果被丟棄', async () => {
   const r = await ai.request(b, BLUE);
   assert.ok(legalMoves(b, BLUE).includes(r.idx));
 });
+
+test('Worker 出錯時改在主執行緒計算，不會卡在思考中', async () => {
+  const saved = globalThis.Worker;
+  globalThis.Worker = class { // 模擬不支援 module worker 的瀏覽器：一建立就報錯
+    constructor() { setTimeout(() => this.onerror?.({ message: 'module worker unsupported' }), 0); }
+    postMessage() {} terminate() {}
+  };
+  try {
+    const ai = createAiClient({ timeMs: 10 });
+    const b = createBoard();
+    const r = await Promise.race([ai.request(b, RED), new Promise(res => setTimeout(() => res('hang'), 1000))]);
+    assert.notEqual(r, 'hang');
+    assert.ok(legalMoves(b, RED).includes(r.idx));
+    const r2 = await ai.request(b, RED); // 之後的請求也直接算
+    assert.ok(legalMoves(b, RED).includes(r2.idx));
+  } finally { globalThis.Worker = saved; }
+});
