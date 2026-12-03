@@ -48,7 +48,8 @@ function tex(kind) {
 export function createMoveFx(scene, fx) {
   const live = []; // { obj, t, dur, update(k, dt), done() }
   const add = (obj, dur, update, done) => { scene.add(obj); live.push({ obj, t: 0, dur, update, done }); };
-  const kill = o => { o.removeFromParent(); o.traverse(n => { if (n.material) n.material.dispose(); if (n.geometry?.userData.own) n.geometry.dispose(); }); };
+  // 材質不 dispose（避免著色器被刪掉、下次重新編譯卡頓），只釋放這個特效自己建的幾何
+  const kill = o => { o.removeFromParent(); o.traverse(n => { if (n.geometry?.userData.own) n.geometry.dispose(); }); };
 
   const planeGeo = new THREE.PlaneGeometry(1, 1); planeGeo.rotateX(-Math.PI / 2);
   const rockGeo = new THREE.DodecahedronGeometry(0.4, 0);

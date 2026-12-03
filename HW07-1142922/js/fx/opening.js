@@ -60,7 +60,7 @@ function legend(scene, id, size, color, flip, faceDir, glowTex) {
   holder.visible = false;
   scene.add(holder);
   const st = { holder, body, halo, actor: null };
-  loadModel(id).then(gltf => {
+  st.loaded = loadModel(id).then(gltf => {
     if (!gltf) return;
     const actor = modelActor(gltf, size * 0.9, faceDir);
     holder.add(actor.group);
@@ -140,7 +140,7 @@ function debrisSet(scene) {
     scene.add(m);
     rocks.push({ m, v: new THREE.Vector3(), spin: new THREE.Vector3() });
   }
-  loadModel('debris_rocks').then(gltf => {
+  const loaded = loadModel('debris_rocks').then(gltf => {
     if (!gltf) return;
     const geos = [];
     gltf.scene.traverse(o => { if (o.isMesh) geos.push(o); });
@@ -148,6 +148,7 @@ function debrisSet(scene) {
     rocks.forEach((r, i) => { const src = geos[i % geos.length]; r.m.geometry = src.geometry; r.m.material = src.material; });
   });
   return {
+    loaded, meshes: rocks.map(r => r.m),
     launch(at) {
       for (const r of rocks) {
         const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 7;
@@ -211,7 +212,7 @@ export function createOpening({ stage, fx, backdrop, sfx, root }) {
   const sky = vortex(); scene.add(sky);
   const debris = debrisSet(scene);
   // 使用者有做 volcano_crater 模型就放到火山口上
-  loadModel('volcano_crater').then(gltf => {
+  const craterLoaded = loadModel('volcano_crater').then(gltf => {
     if (!gltf) return;
     const m = gltf.scene, box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
     // 和火山頂的火口一樣寬（scene.js 山頂半徑 11×0.36≈4），下半埋進山裡，只露出參差的火口邊緣與岩漿池
@@ -272,7 +273,7 @@ export function createOpening({ stage, fx, backdrop, sfx, root }) {
     return { pos: look.pos.lerp(TITLE_POSE.pos, back), target: look.target.lerp(TITLE_POSE.target, back), fov: lerp(look.fov, 1, back), roll: lerp(look.roll, 0, back) };
   }
 
-  let ui = null, elapsed = -1, resolveDone = null, stopFrame = null, events = [];
+  let ui = null, elapsed = -1, resolveDone = null, stopFrame = null, events = [], waiting = false; // waiting：等暖機中
   const at = (t, fn) => events.push({ t, fn, done: false });
 
   function setupEvents() {
@@ -398,9 +399,44 @@ export function createOpening({ stage, fx, backdrop, sfx, root }) {
     stage.lens.fov = 1; stage.lens.roll = 0;
   }
 
+  /**
+   * 暖機：模型載完後，趁玩家還在選陣營畫面時，把開場會出現的所有東西（神獸、水龍捲、漩渦、濃煙、碎石）
+   * 在幕後各畫一次——半透明與不透明兩種狀態都畫，連陰影、光暈後製一起——讓著色器編譯、貼圖上傳都先做完。
+   * 不然這些工作會擠在神獸第一次出現的那一格，畫面就卡住將近一秒。演出內容一點都不刪。
+   */
+  async function warm() {
+    await Promise.all([groudon.loaded, kyogre.loaded, debris.loaded, craterLoaded].map(p => p.catch(() => {})));
+    if (elapsed >= 0) return; // 開場已經開始了就不要再插一幀
+    const r = stage.renderer;
+    const objs = [groudon.holder, kyogre.holder, ...spouts, sky, ...smokes, ...debris.meshes];
+    const vis = objs.map(o => o.visible);
+    // 開場與對局會用到的光環、衝擊波也在畫面外先放一次（很快就自己消失）
+    const far = new THREE.Vector3(0, -60, 0);
+    fx.ring(far, 0xffffff, { ms: 60 }); fx.shock(far, 0xff7a10, { ms: 60, teeth: 13, jag: 0.09 }); fx.beam(far, far.clone().setX(1), 0xffffff, { ms: 60 });
+    const unculled = [];
+    scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; unculled.push(o); } }); // 不在鏡頭裡的也要畫到
+    objs.forEach(o => { o.visible = true; });
+    smokes.forEach(s => { s.material.opacity = 0.01; });
+    try {
+      if (r.compileAsync) await r.compileAsync(scene, cam);
+      if (elapsed >= 0) return;
+      scene.traverse(o => {
+        for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture) r.initTexture(v);
+      });
+      groudon.set(0.5, 1); kyogre.set(0.5, 1); stage.renderOnce(); // 淡入中（半透明）
+      groudon.set(1, 1.5); kyogre.set(1, 1.5); stage.renderOnce(); // 完全現身（不透明）
+    } finally {
+      unculled.forEach(o => { o.frustumCulled = true; });
+      objs.forEach((o, i) => { o.visible = vis[i]; });
+      groudon.set(0); kyogre.set(0);
+      smokes.forEach(s => { s.material.opacity = 0; });
+    }
+  }
+  const warmed = warm().catch(() => {});
+
   function finish() {
-    if (elapsed < 0) return;
-    elapsed = -1;
+    if (elapsed < 0 && !waiting) return;
+    elapsed = -1; waiting = false;
     stopFrame?.(); stopFrame = null;
     window.removeEventListener('keydown', onKey);
     cleanup();
@@ -416,9 +452,15 @@ export function createOpening({ stage, fx, backdrop, sfx, root }) {
       ui.el.addEventListener('click', () => finish());
       window.addEventListener('keydown', onKey);
       setupEvents();
-      elapsed = 0;
-      stopFrame = stage.onFrame(dt => frame(dt));
-      return new Promise(r => { resolveDone = r; });
+      const done = new Promise(r => { resolveDone = r; });
+      // 暖機還沒做完（玩家選得很快、模型還在下載）就先等一下，最多 5 秒；畫面上已經有黑邊遮罩
+      waiting = true;
+      Promise.race([warmed, new Promise(r => setTimeout(r, 5000))]).then(() => {
+        if (!waiting) return; // 等待中就被跳過了
+        waiting = false; elapsed = 0;
+        stopFrame = stage.onFrame(dt => frame(dt));
+      });
+      return done;
     },
     skip: () => finish(),
     get time() { return elapsed; },

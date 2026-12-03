@@ -412,6 +412,8 @@ export function createScene(canvas) {
   let virtualNow = 0;
   return {
     /** 開發用：視窗不在畫面上時（瀏覽器暫停動畫），手動推進 n 幀。 */
+    /** 不推進時間、照正常流程（含光暈後製）畫一幀：開場前預先編譯著色器、上傳貼圖用。 */
+    renderOnce() { if (quality.bloom) composer.render(); else renderer.render(scene, camera); },
     debugStep(n = 1, ms = 16.7) { for (let i = 0; i < n; i++) { virtualNow += ms; tick(ms, performance.now() + virtualNow); } },
     home: { pos: HOME.toArray(), target: HOME_TARGET.toArray() },
     renderer, scene, camera, controls, sky, ocean, land, lights: { key, redLight, blueLight }, bloom, grade, lens,

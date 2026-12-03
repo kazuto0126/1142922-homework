@@ -183,7 +183,9 @@ export function createParticles(scene) {
         const k = Math.min(1, r.t / r.dur);
         if (r.shock) { r.m.scale.setScalar(0.05 + r.to * (1 - (1 - k) ** 4)); r.m.material.uniforms.uK.value = k; }
         else { r.m.scale.setScalar(0.1 + r.to * (1 - (1 - k) ** 3)); r.m.material.opacity = r.opacity * (1 - k); }
-        if (k >= 1) { r.m.removeFromParent(); r.m.material.dispose(); rings.splice(j, 1); }
+        // 不 dispose 材質：three.js 在最後一個材質被 dispose 時會連著色器一起刪掉，下一次特效就得重新編譯而卡一下。
+        // 這些材質沒有貼圖、幾何共用，移出場景後交給垃圾回收即可。
+        if (k >= 1) { r.m.removeFromParent(); rings.splice(j, 1); }
       }
       for (let j = pillars.length - 1; j >= 0; j--) {
         const p = pillars[j];
@@ -196,7 +198,7 @@ export function createParticles(scene) {
         p.m.scale.y = p.h * up * down;
         if (p.red) p.m.material.emissiveIntensity = 0.12 + 0.9 * Math.max(0, 1 - k * 3); // 竄出時熾熱，很快冷卻成岩石
         else p.m.material.opacity = 0.4 * down;
-        if (k >= 1) { p.m.removeFromParent(); p.m.material.dispose(); pillars.splice(j, 1); }
+        if (k >= 1) { p.m.removeFromParent(); pillars.splice(j, 1); }
       }
       for (let j = beams.length - 1; j >= 0; j--) {
         const b = beams[j];
@@ -204,7 +206,7 @@ export function createParticles(scene) {
         const k = Math.min(1, b.t / b.dur), grow = Math.min(1, k / 0.25);
         b.m.scale.x = b.len * (1 - (1 - grow) ** 3);           // 先快速裂開到全長
         b.m.material.opacity = b.opacity * (k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75);
-        if (k >= 1) { b.m.removeFromParent(); b.m.material.dispose(); beams.splice(j, 1); }
+        if (k >= 1) { b.m.removeFromParent(); beams.splice(j, 1); }
       }
     },
   };
