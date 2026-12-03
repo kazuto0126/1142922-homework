@@ -18,6 +18,8 @@ import { createOpening } from './fx/opening.js';
 import { createEnding } from './fx/ending.js';
 import { createSummons } from './fx/summon.js';
 import { summonPlan } from './core/allies.js';
+import { flipTier } from './core/flipTiers.js';
+import { createFlipFx } from './fx/flipFx.js';
 import { play as sfx } from './audio/sfx.js';
 
 const SUMMON_VIEW = { pos: [0, 7.2, 15.5], target: [0, 2.2, -2] }; // 召喚時的運鏡
@@ -50,17 +52,21 @@ async function playMoveFx(res) {
   const at = board.cellCenter(res.idx, 0);
   fx.impact(at, res.side);
   stage.shake(res.side === RED ? 0.06 : 0.04);
+  // 翻幾顆決定演出等級（招式名稱、連翻計數、特效、招式音效），4 級會先切入全螢幕招式畫面、翻面放慢
+  const tier = flipTier(res.flips.length, res.side);
+  const step = await flipFx.before(res, tier);
   const jobs = [];
   let n = 0;
   res.waves.forEach((wave, w) => {
     for (const f of wave) {
-      const delay = w * 110, i = n++;
+      const delay = w * step, i = n++;
       jobs.push(discs.flip(f, res.side, { from: res.idx, delay }));
-      setTimeout(() => { fx.flipBurst(board.cellCenter(f, 0), res.side); sfx(`flip-${name}`, { i }); }, delay + 190);
+      setTimeout(() => { fx.flipBurst(board.cellCenter(f, 0), res.side); sfx(`flip-${name}`, { i }); flipFx.onFlip(i, f, res, tier); }, delay + 190);
     }
   });
   await Promise.all(jobs);
-  if (res.bigFlip) stage.shake(0.18);
+  if (tier.level) await wait(200); // 最後一顆翻完的音落下後，才接招式音效
+  await flipFx.after(res, tier);
 
   // 召喚：佔角 → 角落光柱 → 主角登場 → 同陣營寶可夢放招
   const plan = summonPlan(res, recent);
@@ -146,6 +152,7 @@ function restart() {
     game.restart();
     recent = [];
     ending.reset();
+    flipFx.reset();
     discs.syncAll(game.board);
     hud.reset();
     hud.setTurn(RED, 0);
@@ -155,6 +162,7 @@ function restart() {
 // ---------- 介面 ----------
 const ui = document.getElementById('ui');
 const hud = createHud(ui);
+const flipFx = createFlipFx({ stage, board, fx, root: ui, sfx });
 const ending = createEnding({ stage, fx, discs });
 hooks.onAllyDocked = (id, corner, side) => hud.setCorner(corner, side, id);
 hud.on('restart', () => restart());
@@ -220,4 +228,4 @@ canvas.addEventListener('pointerup', e => {
   if (idx >= 0) playerMove(idx);
 });
 
-window.__hw07 = { stage, backdrop, opening, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };
+window.__hw07 = { flipFx, stage, backdrop, opening, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };
