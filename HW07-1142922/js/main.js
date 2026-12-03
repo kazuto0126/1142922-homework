@@ -3,7 +3,8 @@ import { createScene } from './stage/scene.js';
 import { createBoard } from './stage/board.js';
 import { createDiscs } from './stage/discs.js';
 import { createHints } from './stage/hints.js';
-import { createParticles } from './fx/particles.js';
+import { createParticles, setParticleScale } from './fx/particles.js';
+import { pickTier, tierSettings } from './core/autoQuality.js';
 import { wait } from './stage/tween.js';
 import { Game } from './core/game.js';
 import { RED, BLUE, flipsFor, count } from './core/rules.js';
@@ -158,7 +159,16 @@ hud.on('sfx', b => { const m = !getMuted().sfx; setMuted({ sfx: m }); b.classLis
 hud.setScore(2, 2);
 hud.setTurn(RED, 0);
 let started = false;
-showTitle(ui).then(() => { unlock(); sfx('start'); started = true; refreshHints(); });
+/** 開場畫面期間量到的幀時間決定畫質；量不準（太短、背景分頁）就維持完整畫質。 */
+function applyAutoQuality() {
+  const tier = pickTier(stage.frameStats());
+  if (!tier) return;
+  const q = tierSettings(tier);
+  stage.setQuality({ pixelRatio: Math.min(window.devicePixelRatio || 1, q.pixelRatioCap), bloom: q.bloom, shadows: q.shadows });
+  setParticleScale(q.particles);
+  window.__hw07.tier = tier;
+}
+showTitle(ui).then(() => { applyAutoQuality(); unlock(); sfx('start'); started = true; refreshHints(); });
 
 // ---------- 滑鼠／觸控 ----------
 function pickCell(e) {

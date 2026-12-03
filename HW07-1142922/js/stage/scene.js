@@ -205,8 +205,8 @@ export function createScene(canvas) {
   const shake = { amount: 0 };
   let bias = 0, last = performance.now(), frameTimes = [];
   function frame(now) {
-    const dt = Math.min(100, now - last); last = now;
-    frameTimes.push(dt); if (frameTimes.length > 120) frameTimes.shift();
+    const raw = now - last, dt = Math.min(100, raw); last = now;
+    frameTimes.push(raw); // 記原始值：背景分頁被節流時要看得出來 if (frameTimes.length > 120) frameTimes.shift();
     tick(dt, now);
     requestAnimationFrame(frame);
   }
