@@ -2,6 +2,10 @@
 // assets/models/models.json 列出有哪些模型（由 tools/models-manifest.mjs 產生）；沒有列出的就用剪影。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+// 模型都用 gltf-transform 壓過（幾何 meshopt、貼圖 WebP，解析度不變），檔案約剩原本的 1/4，線上下載快很多
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 const cache = new Map();
 let manifest = null;
@@ -21,7 +25,7 @@ export async function loadModel(id) {
   const p = (async () => {
     if (!(await available()).has(id)) return null;
     try {
-      const gltf = await new GLTFLoader().loadAsync(`assets/models/${id}.glb`);
+      const gltf = await loader.loadAsync(`assets/models/${id}.glb`);
       gltf.scene.traverse(o => {
         if (o.isMesh) {
           o.castShadow = true; o.receiveShadow = true;

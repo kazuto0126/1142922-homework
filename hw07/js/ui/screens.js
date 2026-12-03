@@ -26,8 +26,8 @@ export function showBoot(root) {
   return new Promise(resolve => {
     el.querySelectorAll('.half').forEach(h => h.addEventListener('click', () => {
       el.classList.add('chosen', h.dataset.side);
-      setTimeout(() => el.classList.add('out'), 450);
-      setTimeout(() => el.remove(), 1100);
+      setTimeout(() => el.classList.add('out'), 260); // 選定後很快淡出，開場動畫緊接著出來
+      setTimeout(() => el.remove(), 650);
       resolve(h.dataset.side);
     }, { once: true }));
   });
