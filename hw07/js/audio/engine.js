@@ -40,6 +40,17 @@ export function setMusic(url) {
   attachMusic();
 }
 
+/** 在音效軌上播一段音檔（例如開場語音），播完才 resolve。還沒 unlock 就直接 resolve。 */
+export async function playClip(url) {
+  if (!ctx) return;
+  const buf = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.connect(sfxBus);
+  await new Promise(r => { src.onended = r; src.start(); });
+}
+
+export const getMusicEl = () => musicEl;
+
 /** 召喚演出時暫時把音樂壓低。 */
 export function duck(seconds = 2, to = 0.35) {
   if (!ctx) return;
