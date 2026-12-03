@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>HW07 開發頁：剪影與特效</title>
+  <style>
+    body { margin: 0; background: #05060a; color: #eee; font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; }
+    #sheet { display: grid; grid-template-columns: repeat(5, 150px); gap: 8px; padding: 8px; }
+    #sheet figure { margin: 0; background: radial-gradient(#1a1d2a, #05060a); border-radius: 8px; text-align: center; }
+    #sheet img { width: 150px; height: 150px; }
+    #sheet figcaption { padding: 4px; font-size: 14px; }
+    #bar { padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+    button { background: #222838; color: #fff; border: 1px solid #445; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <div id="sheet"></div>
+  <div id="bar"></div>
+  <script type="module">
+    import { SILHOUETTE_IDS, silhouetteDataURL } from './js/fx/silhouettes.js';
+    import { ALLY_NAMES } from './js/core/allies.js';
+    const names = { groudon: '固拉多', kyogre: '蓋歐卡', ...ALLY_NAMES };
+    const sheet = document.getElementById('sheet');
+    for (const id of SILHOUETTE_IDS) {
+      const f = document.createElement('figure');
+      f.innerHTML = `<img src="${silhouetteDataURL(id)}"><figcaption>${names[id]}</figcaption>`;
+      sheet.appendChild(f);
+    }
+  </script>
+</body>
+</html>

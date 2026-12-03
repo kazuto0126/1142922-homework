@@ -52,7 +52,7 @@ function makeOcean() {
       void main(){
         vec3 p = position;
         float h = sin(p.x*0.35 + uTime*1.3)*0.18 + sin(p.z*0.5 + uTime*1.7)*0.12 + sin((p.x+p.z)*0.9 + uTime*2.3)*0.05;
-        h *= 1.0 + uSurge * 3.0;
+        h *= 1.0 + uSurge * 1.3;
         p.y += h; vH = h; vPos = (modelMatrix * vec4(p,1.0)).xyz;
         gl_Position = projectionMatrix * viewMatrix * vec4(vPos,1.0);
       }`,
@@ -206,6 +206,12 @@ export function createScene(canvas) {
   function frame(now) {
     const dt = Math.min(100, now - last); last = now;
     frameTimes.push(dt); if (frameTimes.length > 120) frameTimes.shift();
+    tick(dt, now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  function tick(dt, now) {
     updateTweens(dt);
     const t = now / 1000;
     sky.material.uniforms.uTime.value = t;
@@ -217,17 +223,21 @@ export function createScene(canvas) {
     blueLight.intensity = 60 * (1 + b * 0.6);
     for (const fn of frameFns) fn(dt / 1000, t);
     controls.update();
+    // 震動只加在這一幀，畫完就移掉，不會讓視角越來越偏
+    let ox = 0, oy = 0;
     if (shake.amount > 0.001) {
-      camera.position.x += (Math.random() - 0.5) * shake.amount;
-      camera.position.y += (Math.random() - 0.5) * shake.amount;
-      shake.amount *= 0.9;
+      ox = (Math.random() - 0.5) * shake.amount; oy = (Math.random() - 0.5) * shake.amount;
+      camera.position.x += ox; camera.position.y += oy;
+      shake.amount *= Math.pow(0.9, dt / 16.7);
     }
     if (quality.bloom) composer.render(); else renderer.render(scene, camera);
-    requestAnimationFrame(frame);
+    camera.position.x -= ox; camera.position.y -= oy;
   }
-  requestAnimationFrame(frame);
 
+  let virtualNow = 0;
   return {
+    /** 開發用：視窗不在畫面上時（瀏覽器暫停動畫），手動推進 n 幀。 */
+    debugStep(n = 1, ms = 16.7) { for (let i = 0; i < n; i++) { virtualNow += ms; tick(ms, performance.now() + virtualNow); } },
     renderer, scene, camera, controls, sky, ocean, land, lights: { key, redLight, blueLight }, bloom,
     onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); },
     resetView() {
@@ -243,6 +253,23 @@ export function createScene(canvas) {
     flashSky(color, ms = 600) {
       const u = sky.material.uniforms.uFlash.value, c = new THREE.Color(color);
       return tween(ms, k => u.set(c.r, c.g, c.b).multiplyScalar(Math.sin(k * Math.PI) * 0.8));
+    },
+    /** 電影運鏡：鏡頭移到 view（{pos, target}），回傳一個把鏡頭移回原位的函式。 */
+    async cinematic(view, ms = 600) {
+      const fromP = camera.position.clone(), fromT = controls.target.clone();
+      const toP = new THREE.Vector3(...view.pos), toT = new THREE.Vector3(...view.target);
+      controls.enabled = false;
+      await tween(ms, k => { camera.position.lerpVectors(fromP, toP, k); controls.target.lerpVectors(fromT, toT, k); }, { ease: ease.inOutCubic });
+      return async (back = 600) => {
+        const p = camera.position.clone(), t = controls.target.clone();
+        await tween(back, k => { camera.position.lerpVectors(p, fromP, k); controls.target.lerpVectors(t, fromT, k); }, { ease: ease.inOutCubic });
+        controls.enabled = true;
+      };
+    },
+    /** 海面湧浪（蓋歐卡、吼鯨王） */
+    surge(amount, ms = 1500) {
+      const u = ocean.material.uniforms.uSurge;
+      return tween(ms, k => { u.value = amount * Math.sin(k * Math.PI); });
     },
     setQuality(q) {
       quality = { ...quality, ...q };

@@ -18,7 +18,7 @@ for (const [name, make] of Object.entries(reds)) {
       const ms = legalMoves(b, side);
       if (!ms.length) { if (!legalMoves(b, other(side)).length) break; side = other(side); continue; }
       let idx;
-      if (ply < 4) idx = ms[Math.floor(r() * ms.length)]; // 前 4 手隨機開局，避免每局一樣
+      if (side === RED && ply < 4) idx = ms[Math.floor(r() * ms.length)]; // 紅方前 2 手隨機開局，避免每局一樣
       else if (side === RED) idx = red(b, side);
       else { const t0 = Date.now(); idx = chooseMove(b, side).idx; worst = Math.max(worst, Date.now() - t0); }
       applyMove(b, idx, side); side = other(side); ply++;

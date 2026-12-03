@@ -9,9 +9,12 @@ import { Game } from './core/game.js';
 import { RED, BLUE, flipsFor } from './core/rules.js';
 import { createAiClient } from './core/aiClient.js';
 import { createSequencer } from './core/sequencer.js';
-import { unlock } from './audio/engine.js';
+import { unlock, duck } from './audio/engine.js';
+import { createSummons } from './fx/summon.js';
+import { summonPlan } from './core/allies.js';
 import { play as sfx } from './audio/sfx.js';
 
+const SUMMON_VIEW = { pos: [0, 7.2, 15.5], target: [0, 2.2, -2] }; // 召喚時的運鏡
 const AI_MIN_MS = 650; // 蓋歐卡至少「想」這麼久，節奏比較自然
 
 const canvas = document.getElementById('stage');
@@ -20,13 +23,16 @@ const board = createBoard(stage.scene);
 const discs = createDiscs(stage.scene, board);
 const hints = createHints(stage.scene, board, discs);
 const fx = createParticles(stage.scene);
-stage.onFrame((dt, t) => { discs.update(dt, t); hints.update(dt, t); fx.update(dt); });
+const summons = createSummons({ stage, board, fx, sfx, duck });
+stage.onFrame((dt, t) => { discs.update(dt, t); hints.update(dt, t); fx.update(dt); summons.update(dt); });
 
 const game = new Game();
 discs.syncAll(game.board);
 let ai = createAiClient();
 const seq = createSequencer();
 let gen = 0; // 每次重新開始 +1，舊的演出和 AI 結果就作廢
+let recent = []; // 最近幾手的召喚原因（決定要不要用短版演出）
+const hooks = { onAllyDocked: () => {} }; // 給記分板用
 
 /** 一手的演出：落下 → 衝擊 → 一圈一圈翻面。 */
 async function playMoveFx(res) {
@@ -48,6 +54,17 @@ async function playMoveFx(res) {
   });
   await Promise.all(jobs);
   if (res.bigFlip) stage.shake(0.18);
+
+  // 召喚：佔角 → 角落光柱 → 主角登場 → 同陣營寶可夢放招
+  const plan = summonPlan(res, recent);
+  recent = [...recent, plan.reason].slice(-6);
+  if (!plan.legend) return;
+  if (res.corner) await summons.cornerFlare(res.idx, res.side);
+  const restore = await stage.cinematic(SUMMON_VIEW, plan.short ? 350 : 600);
+  try {
+    await summons.summonLegend(res.side, { short: plan.short });
+    if (plan.ally) { await summons.summonAlly(plan.ally, res.idx, res.side); hooks.onAllyDocked(plan.ally, res.idx, res.side); }
+  } finally { await restore(plan.short ? 350 : 600); }
 }
 
 function refreshHints() {
@@ -84,6 +101,7 @@ function restart() {
   gen++;
   ai.cancel();
   game.restart();
+  recent = [];
   discs.syncAll(game.board);
   refreshHints();
 }
@@ -110,4 +128,4 @@ canvas.addEventListener('pointerup', e => {
 refreshHints();
 import * as audioEngine from "./audio/engine.js";
 import { SFX_NAMES } from "./audio/sfx.js";
-window.__hw07 = { stage, board, discs, hints, fx, game, seq, playerMove, restart, sfx, audioEngine, SFX_NAMES };
+window.__hw07 = { stage, board, discs, hints, fx, summons, game, seq, playerMove, restart, sfx, audioEngine, SFX_NAMES, playMoveFx };

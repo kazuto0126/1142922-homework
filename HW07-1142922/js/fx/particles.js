@@ -11,6 +11,9 @@ const COLORS = {
   rock: [new THREE.Color(0x5a2a18), new THREE.Color(0x3a1a10)],
   water: [new THREE.Color(0x40d8ff), new THREE.Color(0xbff4ff), new THREE.Color(0x1a8cff)],
   gold: [new THREE.Color(0xffe08a), new THREE.Color(0xffb030)],
+  smoke: [new THREE.Color(0x4a3a34), new THREE.Color(0x6a4a3a), new THREE.Color(0x3a2a24)],
+  mud: [new THREE.Color(0x8a5a2a), new THREE.Color(0x3a8ac8), new THREE.Color(0x5a4020)],
+  rainbow: [0xff6a8a, 0xffd36a, 0x8aff8a, 0x6ad8ff, 0xb08aff].map(c => new THREE.Color(c)),
 };
 
 export function createParticles(scene) {
@@ -41,7 +44,7 @@ export function createParticles(scene) {
   const vel = new Float32Array(MAX * 3), life = new Float32Array(MAX), maxLife = new Float32Array(MAX), grav = new Float32Array(MAX), drag = new Float32Array(MAX), size0 = new Float32Array(MAX);
   let cursor = 0;
 
-  function emit({ at, count, palette, speed = 3, up = 2, spread = 1, life: L = 0.9, gravity = 6, size: S = 0.25, dragK = 1.5, radius = 0.1 }) {
+  function emit({ at, count, palette, speed = 3, up = 2, spread = 1, life: L = 0.9, gravity = 6, size: S = 0.25, dragK = 1.5, radius = 0.1, vx = 0, vz = 0 }) {
     const n = Math.max(1, Math.round(count * scale));
     const pal = COLORS[palette] || palette;
     for (let k = 0; k < n; k++) {
@@ -49,7 +52,7 @@ export function createParticles(scene) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * radius;
       pos[i * 3] = at.x + Math.cos(a) * r; pos[i * 3 + 1] = at.y; pos[i * 3 + 2] = at.z + Math.sin(a) * r;
       const sp = speed * (0.4 + Math.random() * 0.6);
-      vel[i * 3] = Math.cos(a) * sp * spread; vel[i * 3 + 1] = up * (0.5 + Math.random()); vel[i * 3 + 2] = Math.sin(a) * sp * spread;
+      vel[i * 3] = Math.cos(a) * sp * spread + vx; vel[i * 3 + 1] = up * (0.5 + Math.random()); vel[i * 3 + 2] = Math.sin(a) * sp * spread + vz;
       const c = pal[Math.floor(Math.random() * pal.length)];
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       maxLife[i] = life[i] = L * (0.6 + Math.random() * 0.4);
