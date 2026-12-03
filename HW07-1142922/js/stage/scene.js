@@ -411,6 +411,7 @@ export function createScene(canvas) {
   return {
     /** 開發用：視窗不在畫面上時（瀏覽器暫停動畫），手動推進 n 幀。 */
     debugStep(n = 1, ms = 16.7) { for (let i = 0; i < n; i++) { virtualNow += ms; tick(ms, performance.now() + virtualNow); } },
+    home: { pos: HOME.toArray(), target: [0, 0, 0.3] },
     renderer, scene, camera, controls, sky, ocean, land, lights: { key, redLight, blueLight }, bloom, grade, lens,
     onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); },
     resetView() {

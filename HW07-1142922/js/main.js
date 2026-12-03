@@ -7,6 +7,7 @@ import { createBackdrop } from './stage/backdrop.js';
 import { createParticles, setParticleScale } from './fx/particles.js';
 import { pickTier, tierSettings } from './core/autoQuality.js';
 import { wait } from './stage/tween.js';
+import { lookAroundPose, LOOK_AROUND_MS } from './fx/lookAround.js';
 import { Game } from './core/game.js';
 import { RED, BLUE, flipsFor, count } from './core/rules.js';
 import { createAiClient } from './core/aiClient.js';
@@ -23,7 +24,6 @@ import { flipTier } from './core/flipTiers.js';
 import { createFlipFx } from './fx/flipFx.js';
 import { play as sfx } from './audio/sfx.js';
 
-const SUMMON_VIEW = { pos: [0, 7.2, 15.5], target: [0, 2.2, -2] }; // 召喚時的運鏡
 const AI_MIN_MS = 650; // 蓋歐卡至少「想」這麼久，節奏比較自然
 
 const canvas = document.getElementById('stage');
@@ -48,12 +48,12 @@ const hooks = { onAllyDocked: () => {} }; // 給記分板用
 async function playMoveFx(res) {
   hints.clear();
   const name = res.side === RED ? 'red' : 'blue';
-  await discs.drop(res.idx, res.side);
+  await discs.drop(res.idx, res.side, 200);
   sfx(`place-${name}`);
   const at = board.cellCenter(res.idx, 0);
   fx.impact(at, res.side);
   stage.shake(res.side === RED ? 0.06 : 0.04);
-  // 翻幾顆決定演出等級（招式名稱、連翻計數、特效、招式音效），4 級會先切入全螢幕招式畫面、翻面放慢
+  // 翻幾顆決定演出等級（特效與招式音效，不出現文字），4 級會先蓄力、翻面放慢
   const tier = flipTier(res.flips.length, res.side);
   const step = await flipFx.before(res, tier);
   const jobs = [];
@@ -62,7 +62,7 @@ async function playMoveFx(res) {
     for (const f of wave) {
       const delay = w * step, i = n++;
       jobs.push(discs.flip(f, res.side, { from: res.idx, delay }));
-      setTimeout(() => { fx.flipBurst(board.cellCenter(f, 0), res.side); sfx(`flip-${name}`, { i }); flipFx.onFlip(i, f, res, tier); }, delay + 190);
+      setTimeout(() => { fx.flipBurst(board.cellCenter(f, 0), res.side); sfx(`flip-${name}`, { i }); flipFx.onFlip(i, f, res, tier); }, delay + 150);
     }
   });
   await Promise.all(jobs);
@@ -73,13 +73,11 @@ async function playMoveFx(res) {
   const plan = summonPlan(res, recent);
   recent = [...recent, plan.reason].slice(-6);
   if (!plan.legend) return;
+  // 鏡頭不再被搶走：召喚就在玩家目前的視角裡發生，玩家隨時可以自己轉視角
   if (res.corner) await summons.cornerFlare(res.idx, res.side);
-  const restore = await stage.cinematic(SUMMON_VIEW, plan.short ? 350 : 600);
-  try {
-    if (res.side === BLUE) backdrop.strike(); // 蓋歐卡登場時落一道雷
-    await summons.summonLegend(res.side, { short: plan.short });
-    if (plan.ally) { await summons.summonAlly(plan.ally, res.idx, res.side); hooks.onAllyDocked(plan.ally, res.idx, res.side); }
-  } finally { await restore(plan.short ? 350 : 600); }
+  if (res.side === BLUE) backdrop.strike(); // 蓋歐卡登場時落一道雷
+  await summons.summonLegend(res.side, { short: plan.short });
+  if (plan.ally) { await summons.summonAlly(plan.ally, res.idx, res.side); hooks.onAllyDocked(plan.ally, res.idx, res.side); }
 }
 
 function refreshHints() {
@@ -163,7 +161,7 @@ function restart() {
 // ---------- 介面 ----------
 const ui = document.getElementById('ui');
 const hud = createHud(ui);
-const flipFx = createFlipFx({ stage, board, fx, root: ui, sfx });
+const flipFx = createFlipFx({ stage, board, fx, sfx });
 const ending = createEnding({ stage, fx, discs });
 hooks.onAllyDocked = (id, corner, side) => hud.setCorner(corner, side, id);
 hud.on('restart', () => restart());
@@ -202,11 +200,30 @@ let stopTitleCam = stage.onFrame(titleCam);
   await showTitle(ui);
   stopTitleCam();
   applyAutoQuality(); startBattleAudio(); // 這時才喊「ポケモン、ゲットだぜー！」，接著循環配樂
-  await stage.resetView();
+  await lookAround();
   stage.freeCamera(false);
   stage.controls.enabled = true;
   started = true; refreshHints();
 })();
+
+/** 開始對戰後環顧背景一圈再落到對局視角；點一下、拖曳或按 Esc 可以跳過。 */
+async function lookAround() {
+  const start = { pos: stage.camera.position.toArray(), target: stage.controls.target.toArray() };
+  let skip = false;
+  const onSkip = e => { if (e.type !== 'keydown' || e.key === 'Escape' || e.key === ' ') skip = true; };
+  canvas.addEventListener('pointerdown', onSkip); window.addEventListener('keydown', onSkip);
+  await new Promise(done => {
+    let ms = 0;
+    const stop = stage.onFrame(dt => {
+      ms += dt * 1000;
+      const k = skip ? 1 : Math.min(1, ms / LOOK_AROUND_MS);
+      const p = lookAroundPose(k, start, stage.home);
+      stage.camera.position.fromArray(p.pos); stage.controls.target.fromArray(p.target);
+      if (k >= 1) { stop(); done(); }
+    });
+  });
+  canvas.removeEventListener('pointerdown', onSkip); window.removeEventListener('keydown', onSkip);
+}
 
 // ---------- 滑鼠／觸控 ----------
 function pickCell(e) {
