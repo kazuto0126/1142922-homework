@@ -3,29 +3,35 @@ import { emblemDataURL } from '../assets/emblems.js';
 import { RED, BLUE } from '../core/rules.js';
 
 /** 點擊進入：瀏覽器要使用者先點一下才能放聲音，所以開場動畫前先有這一頁。 */
+/** 進入畫面：螢幕沿斜線分成兩半，點哪一半就扮演那一方（不論選哪邊都是玩家先手）。回傳 'red' 或 'blue'。 */
 export function showBoot(root) {
   const el = document.createElement('section');
-  el.className = 'screen boot';
+  el.className = 'screen boot pick';
   el.innerHTML = `
-    <div>
-      <div class="orbs">
-        <img class="orb red" alt="Ω" src="${emblemDataURL('red', 180)}">
-        <img class="orb blue" alt="α" src="${emblemDataURL('blue', 180)}">
-      </div>
-      <h2>始源對決黑白棋</h2>
-      <p>點擊畫面進入（建議開啟聲音）</p>
-    </div>`;
+    <button class="half red" data-side="red" aria-label="選擇固拉多">
+      <span class="glow"></span>
+      <img class="mark" alt="Ω" src="${emblemDataURL('red', 320)}">
+      <span class="name">固拉多</span><span class="tag">大地 ・ Ω</span>
+    </button>
+    <button class="half blue" data-side="blue" aria-label="選擇蓋歐卡">
+      <span class="glow"></span>
+      <img class="mark" alt="α" src="${emblemDataURL('blue', 320)}">
+      <span class="name">蓋歐卡</span><span class="tag">海洋 ・ α</span>
+    </button>
+    <i class="seam"></i>
+    <p class="hint">選擇你的陣營 ・ 都由你先手（建議開啟聲音）</p>`;
   root.appendChild(el);
   return new Promise(resolve => {
-    el.addEventListener('click', () => {
-      el.classList.add('out');
-      setTimeout(() => el.remove(), 600);
-      resolve();
-    }, { once: true });
+    el.querySelectorAll('.half').forEach(h => h.addEventListener('click', () => {
+      el.classList.add('chosen', h.dataset.side);
+      setTimeout(() => el.classList.add('out'), 450);
+      setTimeout(() => el.remove(), 1100);
+      resolve(h.dataset.side);
+    }, { once: true }));
   });
 }
 
-export function showTitle(root) {
+export function showTitle(root, player = 'red') {
   const el = document.createElement('section');
   el.className = 'screen title';
   el.innerHTML = `
@@ -37,7 +43,9 @@ export function showTitle(root) {
       </div>
       <h1><span class="t-red">始源</span>對決<span class="t-blue">黑白棋</span></h1>
       <p class="sub">大地之神 <b class="r">固拉多</b> × 海洋之神 <b class="b">蓋歐卡</b></p>
-      <p class="rule">你是 <b class="r">固拉多（紅，先手）</b>，電腦是 <b class="b">蓋歐卡（藍）</b>。<br>夾住對手的棋子就能翻面；佔到四個角，會召喚同陣營的寶可夢。</p>
+      <p class="rule">${player === 'red'
+        ? '你是 <b class="r">固拉多（紅，先手）</b>，電腦是 <b class="b">蓋歐卡（藍）</b>。'
+        : '你是 <b class="b">蓋歐卡（藍，先手）</b>，電腦是 <b class="r">固拉多（紅）</b>。'}<br>夾住對手的棋子就能翻面；佔到四個角，會召喚同陣營的寶可夢。</p>
       <button class="go">開始對戰</button>
       <p class="id">HW07・1142922 許舜甯</p>
     </div>`;

@@ -9,7 +9,7 @@ import { pickTier, tierSettings } from './core/autoQuality.js';
 import { wait } from './stage/tween.js';
 import { lookAroundPose, LOOK_AROUND_MS } from './fx/lookAround.js';
 import { Game } from './core/game.js';
-import { RED, BLUE, flipsFor, count } from './core/rules.js';
+import { RED, BLUE, other, flipsFor, count } from './core/rules.js';
 import { createAiClient } from './core/aiClient.js';
 import { createSequencer } from './core/sequencer.js';
 import { unlock, duck, setMuted, getMuted } from './audio/engine.js';
@@ -22,8 +22,10 @@ import { createSummons } from './fx/summon.js';
 import { summonPlan } from './core/allies.js';
 import { flipTier } from './core/flipTiers.js';
 import { createFlipFx } from './fx/flipFx.js';
+import { createMoveFx } from './fx/moveFx.js';
 import { play as sfx } from './audio/sfx.js';
 
+let PLAYER = RED, CPU = BLUE; // 玩家在進入畫面選的陣營（玩家一律先手）
 const AI_MIN_MS = 650; // 蓋歐卡至少「想」這麼久，節奏比較自然
 
 const canvas = document.getElementById('stage');
@@ -34,7 +36,8 @@ const hints = createHints(stage.scene, board, discs);
 const fx = createParticles(stage.scene);
 const backdrop = createBackdrop(stage);
 const summons = createSummons({ stage, board, fx, sfx, duck });
-stage.onFrame((dt, t) => { backdrop.update(dt, t, stage.sky.material.uniforms.uBias.value); board.update(t); discs.update(dt, t); hints.update(dt, t); fx.update(dt); summons.update(dt); });
+const moveFx = createMoveFx(stage.scene, fx);
+stage.onFrame((dt, t) => { backdrop.update(dt, t, stage.sky.material.uniforms.uBias.value); board.update(t); discs.update(dt, t); hints.update(dt, t); fx.update(dt); moveFx.update(dt); summons.update(dt); });
 
 const game = new Game();
 discs.syncAll(game.board);
@@ -81,7 +84,7 @@ async function playMoveFx(res) {
 }
 
 function refreshHints() {
-  if (!game.over && game.turn === RED && !seq.busy) hints.showLegal(game.legal(RED));
+  if (!game.over && game.turn === PLAYER && !seq.busy) hints.showLegal(game.legal(PLAYER));
   else hints.clear();
 }
 
@@ -93,7 +96,8 @@ async function afterMove(res, myGen) {
   stage.setBias((c.blue - c.red) / (c.blue + c.red));
   if (res.passed) {
     hud.addPass(res.passed);
-    hud.toast(res.passed === RED ? '固拉多無處可下，換蓋歐卡再下一手' : '蓋歐卡無處可下，換你再下一手', 2200);
+    const nm = s => (s === RED ? '固拉多' : '蓋歐卡') + (s === PLAYER ? '（你）' : '');
+    hud.toast(`${nm(res.passed)}無處可下，換${nm(other(res.passed))}再下一手`, 2200);
     sfx('pass');
     await wait(900);
   }
@@ -111,16 +115,16 @@ async function finish() {
 }
 
 async function aiTurn(myGen) {
-  while (!game.over && game.turn === BLUE && myGen === gen) {
+  while (!game.over && game.turn === CPU && myGen === gen) {
     hud.setThinking(true);
     const t0 = performance.now();
-    const r = await ai.request(game.board, BLUE);
+    const r = await ai.request(game.board, CPU);
     if (!r || myGen !== gen) return;
     const left = AI_MIN_MS - (performance.now() - t0);
     if (left > 0) await wait(left);
     hud.setThinking(false);
     if (myGen !== gen) return;
-    const res = game.play(r.idx, BLUE);
+    const res = game.play(r.idx, CPU);
     if (!res) return;
     await playMoveFx(res);
     await afterMove(res, myGen);
@@ -129,12 +133,12 @@ async function aiTurn(myGen) {
 }
 
 function playerMove(idx) {
-  if (!started || seq.busy || game.over || game.turn !== RED) return;
-  const res = game.play(idx, RED);
+  if (!started || seq.busy || game.over || game.turn !== PLAYER) return;
+  const res = game.play(idx, PLAYER);
   if (!res) return;
   const myGen = gen;
   hints.clear();
-  hud.setTurn(BLUE, game.moveNo);
+  hud.setTurn(game.turn, game.moveNo);
   seq.run(async () => {
     await playMoveFx(res);
     await afterMove(res, myGen);
@@ -154,14 +158,14 @@ function restart() {
     flipFx.reset();
     discs.syncAll(game.board);
     hud.reset();
-    hud.setTurn(RED, 0);
+    hud.setTurn(PLAYER, 0);
   }).finally(refreshHints);
 }
 
 // ---------- 介面 ----------
 const ui = document.getElementById('ui');
 const hud = createHud(ui);
-const flipFx = createFlipFx({ stage, board, fx, sfx });
+const flipFx = createFlipFx({ stage, board, fx, moveFx, sfx });
 const ending = createEnding({ stage, fx, discs });
 hooks.onAllyDocked = (id, corner, side) => hud.setCorner(corner, side, id);
 hud.on('restart', () => restart());
@@ -192,12 +196,16 @@ stage.controls.enabled = false;
 stage.freeCamera(true);
 let stopTitleCam = stage.onFrame(titleCam);
 (async () => {
-  await showBoot(ui);
+  const picked = await showBoot(ui);
   unlock();
+  PLAYER = picked === 'blue' ? BLUE : RED; CPU = other(PLAYER);
+  game.setFirst(PLAYER); discs.syncAll(game.board);
+  hud.setPlayer(PLAYER); hud.setTurn(PLAYER, 0); hints.setSide(picked === 'blue' ? 'blue' : 'red');
+  window.__hw07.player = PLAYER;
   stopTitleCam();
   await opening.play();
   stopTitleCam = stage.onFrame(titleCam);
-  await showTitle(ui);
+  await showTitle(ui, PLAYER === RED ? 'red' : 'blue');
   stopTitleCam();
   applyAutoQuality(); startBattleAudio(); // 這時才喊「ポケモン、ゲットだぜー！」，接著循環配樂
   await lookAround();
@@ -233,9 +241,9 @@ function pickCell(e) {
 let down = null, lastHover = -1;
 canvas.addEventListener('pointerdown', e => { unlock(); down = { x: e.clientX, y: e.clientY }; });
 canvas.addEventListener('pointermove', e => {
-  if (!started || e.buttons || seq.busy || game.over || game.turn !== RED) { hints.hover(-1, null); lastHover = -1; return; }
+  if (!started || e.buttons || seq.busy || game.over || game.turn !== PLAYER) { hints.hover(-1, null); lastHover = -1; return; }
   const idx = pickCell(e);
-  const flips = idx >= 0 ? flipsFor(game.board, idx, RED) : [];
+  const flips = idx >= 0 ? flipsFor(game.board, idx, PLAYER) : [];
   hints.hover(flips.length ? idx : -1, flips);
   if (flips.length && idx !== lastHover) sfx('hover');
   lastHover = flips.length ? idx : -1;

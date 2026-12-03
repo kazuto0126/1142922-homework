@@ -11,6 +11,9 @@ export class Game {
     this.restart();
   }
 
+  /** 由哪一方先下（玩家選了哪個陣營，那一方就先手）；會重新開局。 */
+  setFirst(side) { this._initTurn = side; this.restart(); }
+
   restart() {
     this.board = this._init ? Int8Array.from(this._init) : createBoard();
     this.turn = this._initTurn;

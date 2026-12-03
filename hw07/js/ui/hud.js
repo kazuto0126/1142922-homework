@@ -7,18 +7,19 @@ import { RED, toCoord } from '../core/rules.js';
 const CORNER_LABEL = { 0: 'A1', 7: 'H1', 56: 'A8', 63: 'H8' };
 
 export function createHud(root) {
+  let player = RED;
   const el = document.createElement('aside');
   el.className = 'hud';
   el.innerHTML = `
     <div class="hud-side red">
       <img class="emblem" alt="Ω" src="${emblemDataURL('red')}">
-      <div class="who"><b>固拉多</b><small>老師・先手</small></div>
+      <div class="who"><b>固拉多</b><small class="role">老師・先手</small></div>
       <div class="num" data-n="red">2</div>
     </div>
     <div class="tug"><i class="tug-red"></i><i class="tug-blue"></i></div>
     <div class="hud-side blue">
       <img class="emblem" alt="α" src="${emblemDataURL('blue')}">
-      <div class="who"><b>蓋歐卡</b><small>電腦・後手</small></div>
+      <div class="who"><b>蓋歐卡</b><small class="role">電腦・後手</small></div>
       <div class="num" data-n="blue">2</div>
     </div>
     <div class="turn"><span class="turn-text">輪到固拉多</span><span class="move">第 1 手</span></div>
@@ -71,9 +72,16 @@ export function createHud(root) {
       $('.tug-red').style.width = p + '%';
       $('.tug-blue').style.width = 100 - p + '%';
     },
+    /** 玩家扮演哪一方（RED／BLUE），更新雙方的身分標籤 */
+    setPlayer(side) {
+      player = side;
+      el.querySelector('.hud-side.red .role').textContent = side === RED ? '老師・先手' : '電腦・後手';
+      el.querySelector('.hud-side.blue .role').textContent = side === RED ? '電腦・後手' : '老師・先手';
+    },
     setTurn(side, moveNo, over = false) {
       el.dataset.turn = over ? '' : side === RED ? 'red' : 'blue';
-      $('.turn-text').textContent = over ? '對局結束' : side === RED ? '輪到固拉多（你）' : '蓋歐卡思考中';
+      const nm = side === RED ? '固拉多' : '蓋歐卡';
+      $('.turn-text').textContent = over ? '對局結束' : side === player ? `輪到${nm}（你）` : `${nm}思考中`;
       $('.move').textContent = `第 ${moveNo + 1} 手`;
     },
     setThinking(on) { el.classList.toggle('thinking', on); },

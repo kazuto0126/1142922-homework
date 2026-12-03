@@ -2,13 +2,19 @@
 import * as THREE from 'three';
 import { R, H } from './discs.js';
 
+const PALETTE = { // 提示顏色跟著玩家的陣營
+  red: { ring: 0xff7030, dot: 0xff4010, ghost: 0xff6a30, mark: 0xff3a10, beam: 0xff8a30, glow: '#ff6a10', edge: '#3a0800', fill: '#ffe2a0' },
+  blue: { ring: 0x40c8ff, dot: 0x1a8cff, ghost: 0x5ac8ff, mark: 0x2aa8ff, beam: 0x7ad8ff, glow: '#2ab0ff', edge: '#021a3a', fill: '#d8f6ff' },
+};
+let pal = PALETTE.red;
+
 function labelTexture(text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128;
   const ctx = c.getContext('2d');
   ctx.font = 'bold 84px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.shadowColor = '#ff6a10'; ctx.shadowBlur = 18;
-  ctx.lineWidth = 8; ctx.strokeStyle = '#3a0800'; ctx.strokeText(text, 128, 66);
-  ctx.fillStyle = '#ffe2a0'; ctx.fillText(text, 128, 66);
+  ctx.shadowColor = pal.glow; ctx.shadowBlur = 18;
+  ctx.lineWidth = 8; ctx.strokeStyle = pal.edge; ctx.strokeText(text, 128, 66);
+  ctx.fillStyle = pal.fill; ctx.fillText(text, 128, 66);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -62,6 +68,13 @@ export function createHints(scene, board, discs) {
   let legalSet = [], hoverIdx = -1;
 
   return {
+    /** 'red'／'blue'：換成玩家陣營的提示顏色 */
+    setSide(side) {
+      pal = PALETTE[side];
+      ringMat.color.set(pal.ring); dotMat.color.set(pal.dot); ghost.material.color.set(pal.ghost);
+      markMat.color.set(pal.mark); beamMat.color.set(pal.beam);
+      labelCache.forEach(t => t.dispose()); labelCache.clear();
+    },
     showLegal(idxs) {
       legalSet = idxs;
       for (let i = 0; i < 64; i++) legal[i].visible = idxs.includes(i);
