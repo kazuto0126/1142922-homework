@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { SHOTS, TOTAL, shotAt } from './openingPlan.js';
 import { silhouetteTexture } from './silhouettes.js';
 import { loadModel, modelActor } from './models.js';
+import { cry } from '../audio/cries.js';
 
 const CRATER = new THREE.Vector3(-34, 11.8, -26);     // 大火山的火山口（scene.js 的 makeLand）
 const SPOUTS = [new THREE.Vector3(22, -1.6, -32), new THREE.Vector3(40, -1.6, -36)];
@@ -290,7 +291,7 @@ export function createOpening({ stage, fx, backdrop, sfx, root }) {
     });
     at(G + 1.0, () => { groudon.holder.visible = true; groudon.play('Emerge', 'Appear'); });
     at(G + 3.4, () => { // Emerge 2.4 秒完整播完才怒吼
-      sfx('roar-groudon'); groudon.play('Roar'); stage.shake(0.7); ui.flash('#ffb060', 260, 0.35);
+      sfx('roar-groudon'); cry('groudon'); groudon.play('Roar'); stage.shake(0.7); ui.flash('#ffb060', 260, 0.35);
       fx.ring(CRATER.clone().setY(CRATER.y + 3), 0xffb040, { to: 14, ms: 900, opacity: 0.7 });
       fx.emit({ at: CRATER.clone().setY(CRATER.y + 1), count: 160, palette: 'lava', speed: 9, up: 10, life: 1.2, size: 0.6, gravity: 10, radius: 3 });
     });
@@ -308,7 +309,7 @@ export function createOpening({ stage, fx, backdrop, sfx, root }) {
       for (let i = 0; i < 3; i++) setTimeout(() => fx.emit({ at: BREACH.clone().setY(-1), count: 120, palette: 'water', speed: 6, up: 15, life: 1.4, size: 0.6, gravity: 14, radius: 2.5 }), i * 90);
       fx.ring(BREACH.clone().setY(-1.4), 0x9fe8ff, { to: 10, ms: 900 });
     });
-    at(K + 1.2, () => sfx('roar-kyogre'));
+    at(K + 1.2, () => { sfx('roar-kyogre'); cry('kyogre'); });
     at(K + 2.5, () => kyogre.play('Glide', 'Idle')); // Breach 1.6 秒完整播完才接滑翔
     at(K + 3.0, () => sfx('whoosh'));
     at(K + 3.2, () => stage.shake(0.35));
