@@ -1,0 +1,6 @@
+id: torkoal (煤炭龜｜紅方右上 H1｜招式：濃煙)
+Attack 預備：0.00 - 0.32 秒（頭頸與四肢向龜殼內縮入、龜殼下壓蓄力）
+Attack 爆發：0.46 秒（0.44 - 0.53 秒定格爆發，煤炭龜殼猛力往上頂起膨脹，全部 7 個凹孔同時噴出濃煙火光）
+Attack 收招：0.53 - 1.20 秒（龜殼回穩、頭頸慢慢重新探出）
+特效掛載空節點：hole_1 ~ hole_7（共 7 個，分別對應龜殼頂端與四周 7 個實體凹洞開口，皆掛於 Shell_Dome 骨頭下隨動作位移）
+材質分層（4 個）：TorkoalBodyMat (2048)、TorkoalShellMat (1024 帶煤光澤 Metallic 0.20 + 灰燼顆粒 Normal + 暗紅悶燒縫)、TorkoalEyeMat (獨立眼球 Roughness 0.05)、TorkoalEmberMat (孔洞深處高亮火核 + 殼緣與亮爪)

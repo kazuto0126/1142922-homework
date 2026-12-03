@@ -1,0 +1,6 @@
+id: blaziken (火焰雞｜紅方左下 A8｜招式：火焰踢)
+Attack 預備：0.00 - 0.28 秒（重心下沉側轉蓄力、右膝收起摺疊）
+Attack 爆發：0.50 秒（0.48 - 0.56 秒定格爆發在迴旋高踢最高點，右腳尖 kick_tip 劃出大弧停在正前方高處，雙腕火焰暴漲）
+Attack 收招：0.56 - 1.25 秒（旋身落地重回前傾格鬥架式）
+特效掛載空節點：kick_tip（右踢腿腳尖爪端，掛於 Toe_R 骨頭下隨高踢弧線運動）
+材質分層（4 個）：BlazikenFeatherMat (2048 霧面羽片層次 Normal + 腿部肌肉熔岩裂紋 + 羽冠餘燼)、BlazikenClawMat (亮面腳爪與鷹喙)、BlazikenEyeMat (獨立眼球 Roughness 0.05)、BlazikenFlameMat (實體手腕火焰網格，白黃至橘紅漸層 Emissive)

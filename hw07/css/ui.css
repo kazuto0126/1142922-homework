@@ -33,13 +33,12 @@
 @keyframes dots { from { width: 0; } to { width: 1.5em; } }
 
 .sec { margin: 12px 4px 6px; font-size: 12px; letter-spacing: 2px; color: var(--gold); opacity: .85; }
-.corners { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.corner { position: relative; height: 62px; border-radius: 8px; border: 1px dashed rgba(255, 255, 255, .18); display: grid; place-items: center; overflow: hidden; }
-.corner .cl { position: absolute; top: 3px; left: 6px; font-size: 11px; opacity: .55; }
-.corner img { width: 52px; height: 52px; display: none; }
-.corner em { position: absolute; bottom: 2px; right: 6px; font-style: normal; font-size: 11px; }
+.corners { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.corner-gl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; } /* 四格共用的 3D 畫布（cornerViews.js） */
+.corner { position: relative; height: 84px; border-radius: 8px; border: 1px dashed rgba(255, 255, 255, .18); display: grid; place-items: center; overflow: hidden; }
+.corner .cl { position: absolute; top: 3px; left: 6px; font-size: 11px; opacity: .55; z-index: 2; }
+.corner em { position: absolute; bottom: 2px; right: 6px; font-style: normal; font-size: 11px; z-index: 2; text-shadow: 0 1px 3px #000; }
 .corner.taken { border-style: solid; animation: dock .6s ease-out; }
-.corner.taken img { display: block; }
 .corner.red { border-color: var(--red); background: radial-gradient(circle, rgba(255, 90, 26, .25), transparent 70%); }
 .corner.blue { border-color: var(--blue); background: radial-gradient(circle, rgba(42, 176, 255, .25), transparent 70%); }
 @keyframes dock { 0% { transform: scale(.6); filter: brightness(3); } 100% { transform: scale(1); filter: none; } }
@@ -238,7 +237,7 @@ b.r { color: var(--red-hot); } b.b { color: var(--blue-hot); }
   .hud-side { order: 0; } .tug { order: 1; } .turn, .corners, .btns { order: 2; }
   .sec, .log { display: none; }
   .corners { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); }
-  .corner { height: 44px; } .corner img { width: 38px; height: 38px; }
+  .corner { height: 56px; }
   .tip { display: none; }
   .btns { margin-top: 4px; }
   .orb { width: 92px; height: 92px; }

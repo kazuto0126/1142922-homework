@@ -1,0 +1,6 @@
+id: wailord (吼鯨王｜藍方右上 H1｜招式：潮旋)
+Attack 預備：0.00 - 0.36 秒（巨大飛船身軀向上高高拱起蓄力）
+Attack 爆發：0.54 秒（0.52 - 0.60 秒定格爆發在腹部重重壓地瞬間，頭頂噴水孔 blowhole 擴張噴出水柱）
+Attack 收招：0.60 - 1.30 秒（龐大身軀隨海浪餘波上下晃動回穩）
+特效掛載空節點：blowhole（頭頂噴水孔中心，掛於 Blow_Rim 骨頭下隨噴發動作鼓動）
+材質分層（4 個）：WailordDorsalMat (2048 濕亮 Clearcoat 藍背 + 噴水孔主光環)、WailordBellyMat (1024 霧面立體皺褶腹部 + 三階發光點陣 Emissive)、WailordEyeMat (獨立眼球 Roughness 0.05)、WailordFinMat (小側鰭與高舉尾鰭)
