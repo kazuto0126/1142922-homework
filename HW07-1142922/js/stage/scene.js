@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { updateTweens, tween, ease } from './tween.js';
 
 const HOME = new THREE.Vector3(0, 11.5, 10.5);
@@ -31,12 +32,14 @@ function makeSky() {
         // t：0＝固拉多（紅）那半邊，1＝蓋歐卡（藍）那半邊；優勢方會把分界推過去
         float t = smoothstep(-0.45, 0.35, d.x * 0.85 + uBias * 0.95);
         // 紅：終結之地的烈日天空；藍：始源之海的暴風雨天空
-        vec3 redTop = vec3(0.16,0.03,0.015), redHor = vec3(1.0,0.36,0.08);
-        vec3 blueTop = vec3(0.006,0.014,0.04), blueHor = vec3(0.03,0.13,0.28);
+        vec3 redTop = vec3(0.11,0.022,0.018), redHor = vec3(0.74,0.22,0.06);
+        vec3 blueTop = vec3(0.004,0.01,0.03), blueHor = vec3(0.03,0.11,0.21);
         vec3 top = mix(redTop, blueTop, t), hor = mix(redHor, blueHor, t);
         vec3 col = mix(hor, top, pow(max(h, 0.0), 0.5));
         // 地平線上一條熱霧／海霧
-        col += mix(vec3(1.0,0.45,0.12), vec3(0.1,0.35,0.55), t) * exp(-abs(d.y) * 18.0) * 0.35;
+        col += mix(vec3(0.95,0.4,0.12), vec3(0.1,0.3,0.48), t) * exp(-abs(d.y) * 22.0) * 0.24;
+        // 兩種天氣交界：一道暗紫紅的暮光帶，紅藍之間不再是生硬的漸層
+        col += vec3(0.22,0.04,0.16) * exp(-pow((t - 0.5) * 4.5, 2.0)) * (1.0 - pow(max(h, 0.0), 0.6)) * 0.5;
 
         // 烈日：日輪＋光暈＋緩慢旋轉的光芒
         float sd = max(dot(d, uSun), 0.0);
@@ -46,14 +49,14 @@ function makeSky() {
           float ang = atan(dot(d, vv), dot(d, up));
           rays = pow(0.5 + 0.5 * sin(ang * 18.0 + uTime * 0.15) * sin(ang * 7.0 - uTime * 0.1), 3.0); }
         float sunK = (1.0 - t);
-        col += sunCol * (smoothstep(0.9993, 0.9997, sd) * 6.0 + pow(sd, 90.0) * 1.6 + pow(sd, 10.0) * 0.45 + rays * pow(sd, 5.0) * 0.5) * sunK;
+        col += sunCol * (smoothstep(0.9993, 0.9997, sd) * 6.0 + pow(sd, 120.0) * 1.0 + pow(sd, 24.0) * 0.22 + rays * pow(sd, 9.0) * 0.28) * sunK;
 
         // 雲：紅邊是被陽光照亮的火山灰，藍邊是低垂的厚重雨雲
         vec2 uv = d.xz / max(d.y + 0.22, 0.06) * 1.3 + vec2(uTime * 0.012, uTime * 0.004);
         float n = fbm(uv);
         float cover = mix(0.55, 0.38, t);
         float cloud = smoothstep(cover, cover + 0.28, n) * smoothstep(-0.02, 0.3, d.y);
-        vec3 ash = mix(vec3(0.32,0.09,0.04), vec3(1.0,0.5,0.2), pow(sd, 4.0) * 0.8);
+        vec3 ash = mix(vec3(0.24,0.065,0.035), vec3(0.8,0.36,0.13), pow(sd, 5.0) * 0.8);
         vec3 storm = vec3(0.035,0.05,0.08) + vec3(0.25,0.35,0.5) * (1.0 - n) * 0.25;
         col = mix(col, mix(ash, storm, t), cloud * mix(0.6, 0.92, t));
         // 雨幕：藍邊靠近地平線的垂直灰紗
@@ -217,14 +220,14 @@ function makeLand() {
   const rockMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, map: volMap, roughness: 0.95, metalness: 0.02,
     emissive: 0xffffff, emissiveMap: volGlow, emissiveIntensity: 1.4, bumpMap: volMap, bumpScale: 3,
+    side: THREE.DoubleSide, // 火口內壁
   });
   for (const [x, z, r, h, seed] of [[-34, -26, 11, 13, 1], [-48, -6, 8, 9, 2]]) {
-    const cg = new THREE.ConeGeometry(r, h, 72, 28, true);
+    const cg = new THREE.CylinderGeometry(r * 0.36, r, h, 72, 28, true); // 截頂：山頂是一圈寬 8m 的火口（固拉多從裡面升起）
     const p = cg.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i), px = p.getX(i), pz = p.getZ(i);
       const a = Math.atan2(pz, px), k = (y + h / 2) / h; // k：0 山腳 → 1 山頂
-      if (k > 0.985) { p.setX(i, px * 0.18 + 0.01); p.setZ(i, pz * 0.18); continue; } // 削平山頂（火山口）
       // 山脊與溝壑：沿著角度的多層雜訊，越往山腳越明顯；山腰略微凹，輪廓才不會像金字塔
       const ridge = Math.sin(a * 9 + seed) * 0.07 + Math.sin(a * 23 + seed * 3) * 0.035 + Math.sin(a * 5 + seed * 7) * 0.06;
       const bulge = 1 - 0.12 * Math.sin(k * Math.PI);
@@ -238,10 +241,10 @@ function makeLand() {
     cone.castShadow = true; cone.receiveShadow = true;
     land.add(cone);
     // 火山口：一圈岩漿池
-    const crater = new THREE.Mesh(new THREE.CircleGeometry(r * 0.19, 28),
+    const crater = new THREE.Mesh(new THREE.CircleGeometry(r * 0.36, 48),
       new THREE.MeshBasicMaterial({ color: 0xff8a2a, toneMapped: false }));
     crater.rotation.x = -Math.PI / 2;
-    crater.position.set(x, h - 1.3, z);
+    crater.position.set(x, h - 2.4, z); // 岩漿面在火口邊緣下面一點
     land.add(crater);
     const glow = new THREE.PointLight(0xff5010, 40, 25, 1.5);
     glow.position.set(x, h + 1, z);
@@ -254,6 +257,30 @@ function makeLand() {
  * 反射用的環境光：用同一個紅藍天空，再加幾塊「燈箱」——左上暖橘（固拉多的烈日）、右上冷藍（蓋歐卡的海光）、
  * 正上方柔白主光。金屬和清漆會反射出左紅右藍的光，看起來像真的站在兩個陣營之間。
  */
+/**
+ * 調色（接在 OutputPass 之後，處理的是螢幕色）：輕微 S 曲線、暗部偏冷青、亮部偏暖金、
+ * 高光降飽和（不會螢光刺眼）、黑位微微抬起、暗角、細顆粒——電影感的「高級」色調。
+ */
+const GRADE = {
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.38 }, uGrain: { value: 0.03 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVignette; uniform float uGrain; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    void main(){
+      vec4 src = texture2D(tDiffuse, vUv); vec3 c = src.rgb;
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c *= mix(vec3(0.9, 0.97, 1.07), vec3(1.05, 1.0, 0.92), smoothstep(0.12, 0.7, l));
+      float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(l2), c, 0.95 - 0.2 * smoothstep(0.65, 1.0, l2));
+      c = c * 0.965 + vec3(0.008, 0.012, 0.02);
+      vec2 q = vUv - 0.5;
+      c *= 1.0 - uVignette * smoothstep(0.32, 0.85, length(q * vec2(1.0, 0.85)) * 1.15);
+      c += (hash(vUv * 913.0 + fract(uTime) * 61.0) - 0.5) * uGrain;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), src.a);
+    }`,
+};
+
 function makeEnvironment(renderer, skyMat) {
   const env = new THREE.Scene();
   env.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat));
@@ -317,6 +344,8 @@ export function createScene(canvas) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.82);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  const grade = new ShaderPass(GRADE);
+  composer.addPass(grade);
 
   let quality = { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), bloom: true, shadows: true };
   function resize() {
@@ -328,9 +357,12 @@ export function createScene(canvas) {
     camera.aspect = w / h;
     // 直式螢幕：依寬度反推垂直視角，讓水平視角至少 44°，整個棋盤左右都看得到
     const a = w / h;
-    camera.fov = a < 0.9 ? Math.min(85, Math.max(40, 2 * Math.atan(Math.tan(22 * Math.PI / 180) / a) * 180 / Math.PI)) : 40;
+    baseFov = a < 0.9 ? Math.min(85, Math.max(40, 2 * Math.atan(Math.tan(22 * Math.PI / 180) / a) * 180 / Math.PI)) : 40;
+    camera.fov = baseFov * lens.fov;
     camera.updateProjectionMatrix();
   }
+  let baseFov = 40;
+  const lens = { fov: 1, roll: 0 }; // 開場運鏡用：視角倍率（推拉變焦）與鏡頭側傾（荷蘭角）
   window.addEventListener('resize', resize);
   resize();
 
@@ -359,6 +391,10 @@ export function createScene(canvas) {
     blueLight.intensity = 60 * (1 + b * 0.6);
     for (const fn of frameFns) fn(dt / 1000, t);
     controls.update();
+    grade.uniforms.uTime.value = t;
+    const fov = baseFov * lens.fov;
+    if (Math.abs(camera.fov - fov) > 1e-4) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    if (lens.roll) camera.rotateZ(lens.roll);
     // 震動只加在這一幀，畫完就移掉，不會讓視角越來越偏
     let ox = 0, oy = 0;
     if (shake.amount > 0.001) {
@@ -368,13 +404,14 @@ export function createScene(canvas) {
     }
     if (quality.bloom) composer.render(); else renderer.render(scene, camera);
     camera.position.x -= ox; camera.position.y -= oy;
+    if (lens.roll) camera.rotateZ(-lens.roll);
   }
 
   let virtualNow = 0;
   return {
     /** 開發用：視窗不在畫面上時（瀏覽器暫停動畫），手動推進 n 幀。 */
     debugStep(n = 1, ms = 16.7) { for (let i = 0; i < n; i++) { virtualNow += ms; tick(ms, performance.now() + virtualNow); } },
-    renderer, scene, camera, controls, sky, ocean, land, lights: { key, redLight, blueLight }, bloom,
+    renderer, scene, camera, controls, sky, ocean, land, lights: { key, redLight, blueLight }, bloom, grade, lens,
     onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); },
     resetView() {
       const from = camera.position.clone(), tgt = controls.target.clone();

@@ -199,8 +199,8 @@ export function createBackdrop({ scene, sky, ocean, land }) {
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHY; uniform float uTop;')
           .replace('#include <dithering_fragment>', `#include <dithering_fragment>
             float hk = clamp(vHY / uTop, 0.0, 1.0);
-            vec3 haze = mix(vec3(0.235, 0.322, 0.408), vec3(0.102, 0.141, 0.188), hk);
-            float dk = smoothstep(40.0, 170.0, length(vViewPosition)) * 0.72;
+            vec3 haze = mix(vec3(0.16, 0.22, 0.29), vec3(0.07, 0.095, 0.13), hk);
+            float dk = smoothstep(40.0, 170.0, length(vViewPosition)) * 0.62;
             gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, dk);`);
       };
     });
