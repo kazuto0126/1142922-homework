@@ -1,0 +1,111 @@
+// 提示：可以下的位置（呼吸光圈）、滑鼠移上去時的預覽棋子、會被翻的棋子（浮起＋紅光＋連線）、「+N」數字。
+import * as THREE from 'three';
+import { R, H } from './discs.js';
+
+function labelTexture(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.font = 'bold 84px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#ff6a10'; ctx.shadowBlur = 18;
+  ctx.lineWidth = 8; ctx.strokeStyle = '#3a0800'; ctx.strokeText(text, 128, 66);
+  ctx.fillStyle = '#ffe2a0'; ctx.fillText(text, 128, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function createHints(scene, board, discs) {
+  const group = new THREE.Group();
+  scene.add(group);
+
+  // 可下位置的光圈
+  const ringGeo = new THREE.RingGeometry(0.2, 0.34, 40); ringGeo.rotateX(-Math.PI / 2);
+  const dotGeo = new THREE.CircleGeometry(0.2, 32); dotGeo.rotateX(-Math.PI / 2);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xff7030, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const dotMat = new THREE.MeshBasicMaterial({ color: 0xff4010, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const legal = [];
+  for (let i = 0; i < 64; i++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(ringGeo, ringMat), new THREE.Mesh(dotGeo, dotMat));
+    g.position.copy(board.cellCenter(i, 0.012));
+    g.visible = false;
+    group.add(g);
+    legal.push(g);
+  }
+
+  // 預覽棋子（半透明紅面）
+  const ghost = new THREE.Mesh(
+    new THREE.CylinderGeometry(R, R, H, 48),
+    new THREE.MeshBasicMaterial({ color: 0xff6a30, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false }),
+  );
+  ghost.visible = false;
+  group.add(ghost);
+
+  // 會被翻的棋子底下的紅色標記
+  const markGeo = new THREE.RingGeometry(0.4, 0.5, 40); markGeo.rotateX(-Math.PI / 2);
+  const markMat = new THREE.MeshBasicMaterial({ color: 0xff3a10, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const marks = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(markGeo, markMat); m.visible = false; group.add(m); return m; });
+
+  // 連線：從落點到每個方向最遠的被翻棋子
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xff8a30, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const beams = Array.from({ length: 8 }, () => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 0.07), beamMat);
+    m.visible = false; group.add(m); return m;
+  });
+
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, toneMapped: false }));
+  label.scale.set(1.1, 0.55, 1);
+  label.visible = false;
+  label.renderOrder = 10;
+  group.add(label);
+  const labelCache = new Map();
+
+  let legalSet = [], hoverIdx = -1;
+
+  return {
+    showLegal(idxs) {
+      legalSet = idxs;
+      for (let i = 0; i < 64; i++) legal[i].visible = idxs.includes(i);
+    },
+    hover(idx, flips) {
+      if (idx === hoverIdx) return;
+      hoverIdx = idx;
+      const on = idx >= 0 && flips && flips.length > 0;
+      ghost.visible = on; label.visible = on;
+      marks.forEach(m => { m.visible = false; });
+      beams.forEach(b => { b.visible = false; });
+      discs.lift(on ? flips : []);
+      if (!on) return;
+      ghost.position.copy(board.cellCenter(idx, H / 2 + 0.25));
+      flips.forEach((f, k) => { if (k < marks.length) { marks[k].visible = true; marks[k].position.copy(board.cellCenter(f, 0.015)); } });
+      // 依方向分組，取最遠的一顆
+      const far = new Map();
+      const r0 = idx >> 3, c0 = idx & 7;
+      for (const f of flips) {
+        const dr = Math.sign((f >> 3) - r0), dc = Math.sign((f & 7) - c0), key = dr * 3 + dc;
+        const d = Math.max(Math.abs((f >> 3) - r0), Math.abs((f & 7) - c0));
+        if (!far.has(key) || far.get(key).d < d) far.set(key, { f, d });
+      }
+      let k = 0;
+      for (const { f } of far.values()) {
+        const a = board.cellCenter(idx, 0.4), b = board.cellCenter(f, 0.4);
+        const beam = beams[k++];
+        beam.visible = true;
+        beam.position.copy(a).add(b).multiplyScalar(0.5);
+        beam.scale.x = a.distanceTo(b);
+        beam.rotation.set(0, -Math.atan2(b.z - a.z, b.x - a.x), 0);
+      }
+      const text = `+${flips.length}`;
+      if (!labelCache.has(text)) labelCache.set(text, labelTexture(text));
+      label.material.map = labelCache.get(text); label.material.needsUpdate = true;
+      label.position.copy(board.cellCenter(idx, 1.25));
+    },
+    clear() { this.showLegal([]); this.hover(-1, null); },
+    update(dt, t) {
+      const s = 1 + Math.sin(t * 3.2) * 0.12;
+      ringMat.opacity = 0.55 + Math.sin(t * 3.2) * 0.3;
+      for (const i of legalSet) legal[i].scale.setScalar(s);
+      if (ghost.visible) { ghost.position.y = H / 2 + 0.25 + Math.sin(t * 4) * 0.05; ghost.material.opacity = 0.35 + Math.sin(t * 6) * 0.12; }
+      markMat.opacity = 0.6 + Math.sin(t * 9) * 0.35;
+    },
+  };
+}
