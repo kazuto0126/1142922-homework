@@ -186,7 +186,24 @@ export function createBackdrop({ scene, sky, ocean, land }) {
     const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
     const k = 50 / Math.max(size.y, 1e-3);
     m.scale.setScalar(k); m.position.y = -box.min.y * k;
-    m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.fog = true; } });
+    // 場景霧在 140 外就全黑，塔在 185 外會變成黑剪影；改用和程式塔一樣的空氣透視：
+    // 依視距往霧藍漸層混（近看保留貼圖細節，從棋盤看就融進雨霧裡）
+    m.traverse(o => {
+      if (!o.isMesh) return;
+      const mat = o.material = o.material.clone();
+      mat.fog = false;
+      mat.onBeforeCompile = sh => {
+        sh.uniforms.uTop = { value: size.y };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHY;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHY = position.y;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHY; uniform float uTop;')
+          .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+            float hk = clamp(vHY / uTop, 0.0, 1.0);
+            vec3 haze = mix(vec3(0.235, 0.322, 0.408), vec3(0.102, 0.141, 0.188), hk);
+            float dk = smoothstep(40.0, 170.0, length(vViewPosition)) * 0.72;
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, dk);`);
+      };
+    });
     const glow = pillar.userData.glow;
     pillar.clear(); pillar.add(m, glow); glow.position.y = size.y * k + 4;
   });
