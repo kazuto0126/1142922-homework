@@ -41,13 +41,13 @@ export function createFlipFx({ stage, board, discs, fx, moveFx, sfx }) {
       }
     }).then(() => { for (const g of groups) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); } });
   }
-  /** 一次翻很多顆：棋盤震動、整盤棋子從落子點往外一波波跳起來 */
+  /** 一次翻很多顆：棋盤震動、整盤棋子從落子點往外一波波被震飛（3 級以上在空中翻滾） */
   function boardQuake(res, lv) {
     if (lv < QUAKE_LEVEL || !discs) return;
     const cells = [];
     for (let i = 0; i < 64; i++) if (discs.get(i)) cells.push(i);
     discs.hop(hopPlan(cells, i => board.cellCenter(i, 0), board.cellCenter(res.idx, 0), lv));
-    quakeBoard(lv >= 4 ? 0.22 : 0.13, lv >= 4 ? 1000 : 700);
+    quakeBoard([0, 0, 0.1, 0.16, 0.24][Math.min(lv, 4)], lv >= 4 ? 1100 : 800);
   }
 
   return {

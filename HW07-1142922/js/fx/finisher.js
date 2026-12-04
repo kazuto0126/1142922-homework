@@ -4,6 +4,7 @@
 // 畫面上不出現任何文字（使用者之前要求連翻演出不要文字，這裡一樣）。
 import * as THREE from 'three';
 import { RED } from '../core/rules.js';
+import { hopPlan } from './quake.js';
 
 function speedLines(color) {
   const c = document.createElement('canvas'); c.className = 'speed'; c.width = 1280; c.height = 720;
@@ -54,6 +55,9 @@ export function createFinisher({ stage, board, discs, fx, sfx, root }) {
       flash.style.transition = 'opacity 420ms ease-out'; flash.style.opacity = 0;
       stage.setTimeScale(1);
       stage.shake(0.9);
+      // 時間一恢復，整盤棋子被這一擊震飛、翻滾後落回原位
+      const cells = []; for (let i = 0; i < 64; i++) if (i !== res.idx && discs.get(i)) cells.push(i);
+      discs.hop(hopPlan(cells, i => board.cellCenter(i, 0), cell, 4));
     },
     /** 黑邊收掉（結局演出會接手鏡頭） */
     close() {

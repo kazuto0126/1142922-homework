@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RED, BLUE, EMPTY } from '../core/rules.js';
 import { discFace } from '../assets/emblems.js';
 import { tween, ease } from './tween.js';
-import { hopHeight } from '../fx/quake.js';
+import { hopHeight, hopSpin } from '../fx/quake.js';
 
 export const R = 0.42, H = 0.16;
 const REST_Y = H / 2 + 0.005;
@@ -79,9 +79,13 @@ export function createDiscs(scene, board) {
     meshes.push(m); holders.push(holder);
   }
   const lifted = new Float32Array(64), liftCur = new Float32Array(64);
-  // 整盤跳起來（hop）：每格自己的開始時間、高度、歪斜方向；時間用 update 累加的時鐘
-  const hopStart = new Float32Array(64).fill(-1), hopH = new Float32Array(64), hopTx = new Float32Array(64), hopTz = new Float32Array(64);
-  const HOP_DUR = 0.62;
+  // 整盤被震飛（hop）：每格自己的開始時間、高度、飛多久、翻滾幾圈、被推的方向；時間用 update 累加的時鐘
+  const hopStart = new Float32Array(64).fill(-1), hopH = new Float32Array(64), hopDur = new Float32Array(64);
+  const hopSpins = new Float32Array(64), hopDx = new Float32Array(64), hopDz = new Float32Array(64), hopPush = new Float32Array(64);
+  const hopAxis = Array.from({ length: 64 }, () => new THREE.Vector3(1, 0, 0));
+  const baseX = new Float32Array(64), baseZ = new Float32Array(64);
+  for (let i = 0; i < 64; i++) { baseX[i] = holders[i].position.x; baseZ[i] = holders[i].position.z; }
+  const tq = new THREE.Quaternion(), tilt = new THREE.Quaternion(), pivot = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   let clock = 0;
 
   return {
@@ -137,12 +141,16 @@ export function createDiscs(scene, board) {
       lifted.fill(0);
       for (const i of idxs) lifted[i] = amount;
     },
-    /** 依 quake.js 的排程讓棋子跳起來：plan = [{ idx, delay(ms), h }] */
+    /** 依 quake.js 的排程讓棋子被震飛：plan = [{ idx, delay(ms), h, dur, spins, dx, dz, push }] */
     hop(plan) {
-      for (const { idx, delay, h } of plan) {
+      for (const { idx, delay, h, dur = 0.62, spins = 0, dx = 0, dz = 0, push = 0 } of plan) {
         if (state[idx] === EMPTY) continue;
-        hopStart[idx] = clock + delay / 1000; hopH[idx] = h;
-        hopTx[idx] = (Math.random() - 0.5) * 0.5; hopTz[idx] = (Math.random() - 0.5) * 0.5;
+        hopStart[idx] = clock + delay / 1000; hopH[idx] = h; hopDur[idx] = dur;
+        hopSpins[idx] = spins; hopDx[idx] = dx; hopDz[idx] = dz; hopPush[idx] = push;
+        // 翻滾軸垂直於被推的方向：像被衝擊波從底下掀翻；落子點那格隨便挑一個方向
+        if (dx || dz) hopAxis[idx].set(dz, 0, -dx); else hopAxis[idx].set(Math.random() - 0.5, 0, Math.random() - 0.5);
+        hopAxis[idx].normalize();
+        if (Math.random() < 0.5) hopAxis[idx].negate();
       }
     },
     update(dt, t) {
@@ -152,17 +160,24 @@ export function createDiscs(scene, board) {
       const k = Math.min(1, dt * 12);
       for (let i = 0; i < 64; i++) {
         liftCur[i] += (lifted[i] - liftCur[i]) * k;
-        let hop = 0;
+        let hop = 0, px = 0, pz = 0;
+        holders[i].quaternion.identity();
         if (hopStart[i] >= 0) {
-          const hk = (clock - hopStart[i]) / HOP_DUR;
-          if (hk >= 1) { hopStart[i] = -1; holders[i].rotation.set(0, 0, 0); }
+          const hk = (clock - hopStart[i]) / hopDur[i];
+          if (hk >= 1) hopStart[i] = -1;
           else if (hk > 0) {
-            const s = hopHeight(hk);
+            const s = hopHeight(hk), main = hk < 0.65 ? Math.sin((Math.PI * hk) / 0.65) : 0;
             hop = hopH[i] * s;
-            holders[i].rotation.set(hopTx[i] * s, 0, hopTz[i] * s); // 跳起來時歪一下
+            px = hopDx[i] * hopPush[i] * main; pz = hopDz[i] * hopPush[i] * main; // 往外被推出去再落回原格
+            // 翻滾整圈（落地時剛好轉完，顏色不變），再加一點晃動
+            tq.setFromAxisAngle(hopAxis[i], Math.PI * 2 * hopSpins[i] * hopSpin(hk));
+            tilt.setFromAxisAngle(hopAxis[i], 0.35 * s * (hopSpins[i] ? 0.3 : 1));
+            holders[i].quaternion.copy(tq).multiply(tilt);
           }
         }
-        holders[i].position.y = liftCur[i] + hop + (lifted[i] ? Math.sin(t * 7 + i) * 0.03 : 0);
+        // 繞棋子自己的中心轉（holder 的原點在盤面上，要把轉軸挪到棋子中心）
+        pivot.copy(Y).multiplyScalar(REST_Y).applyQuaternion(holders[i].quaternion);
+        holders[i].position.set(baseX[i] + px - pivot.x, liftCur[i] + hop + REST_Y - pivot.y + (lifted[i] ? Math.sin(t * 7 + i) * 0.03 : 0), baseZ[i] + pz - pivot.z);
         const m = meshes[i], ao = aos[i];
         ao.visible = m.visible;
         if (m.visible) {

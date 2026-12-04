@@ -18,9 +18,9 @@ test('不認得的寶可夢沒有叫聲（不會去抓不存在的檔案）', ()
 });
 
 test('叫聲調小聲了，但叫的時候音樂會壓低，叫聲仍比音樂大 4 dB 以上', async () => {
-  const { CRY_GAIN } = await import('../js/audio/cries.js');
+  const { CRY_GAIN, CRY_DUCK } = await import('../js/audio/cries.js');
   const { LEVELS } = await import('../js/audio/engine.js');
-  assert.ok(CRY_GAIN < 1);
-  const db = 20 * Math.log10((LEVELS.sfx * CRY_GAIN) / (LEVELS.music * 0.35));
+  assert.ok(CRY_GAIN <= 0.2, '使用者第二次說太大聲：至少比 0.45 再小 7 dB');
+  const db = 20 * Math.log10((LEVELS.sfx * CRY_GAIN) / (LEVELS.music * CRY_DUCK));
   assert.ok(db >= 4, `只有 ${db.toFixed(1)} dB`);
 });
