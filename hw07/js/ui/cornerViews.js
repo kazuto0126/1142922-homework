@@ -17,7 +17,7 @@ export function createCornerViews(container) {
   let renderer = null;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  } catch { canvas.remove(); return { setPlayer() {}, take() {}, reset() {}, update() {} }; } // 沒有 WebGL 就維持原本的空格
+  } catch { canvas.remove(); return { setPlayer() {}, take() {}, reset() {}, update() {}, warm: async () => {}, setPerf() {} }; } // 沒有 WebGL 就維持原本的空格
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setClearColor(0x000000, 0);
@@ -35,6 +35,8 @@ export function createCornerViews(container) {
   const slots = new Map(CORNERS.map(c => [c, { el: container.querySelector(`.corner[data-c="${c}"]`), root: new THREE.Group(), actor: null, id: null, mode: null, born: 0, token: 0, spin: Math.random() * 6 }]));
   slots.forEach(s => { s.root.visible = false; scene.add(s.root); });
   let player = 'red', t = 0;
+  // 效能：流暢模式下每秒只畫 30 次、解析度最多 1 倍；沒有任何角被佔就不畫（畫布清空一次後就停）
+  let fps = 60, dprCap = 2, acc = 0, blank = false;
 
 
   /** 把格子換成某一隻寶可夢（全彩、轉圈） */
@@ -61,7 +63,7 @@ export function createCornerViews(container) {
   }
 
   function resize() {
-    const w = container.clientWidth, h = container.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = container.clientWidth, h = container.clientHeight, dpr = Math.min(devicePixelRatio || 1, dprCap);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); }
   }
 
@@ -90,9 +92,16 @@ export function createCornerViews(container) {
     /** 佔角的寶可夢「回到」記分板那一格 */
     take(corner, side, id) { show(corner, id, 'taken', side === RED ? 'red' : 'blue'); },
     reset() { slots.forEach(s => { s.mode = null; }); clearUntaken(); },
-    update(dt) {
-      t += dt;
+    /** 畫質等級：fps＝每秒畫幾次，dpr＝解析度倍率上限 */
+    setPerf({ fps: f = 60, dpr = 2 } = {}) { fps = f; dprCap = dpr; },
+    update(dt0) {
+      t += dt0; acc += dt0;
+      if (acc < 1 / fps - 0.004) return; // 還沒到下一次要畫的時間（動畫照累積的時間推進，不會變慢）
+      const dt = acc; acc = 0;
       if (!container.offsetParent) return; // 記分板沒顯示（開場、標題）就不畫
+      const any = [...slots.values()].some(s => s.actor && s.el);
+      if (!any && blank) return;
+      blank = !any;
       resize();
       const base = container.getBoundingClientRect(), H = container.clientHeight;
       renderer.setScissor(0, 0, canvas.width, canvas.height); renderer.clear();

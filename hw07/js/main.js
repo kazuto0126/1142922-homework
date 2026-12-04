@@ -5,7 +5,7 @@ import { createDiscs } from './stage/discs.js';
 import { createHints } from './stage/hints.js';
 import { createBackdrop } from './stage/backdrop.js';
 import { createParticles, setParticleScale } from './fx/particles.js';
-import { pickTier, tierSettings } from './core/autoQuality.js';
+import { tierSettings, hardwareTier, bootTier, settleTier, nextPixelRatio } from './core/autoQuality.js';
 import { wait } from './stage/tween.js';
 import { lookAroundPose, LOOK_AROUND_MS } from './fx/lookAround.js';
 import { Game } from './core/game.js';
@@ -198,15 +198,53 @@ hud.on('sfx', b => { const m = !getMuted().sfx; setMuted({ sfx: m }); b.classLis
 hud.setScore(2, 2);
 hud.setTurn(RED, 0);
 let started = false;
-/** 開場畫面期間量到的幀時間決定畫質；量不準（太短、背景分頁）就維持完整畫質。 */
-function applyAutoQuality() {
-  const tier = pickTier(stage.frameStats());
-  if (!tier) return;
-  const q = tierSettings(tier);
-  stage.setQuality({ pixelRatio: Math.min(window.devicePixelRatio || 1, q.pixelRatioCap), bloom: q.bloom, shadows: q.shadows });
+// ── 畫質自動調整（規則在 core/autoQuality.js）──────────────────────────────
+// 1) 第一幀之前：看顯示晶片／核心數／記憶體，筆電內顯這類就直接用「流暢模式」（連開場都順）
+// 2) 開場動畫量完：比預期慢就再降（這時還沒暖機，換陰影設定不會在對局中卡）
+// 3) 之後持續量：太慢就降解析度、順了再慢慢升回來（動態解析度，不重編著色器）
+// 網址加 ?q=full／?q=smooth 可以強制指定。
+const QKEY = 'hw07-quality';
+const gpuName = (() => {
+  try {
+    const gl = stage.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+  } catch { return ''; }
+})();
+const qOverride = new URLSearchParams(location.search).get('q');
+const hwTier = hardwareTier({ gpu: gpuName, cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory, mobile: !!navigator.userAgentData?.mobile || /Android|iPhone|iPad/i.test(navigator.userAgent) });
+let savedTier = null; try { savedTier = localStorage.getItem(QKEY); } catch { /* 無痕模式 */ }
+let tier = null, gov = null, prLimits = null;
+function applyTier(next) {
+  tier = next;
+  const q = tierSettings(tier), dpr = window.devicePixelRatio || 1;
+  prLimits = { cap: Math.min(dpr, q.pixelRatioCap), min: Math.min(dpr, q.minPixelRatio) };
+  gov = { pr: prLimits.cap, ceiling: prLimits.cap };
+  stage.setQuality({ pixelRatio: gov.pr, bloom: q.bloom, bloomScale: q.bloomScale, shadows: q.shadows });
+  stage.resetFrameStats();
   setParticleScale(q.particles);
   backdrop.setDetail(q.particles);
-  window.__hw07.tier = tier;
+  hud.setPerf({ fps: q.cornerFps, dpr: tier === 'smooth' ? 1 : 2 });
+  Object.assign(window.__hw07 || {}, { tier, gpu: gpuName, hwTier });
+}
+applyTier(bootTier({ hw: hwTier, saved: savedTier, override: qOverride }));
+/** 開場動畫期間量到的幀時間決定最終等級（暖機之前呼叫） */
+function applyAutoQuality() {
+  const next = settleTier({ hw: hwTier, current: tier, stats: stage.frameStats({ ignoreAbove: 100 }), gpu: stage.gpuStats(), override: qOverride }); // 開場時模型還在載入，被卡住的幀不算
+  if (next !== tier) applyTier(next);
+  if (!qOverride) try { localStorage.setItem(QKEY, tier); } catch { /* 無痕模式 */ }
+  // 動態解析度：每 1.5 秒（真實時間）看一次最近的幀時間。超過 100ms 的幀是主執行緒被卡住（載入、暖機），不是顯示卡慢，不算
+  let lastCheck = performance.now();
+  stage.onFrame(() => {
+    const now = performance.now();
+    if (now - lastCheck < 1500 || document.hidden) return;
+    lastCheck = now;
+    // 有顯示卡計時就看顯示卡實際花的時間（不會被鎖 30fps、CPU 忙騙到）；沒有才看幀間隔
+    const gpu = stage.gpuStats();
+    const g = gpu ? nextPixelRatio(gov, gpu, prLimits, 'gpu') : nextPixelRatio(gov, stage.frameStats({ ignoreAbove: 100 }), prLimits);
+    if (g === gov) return;
+    const changed = g.pr !== gov.pr; gov = g;
+    if (changed) { stage.setQuality({ pixelRatio: gov.pr }); stage.resetFrameStats(); window.__hw07.pixelRatio = gov.pr; }
+  });
 }
 // 開場流程：點擊進入（解鎖聲音）→ 開場動畫（可跳過）→ 標題畫面（鏡頭低角度環繞）→ 開始對戰
 const opening = createOpening({ stage, fx, backdrop, sfx, root: ui });
@@ -290,3 +328,4 @@ canvas.addEventListener('pointerup', e => {
 });
 
 window.__hw07 = { finisher, flipFx, cornerStrike, summonCam, stage, backdrop, opening, board, discs, hints, fx, summons, game, seq, hud, playerMove, restart, sfx, playMoveFx, ending };
+Object.assign(window.__hw07, { tier, gpu: gpuName, hwTier });

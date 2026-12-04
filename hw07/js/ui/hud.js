@@ -110,6 +110,7 @@ export function createHud(root) {
     /** 每一幀：四個角裡的 3D 寶可夢轉圈 */
     update(dt) { views.update(dt); },
     warm: ids => views.warm(ids),
+    setPerf: o => views.setPerf(o),
     reset() {
       $('.log').innerHTML = '';
       el.querySelectorAll('.corner').forEach(c => { c.className = 'corner'; c.querySelector('em').textContent = ''; });
