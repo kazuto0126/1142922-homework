@@ -336,7 +336,8 @@ function makeEnvironment(renderer, skyMat) {
 }
 
 export function createScene(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // 不開畫布的 MSAA：畫面一律先畫進後製的渲染目標再貼到畫布，畫布上的多重取樣沒有作用，只是多吃顯示卡頻寬
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping; // 比 ACES 更接近底片／寫實的高光過渡與色彩
   renderer.toneMappingExposure = 1.1;
@@ -379,12 +380,16 @@ export function createScene(canvas) {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.38, 0.42, 0.88); // 光暈收斂一點，畫面才不會霧濛濛的
+  // 光暈可以用較低解析度算（流暢模式 0.5 倍）：光暈本來就是糊的，看不太出差別，但省很多
+  let bloomScale = 1;
+  const bloomSetSize = bloom.setSize.bind(bloom);
+  bloom.setSize = (w, h) => bloomSetSize(Math.max(2, Math.round(w * bloomScale)), Math.max(2, Math.round(h * bloomScale)));
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GRADE);
   composer.addPass(grade);
 
-  let quality = { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), bloom: true, shadows: true };
+  let quality = { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), bloom: true, bloomScale: 1, shadows: true };
   function resize() {
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     renderer.setPixelRatio(quality.pixelRatio);
@@ -415,6 +420,31 @@ export function createScene(canvas) {
   }
   requestAnimationFrame(frame);
 
+  // 顯示卡計時：每兩幀量一次「顯示卡實際畫這一幀花多久」（Chrome 有；沒有就回傳 null，改用幀間隔判斷）。
+  // 只看幀間隔會被「省電模式鎖 30fps」騙成顯示卡很慢而白白降解析度。
+  const gl = renderer.getContext();
+  const timerExt = gl.getExtension?.('EXT_disjoint_timer_query_webgl2') || null;
+  const pendingQ = [], gpuTimes = [];
+  let gpuTick = 0;
+  function timedRender() {
+    if (!timerExt || pendingQ.length > 3 || (gpuTick++ & 1)) { composer.render(); return; }
+    const q = gl.createQuery();
+    gl.beginQuery(timerExt.TIME_ELAPSED_EXT, q);
+    composer.render();
+    gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+    pendingQ.push(q);
+  }
+  function collectGpu() {
+    if (!pendingQ.length) return;
+    if (gl.getParameter(timerExt.GPU_DISJOINT_EXT)) { pendingQ.splice(0).forEach(q => gl.deleteQuery(q)); return; } // 這段時間的計時不可靠，整批丟掉
+    while (pendingQ.length && gl.getQueryParameter(pendingQ[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const q = pendingQ.shift();
+      gpuTimes.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6);
+      gl.deleteQuery(q);
+      if (gpuTimes.length > 60) gpuTimes.shift();
+    }
+  }
+
   let paused = false;
   let timeScale = 1; // 慢動作／定格（最後一擊）
   function tick(dt0, now) {
@@ -442,7 +472,8 @@ export function createScene(canvas) {
       camera.position.x += ox; camera.position.y += oy;
       shake.amount *= Math.pow(0.9, dt / 16.7);
     }
-    if (!paused) { if (quality.bloom) composer.render(); else renderer.render(scene, camera); }
+    if (timerExt) collectGpu();
+    if (!paused) timedRender(); // 一律走後製（關光暈只是停用那一關），調色與最後一擊的衝擊幀在每個畫質都看得到
     camera.position.x -= ox; camera.position.y -= oy;
     if (lens.roll) camera.rotateZ(-lens.roll);
   }
@@ -455,7 +486,7 @@ export function createScene(canvas) {
     setPaused(v) { paused = v; },
     /** 時間倍率：0.2＝慢動作、0＝定格、1＝正常（補間、粒子、模型動畫一起變慢） */
     setTimeScale(k) { timeScale = k; },
-    renderOnce() { if (quality.bloom) composer.render(); else renderer.render(scene, camera); },
+    renderOnce() { composer.render(); },
     /**
      * 預先非同步編譯著色器。一定要用這個，不要直接呼叫 renderer.compileAsync：
      * 開著光暈後製時，場景是畫進後製的渲染目標（線性色彩、不在著色器裡做色調映射），
@@ -518,8 +549,22 @@ export function createScene(canvas) {
     setQuality(q) {
       quality = { ...quality, ...q };
       renderer.shadowMap.enabled = quality.shadows; key.castShadow = quality.shadows;
+      bloom.enabled = quality.bloom; bloomScale = quality.bloomScale ?? 1;
       resize();
     },
-    frameStats() { const s = [...frameTimes].sort((a, b) => a - b); return { median: s[s.length >> 1] || 0, n: s.length }; },
+    /** 最近 120 幀的幀時間統計。ignoreAbove：把超過這個毫秒數的幀拿掉（那是主執行緒被卡住，例如載入、暖機，不是顯示卡慢） */
+    frameStats({ ignoreAbove = Infinity } = {}) {
+      const s = frameTimes.filter(x => x <= ignoreAbove).sort((a, b) => a - b);
+      return { median: s[s.length >> 1] || 0, p90: s[Math.floor(s.length * 0.9)] || 0, n: s.length };
+    },
+    /** 顯示卡實際畫一幀的時間統計（毫秒）；瀏覽器不支援就回傳 null */
+    gpuStats() {
+      if (!timerExt) return null;
+      const s = [...gpuTimes].sort((a, b) => a - b);
+      return { median: s[s.length >> 1] || 0, p90: s[Math.floor(s.length * 0.9)] || 0, n: s.length };
+    },
+    /** 換畫質之後清掉舊的幀時間，下次量的是新設定 */
+    resetFrameStats() { frameTimes.length = 0; gpuTimes.length = 0; },
+    getQuality() { return { ...quality }; },
   };
 }
