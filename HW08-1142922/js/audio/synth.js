@@ -1,0 +1,209 @@
+// 程序化音效（規格書 AUDIO_AND_VOICE_SPEC §6）：沒有音檔時的後備，全部用 Web Audio 即時合成。
+// 原則：短、乾脆、低頻有分量；音量都經 sfx 匯流排，比音樂高至少 4 dB。
+import { getCtx, getBus } from './engine.js';
+
+let noiseBuf = null;
+function noise(ctx) {
+  if (noiseBuf) return noiseBuf;
+  const len = ctx.sampleRate * 2;
+  noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuf;
+}
+
+function env(ctx, g, t, a, peak, dec, sus = 0, rel = 0) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + a);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0001, sus || 0.0001), t + a + dec);
+  if (rel) g.gain.setTargetAtTime(0.0001, t + a + dec, rel);
+}
+
+function out(busName = 'sfx', pan = 0) {
+  const ctx = getCtx(), b = getBus(busName);
+  if (!ctx || !b) return null;
+  if (!pan || !ctx.createStereoPanner) return b;
+  const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(b);
+  return p;
+}
+
+function noiseHit({ t, dest, type = 'bandpass', f = 1000, q = 1, f2 = null, dur = 0.3, peak = 0.5, a = 0.004 }) {
+  const ctx = getCtx();
+  const s = ctx.createBufferSource(); s.buffer = noise(ctx);
+  s.playbackRate.value = 0.8 + Math.random() * 0.4;
+  const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = ctx.createGain(); env(ctx, g, t, a, peak, dur);
+  s.connect(fl).connect(g).connect(dest);
+  s.start(t, Math.random()); s.stop(t + a + dur + 0.05);
+}
+
+function tone({ t, dest, type = 'sine', f = 440, f2 = null, dur = 0.3, peak = 0.4, a = 0.005 }) {
+  const ctx = getCtx();
+  const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = ctx.createGain(); env(ctx, g, t, a, peak, dur);
+  o.connect(g).connect(dest);
+  o.start(t); o.stop(t + a + dur + 0.05);
+}
+
+/** 低頻撞擊（大鼓／石落地） */
+function thump(t, dest, f = 90, dur = 0.35, peak = 0.9) {
+  tone({ t, dest, f: f * 1.8, f2: f * 0.5, dur, peak });
+  noiseHit({ t, dest, type: 'lowpass', f: 400, dur: 0.08, peak: peak * 0.4 });
+}
+
+/** 千鳥式落子：電流嘶鳴＋劈啪＋石落地 */
+export function placeBlack(pan = 0) {
+  const ctx = getCtx(), d = out('sfx', pan); if (!d) return;
+  const t = ctx.currentTime;
+  noiseHit({ t, dest: d, type: 'highpass', f: 2500, dur: 0.25, peak: 0.35 });
+  for (let k = 0; k < 6; k++) noiseHit({ t: t + k * 0.03 + Math.random() * 0.02, dest: d, type: 'bandpass', f: 3000 + Math.random() * 4000, q: 8, dur: 0.03, peak: 0.5 });
+  tone({ t, dest: d, type: 'sawtooth', f: 1800, f2: 400, dur: 0.18, peak: 0.08 });
+  thump(t + 0.05, d, 110, 0.25, 0.7);
+}
+
+/** 螺旋丸式落子：風旋上掃＋柔和的石落地 */
+export function placeWhite(pan = 0) {
+  const ctx = getCtx(), d = out('sfx', pan); if (!d) return;
+  const t = ctx.currentTime;
+  noiseHit({ t, dest: d, type: 'bandpass', f: 300, f2: 2400, q: 4, dur: 0.35, peak: 0.45, a: 0.06 });
+  tone({ t, dest: d, f: 220, f2: 660, dur: 0.3, peak: 0.08, a: 0.04 });
+  thump(t + 0.1, d, 95, 0.3, 0.7);
+}
+
+/** 提子：tier 1～3 逐級加重 */
+export function capture(tier, side, pan = 0) {
+  const ctx = getCtx(), d = out('sfx', pan); if (!d) return;
+  const t = ctx.currentTime, black = side === 1;
+  // 碎裂
+  for (let k = 0; k < 4 + tier * 4; k++) noiseHit({ t: t + Math.random() * 0.12 * tier, dest: d, type: 'bandpass', f: 1500 + Math.random() * 5000, q: 6, dur: 0.06, peak: 0.35 });
+  noiseHit({ t, dest: d, type: 'highpass', f: black ? 3000 : 1200, dur: 0.3 * tier, peak: 0.3 });
+  if (tier >= 2) {
+    thump(t, d, 70, 0.6, 0.9);
+    noiseHit({ t: t + 0.05, dest: d, type: 'lowpass', f: 900, f2: 120, dur: 0.8, peak: 0.4 });
+  }
+  if (tier >= 3) {
+    // 能量球蓄力上升 → 砸下
+    tone({ t, dest: d, type: 'sawtooth', f: 80, f2: 320, dur: 1.0, peak: 0.12, a: 0.3 });
+    noiseHit({ t, dest: d, type: 'bandpass', f: 200, f2: 3000, q: 2, dur: 1.0, peak: 0.25, a: 0.5 });
+    thump(t + 1.26, d, 50, 1.2, 1.0);
+    noiseHit({ t: t + 1.26, dest: d, type: 'lowpass', f: 2000, f2: 80, dur: 1.6, peak: 0.6 });
+    tone({ t: t + 1.26, dest: d, f: 41, dur: 1.5, peak: 0.6 });
+  }
+}
+
+/** 叫吃心跳（低頻兩下） */
+export function heartbeat() {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  const t = ctx.currentTime;
+  tone({ t, dest: d, f: 60, f2: 45, dur: 0.16, peak: 0.6 });
+  tone({ t: t + 0.22, dest: d, f: 55, f2: 42, dur: 0.2, peak: 0.45 });
+}
+
+/** 劫：封印鈴＋金屬共鳴 */
+export function koSeal() {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  const t = ctx.currentTime;
+  for (const [f, p] of [[880, 0.12], [1320, 0.07], [2217, 0.05]]) tone({ t, dest: d, type: 'triangle', f, dur: 1.2, peak: p, a: 0.002 });
+  noiseHit({ t, dest: d, type: 'highpass', f: 6000, dur: 0.1, peak: 0.2 });
+}
+
+/** 不合法落子：結界彈開 */
+export function barrier() {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  const t = ctx.currentTime;
+  tone({ t, dest: d, type: 'square', f: 180, f2: 120, dur: 0.15, peak: 0.12 });
+  tone({ t: t + 0.08, dest: d, type: 'square', f: 150, f2: 100, dur: 0.18, peak: 0.1 });
+  noiseHit({ t, dest: d, type: 'bandpass', f: 800, q: 3, dur: 0.12, peak: 0.5 });
+}
+
+/** 虛手：一陣風 */
+export function pass() {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  noiseHit({ t: ctx.currentTime, dest: d, type: 'bandpass', f: 500, f2: 1400, q: 1.5, dur: 0.9, peak: 0.8, a: 0.25 });
+}
+
+/** UI 點擊 */
+export function ui() {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  tone({ t: ctx.currentTime, dest: d, type: 'triangle', f: 1200, f2: 900, dur: 0.06, peak: 0.12, a: 0.002 });
+}
+
+/** 雷聲：k = 0..1 遠近（近的更響、低頻更多），delay 秒後到達 */
+export function thunder(k = 0.6, delay = 0) {
+  const ctx = getCtx(), d = out('sfx', (Math.random() - 0.5) * 0.6); if (!d) return;
+  const t = ctx.currentTime + delay;
+  noiseHit({ t, dest: d, type: 'highpass', f: 1500, dur: 0.12, peak: 0.25 * k });
+  noiseHit({ t: t + 0.03, dest: d, type: 'lowpass', f: 600 + 800 * k, f2: 60, dur: 2.5 + k, peak: 0.55 * k, a: 0.02 });
+  tone({ t, dest: d, f: 48, f2: 30, dur: 1.8, peak: 0.4 * k });
+}
+
+/** 終局對波：蓄力→對撞→拉鋸→吞沒。回傳 stop() */
+export function clash() {
+  const ctx = getCtx(), d = out(); if (!d) return () => {};
+  const t = ctx.currentTime;
+  // 升起（0.9s+鏡頭 0.9s）
+  noiseHit({ t: t + 0.9, dest: d, type: 'bandpass', f: 150, f2: 1800, q: 2, dur: 0.9, peak: 0.3, a: 0.6 });
+  // 對撞
+  const hit = t + 2.3;
+  thump(hit, d, 45, 1.2, 1.0);
+  noiseHit({ t: hit, dest: d, type: 'lowpass', f: 3000, f2: 100, dur: 1.4, peak: 0.6 });
+  // 拉鋸 2.5s：持續的嗡鳴＋劈啪
+  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+  o1.type = 'sawtooth'; o2.type = 'sawtooth'; o1.frequency.value = 55; o2.frequency.value = 58.3;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+  g.gain.setValueAtTime(0.0001, hit); g.gain.exponentialRampToValueAtTime(0.18, hit + 0.2);
+  g.gain.setValueAtTime(0.18, hit + 2.5); g.gain.exponentialRampToValueAtTime(0.0001, hit + 3.0);
+  o1.connect(lp); o2.connect(lp); lp.connect(g).connect(d);
+  o1.start(hit); o2.start(hit); o1.stop(hit + 3.1); o2.stop(hit + 3.1);
+  for (let k = 0; k < 20; k++) noiseHit({ t: hit + 0.2 + k * 0.12, dest: d, type: 'bandpass', f: 2000 + Math.random() * 3000, q: 5, dur: 0.05, peak: 0.25 });
+  // 吞沒
+  const eat = hit + 3.0;
+  thump(eat, d, 40, 1.6, 1.0);
+  noiseHit({ t: eat, dest: d, type: 'lowpass', f: 2500, f2: 60, dur: 2.2, peak: 0.6 });
+  return () => { try { o1.stop(); o2.stop(); } catch { /* 已停 */ } };
+}
+
+/** 「戦闘開始」的後備：太鼓三連擊＋拍子木（沒有人聲檔時；不合成人聲） */
+export function taikoStart() {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  const t = ctx.currentTime;
+  // 拍子木
+  for (const dt of [0, 0.28]) { tone({ t: t + dt, dest: d, type: 'square', f: 2400, dur: 0.03, peak: 0.15, a: 0.001 }); noiseHit({ t: t + dt, dest: d, type: 'bandpass', f: 3500, q: 10, dur: 0.04, peak: 0.4 }); }
+  for (const [dt, f] of [[0.7, 80], [0.95, 80], [1.3, 65]]) thump(t + dt, d, f, 0.7, 1.0);
+}
+
+/** 勝負結果的一聲（勝：上行和弦；負：低沉） */
+export function result(win) {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  const t = ctx.currentTime;
+  const notes = win ? [262, 330, 392, 523] : [196, 233, 147];
+  notes.forEach((f, i) => tone({ t: t + i * 0.12, dest: d, type: 'triangle', f, dur: 1.4 - i * 0.1, peak: 0.12, a: 0.01 }));
+  thump(t, d, win ? 70 : 50, 0.8, 0.8);
+}
+
+/** 瀑布環境音後備：粉紅化噪音＋緩慢起伏，回傳 { src, g } 供 engine 管理 */
+export function waterfall(dest) {
+  const ctx = getCtx(); if (!ctx) return null;
+  const s = ctx.createBufferSource(); s.buffer = noise(ctx); s.loop = true;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80;
+  const g = ctx.createGain(); g.gain.value = 0;
+  g.gain.setTargetAtTime(0.5, ctx.currentTime, 1.2);
+  const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.13; lg.gain.value = 250;
+  lfo.connect(lg).connect(lp.frequency); lfo.start();
+  s.connect(hp).connect(lp).connect(g).connect(dest);
+  s.start();
+  return { src: s, g };
+}
+
+/** 雨聲（隨暴風強度）：回傳 setLevel(k) */
+export function rain(dest) {
+  const ctx = getCtx(); if (!ctx) return () => {};
+  const s = ctx.createBufferSource(); s.buffer = noise(ctx); s.loop = true; s.playbackRate.value = 1.3;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
+  const g = ctx.createGain(); g.gain.value = 0;
+  s.connect(hp).connect(g).connect(dest); s.start();
+  return (k) => g.gain.setTargetAtTime(0.35 * k, ctx.currentTime, 1);
+}

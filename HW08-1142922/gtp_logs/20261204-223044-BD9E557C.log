@@ -1,0 +1,5298 @@
+2026-12-04 22:30:44+0800: Running with following config:
+allowResignation = false
+lagBuffer = 1.0
+logAllGTPCommunication = true
+logDir = gtp_logs
+logSearchInfo = true
+logSearchInfoForChosenMove = false
+logToStderr = false
+maxTime = 60
+maxTimePondering = 60.0
+maxVisits = 1
+numSearchThreads = 1
+ponderingEnabled = false
+resignConsecTurns = 3
+resignThreshold = -0.90
+rules = chinese
+searchFactorAfterOnePass = 0.50
+searchFactorAfterTwoPass = 0.25
+searchFactorWhenWinning = 0.40
+searchFactorWhenWinningThreshold = 0.95
+
+2026-12-04 22:30:44+0800: GTP Engine starting...
+2026-12-04 22:30:44+0800: KataGo v1.18.1
+2026-12-04 22:30:44+0800: Using Chinese rules initially, unless GTP/GUI overrides this
+2026-12-04 22:30:44+0800: Using 1 CPU thread(s) for search
+2026-12-04 22:30:44+0800: nnRandSeed0 = 16298666368041621917
+2026-12-04 22:30:44+0800: After dedups: nnModelFile0 = D:/mid/.tools/katago/b10.txt.gz useFP16 auto
+2026-12-04 22:30:44+0800: Initializing neural net buffer to be size 19 * 19 exactly
+2026-12-04 22:30:45+0800: Eigen (CPU) backend thread 0: Model version 8
+2026-12-04 22:30:45+0800: Eigen (CPU) backend thread 0: Model name: b10c128-s1141046784-d204142634 (convnet, 2994503 params)
+2026-12-04 22:30:45+0800: Loaded neural net with nnXLen 19 nnYLen 19
+2026-12-04 22:30:45+0800: Initializing board with boardXSize 19 boardYSize 19
+2026-12-04 22:30:45+0800: Loaded config D:\mid\.tools\katago\engine\default_gtp.cfg and/or command-line and query overrides
+2026-12-04 22:30:45+0800: Loaded model D:/mid/.tools/katago/b10.txt.gz
+2026-12-04 22:30:45+0800: Config override: allowResignation = false
+2026-12-04 22:30:45+0800: Config override: logToStderr = false
+2026-12-04 22:30:45+0800: Config override: maxTime = 60
+2026-12-04 22:30:45+0800: Config override: maxVisits = 1
+2026-12-04 22:30:45+0800: Config override: numSearchThreads = 1
+2026-12-04 22:30:45+0800: Config override: ponderingEnabled = false
+2026-12-04 22:30:45+0800: Config override: rules = chinese
+2026-12-04 22:30:45+0800: Model name: b10c128-s1141046784-d204142634
+2026-12-04 22:30:45+0800: GTP ready, beginning main protocol loop
+2026-12-04 22:30:45+0800: Controller: boardsize 9
+2026-12-04 22:30:45+0800: GPU -1 finishing, processed 0 rows 0 batches
+2026-12-04 22:30:45+0800: Cleaned up old neural net and bot
+2026-12-04 22:30:45+0800: nnRandSeed0 = 8682475137165153000
+2026-12-04 22:30:45+0800: After dedups: nnModelFile0 = D:/mid/.tools/katago/b10.txt.gz useFP16 auto
+2026-12-04 22:30:45+0800: Initializing neural net buffer to be size 9 * 9 exactly
+2026-12-04 22:30:46+0800: Eigen (CPU) backend thread 0: Model version 8
+2026-12-04 22:30:46+0800: Eigen (CPU) backend thread 0: Model name: b10c128-s1141046784-d204142634 (convnet, 2994503 params)
+2026-12-04 22:30:46+0800: Loaded neural net with nnXLen 9 nnYLen 9
+2026-12-04 22:30:46+0800: Initializing board with boardXSize 9 boardYSize 9
+2026-12-04 22:30:46+0800: = 
+2026-12-04 22:30:46+0800: Controller: clear_board
+2026-12-04 22:30:46+0800: = 
+2026-12-04 22:30:46+0800: Controller: komi 7.5
+2026-12-04 22:30:46+0800: = 
+2026-12-04 22:30:49+0800: Controller: play b E4
+2026-12-04 22:30:49+0800: = 
+2026-12-04 22:30:49+0800: Controller: genmove w
+2026-12-04 22:30:49+0800: MoveNum: 1 HASH: 93659428B420A84E20295DA86F40A5D6
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . . . . . .
+ 6 . . . . @ . . . .
+ 5 . . . . . . . . .
+ 4 . . . . X1. . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E6
+Tree:
+: T  31.48c W  30.86c S   0.63c ( +1.1 L  +1.0) N       1  --  E6
+---White(^)---
+
+2026-12-04 22:30:49+0800: = E6
+2026-12-04 22:30:52+0800: Controller: play b C5
+2026-12-04 22:30:52+0800: = 
+2026-12-04 22:30:52+0800: Controller: genmove w
+2026-12-04 22:30:52+0800: MoveNum: 3 HASH: 02ED73B86D39914BFE6D733C178D5E6F
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . @ . . . . . .
+ 6 . . . . O2. . . .
+ 5 . . X3. . . . . .
+ 4 . . . . X1. . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C7
+Tree:
+: T  30.83c W  30.23c S   0.59c ( +1.0 L  +0.9) N       1  --  C7
+---White(^)---
+
+2026-12-04 22:30:52+0800: = C7
+2026-12-04 22:30:54+0800: Controller: play b G7
+2026-12-04 22:30:54+0800: = 
+2026-12-04 22:30:54+0800: Controller: genmove w
+2026-12-04 22:30:54+0800: MoveNum: 5 HASH: B0C135BE51E85EADED29A6A94A0DB3CA
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O2. . . X3. .
+ 6 . . . . O . . . .
+ 5 . . X1. . . . . .
+ 4 . . . . X . . . .
+ 3 . . @ . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C3
+Tree:
+: T  16.25c W  15.91c S   0.34c ( +0.6 L  +0.5) N       1  --  C3
+---White(^)---
+
+2026-12-04 22:30:54+0800: = C3
+2026-12-04 22:30:56+0800: Controller: play b F5
+2026-12-04 22:30:56+0800: = 
+2026-12-04 22:30:56+0800: Controller: genmove w
+2026-12-04 22:30:56+0800: MoveNum: 7 HASH: C25FD5582EF1307556C068475E6036A0
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X1. .
+ 6 . . . . O . . . .
+ 5 . . X . . X3. . .
+ 4 . . . . X . . . .
+ 3 . . O2. . . . . .
+ 2 . . . . @ . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D4
+Tree:
+: T  29.12c W  28.71c S   0.40c ( +0.7 L  +0.6) N       1  --  D4
+---White(^)---
+
+2026-12-04 22:30:56+0800: = E2
+2026-12-04 22:30:58+0800: Controller: play b E8
+2026-12-04 22:30:58+0800: = 
+2026-12-04 22:30:58+0800: Controller: genmove w
+2026-12-04 22:30:58+0800: MoveNum: 9 HASH: 471E6CB414FB6E8C968AE39E4427CBB0
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X3. . . .
+ 7 . . O . . . X . .
+ 6 . . . . O . . . .
+ 5 . . X @ . X1. . .
+ 4 . . . . X . . . .
+ 3 . . O . . . . . .
+ 2 . . . . O2. . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E7
+Tree:
+: T  12.10c W  11.77c S   0.33c ( +0.6 L  +0.2) N       1  --  E7
+---White(^)---
+
+2026-12-04 22:30:58+0800: = D5
+2026-12-04 22:31:01+0800: Controller: play b C6
+2026-12-04 22:31:01+0800: = 
+2026-12-04 22:31:01+0800: Controller: genmove w
+2026-12-04 22:31:01+0800: MoveNum: 11 HASH: 0BEE4AF4D63D13C25A99FD66B8282E14
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X1. . . .
+ 7 . . O @ . . X . .
+ 6 . . X3. O . . . .
+ 5 . . X O2. X . . .
+ 4 . . . . X . . . .
+ 3 . . O . . . . . .
+ 2 . . . . O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D7
+Tree:
+: T  32.92c W  32.39c S   0.54c ( +0.9 L  +0.7) N       1  --  D7
+---White(^)---
+
+2026-12-04 22:31:01+0800: = D7
+2026-12-04 22:31:03+0800: Controller: play b D4
+2026-12-04 22:31:03+0800: = 
+2026-12-04 22:31:03+0800: Controller: genmove w
+2026-12-04 22:31:03+0800: MoveNum: 13 HASH: 7C59B991BF4370D6B4BBD4193A28B7C5
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X . . . .
+ 7 . . O O2. . X . .
+ 6 . . X1. O . . . .
+ 5 . . X O . X . . .
+ 4 . . @ X3X . . . .
+ 3 . . O . . . . . .
+ 2 . . . . O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C4
+Tree:
+: T   1.86c W   1.67c S   0.19c ( +0.4 L  +0.4) N       1  --  C4
+---White(^)---
+
+2026-12-04 22:31:03+0800: = C4
+2026-12-04 22:31:04+0800: Controller: play b D6
+2026-12-04 22:31:04+0800: = 
+2026-12-04 22:31:04+0800: Controller: genmove w
+2026-12-04 22:31:04+0800: MoveNum: 15 HASH: 5FA158D274018FDC8488C9E2AB6F3D99
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X . . . .
+ 7 . . O O @ . X . .
+ 6 . . X X3O . . . .
+ 5 . . X O . X . . .
+ 4 . . O2X1X . . . .
+ 3 . . O . . . . . .
+ 2 . . . . O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E7
+Tree:
+: T  48.54c W  47.65c S   0.88c ( +1.5 L  +1.5) N       1  --  E7
+---White(^)---
+
+2026-12-04 22:31:04+0800: = E7
+2026-12-04 22:31:06+0800: Controller: play b E5
+2026-12-04 22:31:06+0800: = 
+2026-12-04 22:31:06+0800: Controller: genmove w
+2026-12-04 22:31:06+0800: MoveNum: 17 HASH: 1B836D5BF23523C178BC1D1AEFFEA28D
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X @ . . .
+ 7 . . O O O2. X . .
+ 6 . . X X1O . . . .
+ 5 . . X . X3X . . .
+ 4 . . O X X . . . .
+ 3 . . O . . . . . .
+ 2 . . . . O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F8
+Tree:
+: T  33.12c W  32.67c S   0.45c ( +0.8 L  +0.8) N       1  --  F8
+---White(^)---
+
+2026-12-04 22:31:06+0800: = F8
+2026-12-04 22:31:06+0800: Controller: play b G8
+2026-12-04 22:31:06+0800: = 
+2026-12-04 22:31:06+0800: Controller: genmove w
+2026-12-04 22:31:06+0800: MoveNum: 19 HASH: 341A55962ADBE790BBE39241C7E46285
+   A B C D E F G H J
+ 9 . . . . @ . . . .
+ 8 . . . . X O2X3. .
+ 7 . . O O O . X . .
+ 6 . . X X O . . . .
+ 5 . . X . X1X . . .
+ 4 . . O X X . . . .
+ 3 . . O . . . . . .
+ 2 . . . . O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E9
+Tree:
+: T  36.60c W  35.65c S   0.95c ( +1.7 L  +1.6) N       1  --  E9
+---White(^)---
+
+2026-12-04 22:31:06+0800: = E9
+2026-12-04 22:31:09+0800: Controller: play b F2
+2026-12-04 22:31:09+0800: = 
+2026-12-04 22:31:09+0800: Controller: genmove w
+2026-12-04 22:31:09+0800: MoveNum: 21 HASH: 50B9EC5F4FFF357F8BEDB8FEF8CD941D
+   A B C D E F G H J
+ 9 . . . . O2. . . .
+ 8 . . . . X O X1. .
+ 7 . . O O O . X . .
+ 6 . . X X O . . . .
+ 5 . . X . X X . . .
+ 4 . . O X X . . . .
+ 3 . . O . . @ . . .
+ 2 . . . . O X3. . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F3
+Tree:
+: T -36.52c W -35.55c S  -0.96c ( -1.7 L  -1.0) N       1  --  F3
+---White(^)---
+
+2026-12-04 22:31:09+0800: = F3
+2026-12-04 22:31:11+0800: Controller: play b G2
+2026-12-04 22:31:11+0800: = 
+2026-12-04 22:31:11+0800: Controller: genmove w
+2026-12-04 22:31:11+0800: MoveNum: 23 HASH: EED202C0FEEE1E987BAE41A389232125
+   A B C D E F G H J
+ 9 . . . . O . . . .
+ 8 . . . . X O X . .
+ 7 . . O O O . X . .
+ 6 . . X X O . . . .
+ 5 . . X . X X . . .
+ 4 . . O X X . . . .
+ 3 . . O . @ O2. . .
+ 2 . . . . O X1X3. .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E3
+Tree:
+: T  36.66c W  35.87c S   0.80c ( +1.5 L  +1.3) N       1  --  E3
+---White(^)---
+
+2026-12-04 22:31:11+0800: = E3
+2026-12-04 22:31:12+0800: Controller: play b G3
+2026-12-04 22:31:12+0800: = 
+2026-12-04 22:31:12+0800: Controller: genmove w
+2026-12-04 22:31:12+0800: MoveNum: 25 HASH: 346985BB20B6E0A49E2CA6643DD04CC1
+   A B C D E F G H J
+ 9 . . . . O . . . .
+ 8 . . . . X O X . .
+ 7 . . O O O . X . .
+ 6 . . X X O . . . .
+ 5 . . X . X X . . .
+ 4 . @ O X X . . . .
+ 3 . . O . O2O X3. .
+ 2 . . . . O X X1. .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G4
+Tree:
+: T -26.06c W -25.39c S  -0.67c ( -1.1 L  -0.5) N       1  --  G4
+---White(^)---
+
+2026-12-04 22:31:12+0800: = B4
+2026-12-04 22:31:14+0800: Controller: play b B5
+2026-12-04 22:31:14+0800: = 
+2026-12-04 22:31:14+0800: Controller: genmove w
+2026-12-04 22:31:14+0800: MoveNum: 27 HASH: 4157511EBA721D458D32F2697E94259D
+   A B C D E F G H J
+ 9 . . . . O . . . .
+ 8 . . . . X O X . .
+ 7 . @ O O O . X . .
+ 6 . . X X O . . . .
+ 5 . X3X . X X . . .
+ 4 . O2O X X . . . .
+ 3 . . O . O O X1. .
+ 2 . . . . O X X . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B7
+Tree:
+: T  27.21c W  26.98c S   0.23c ( +0.4 L  +0.6) N       1  --  B7
+---White(^)---
+
+2026-12-04 22:31:14+0800: = B7
+2026-12-04 22:31:16+0800: Controller: play b D3
+2026-12-04 22:31:16+0800: = 
+2026-12-04 22:31:16+0800: Controller: genmove w
+2026-12-04 22:31:16+0800: MoveNum: 29 HASH: 8DDFF5E2482632524D1219037859B1D5
+   A B C D E F G H J
+ 9 . . . . O . . . .
+ 8 . . . . X O X . .
+ 7 . O2O O O . X . .
+ 6 . . X X O . . . .
+ 5 . X1X . X X . . .
+ 4 . O O X X . . . .
+ 3 . . O X3O O X . .
+ 2 . . . @ O X X . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D2
+Tree:
+: T  11.25c W  11.31c S  -0.06c ( -0.1 L  +0.2) N       1  --  D2
+---White(^)---
+
+2026-12-04 22:31:16+0800: = D2
+2026-12-04 22:31:16+0800: Controller: play b A4
+2026-12-04 22:31:16+0800: = 
+2026-12-04 22:31:16+0800: Controller: genmove w
+2026-12-04 22:31:16+0800: MoveNum: 31 HASH: C2538E338BA9845B1A4472599E1FE193
+   A B C D E F G H J
+ 9 . . . . O . . . .
+ 8 . . . . X O X . .
+ 7 . O O O O . X . .
+ 6 . . X X O . . . .
+ 5 . X X . X X . . .
+ 4 X3O O X X . . . .
+ 3 @ . O X1O O X . .
+ 2 . . . O2O X X . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A3
+Tree:
+: T   2.53c W   2.98c S  -0.45c ( -0.7 L  -0.0) N       1  --  A3
+---White(^)---
+
+2026-12-04 22:31:16+0800: = A3
+2026-12-04 22:31:19+0800: Controller: play b C2
+2026-12-04 22:31:19+0800: = 
+2026-12-04 22:31:19+0800: Controller: genmove w
+2026-12-04 22:31:19+0800: MoveNum: 33 HASH: 6AD438E89B210F8FA0E45813B8FD7CFD
+   A B C D E F G H J
+ 9 . . . . O . . . .
+ 8 . . . . X O X . .
+ 7 . O O O O . X . .
+ 6 . . X X O . . . .
+ 5 @ X X . X X . . .
+ 4 X1O O X X . . . .
+ 3 O2. O X O O X . .
+ 2 . . X3O O X X . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A5
+Tree:
+: T  -7.99c W  -7.65c S  -0.34c ( -0.5 L  -0.4) N       1  --  A5
+---White(^)---
+
+2026-12-04 22:31:19+0800: = A5
+2026-12-04 22:31:20+0800: Controller: play b B2
+2026-12-04 22:31:20+0800: = 
+2026-12-04 22:31:20+0800: Controller: genmove w
+2026-12-04 22:31:20+0800: MoveNum: 35 HASH: F125260656B3C6052E37BCC4889AFB87
+   A B C D E F G H J
+ 9 . . . . O . . . .
+ 8 . . . . X O X . .
+ 7 . O O O O . X . .
+ 6 . @ X X O . . . .
+ 5 O2X X . X X . . .
+ 4 . O O X X . . . .
+ 3 O . O X O O X . .
+ 2 . X3X1O O X X . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B6
+Tree:
+: T -92.08c W -88.43c S  -3.65c ( -5.7 L  -5.5) N       1  --  B6
+---White(^)---
+
+2026-12-04 22:31:20+0800: = B6
+2026-12-04 22:31:21+0800: Controller: play b F4
+2026-12-04 22:31:21+0800: = 
+2026-12-04 22:31:21+0800: Controller: genmove w
+2026-12-04 22:31:21+0800: MoveNum: 37 HASH: D099AA18C699AB3AF1A9D38B1EBC5E35
+   A B C D E F G H J
+ 9 . . . . O . . . .
+ 8 . . . . X O X . .
+ 7 . O O O O . X . .
+ 6 . O2X X O . . . .
+ 5 O X X @ X X . . .
+ 4 . O O X X X3. . .
+ 3 O . O X O O X . .
+ 2 . X1X O O X X . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D5
+Tree:
+: T -97.83c W -96.19c S  -1.64c ( -2.1 L  -2.1) N       1  --  D5
+---White(^)---
+
+2026-12-04 22:31:21+0800: = D5
+2026-12-04 22:31:23+0800: Controller: play b G9
+2026-12-04 22:31:23+0800: = 
+2026-12-04 22:31:23+0800: Controller: genmove w
+2026-12-04 22:31:24+0800: MoveNum: 39 HASH: 78CA024F7F5E3931223F4B22E33C529A
+   A B C D E F G H J
+ 9 . . . . O . X3. .
+ 8 . . . . X O X . .
+ 7 . O O O O . X . .
+ 6 . O . . O . . . .
+ 5 O . . O2X X . . .
+ 4 . O O X X X1. . .
+ 3 O . O X O O X . .
+ 2 @ X X O O X X . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F7
+Tree:
+: T -101.26c W -99.35c S  -1.91c ( -2.3 L  -2.7) N       1  --  F7
+---White(^)---
+
+2026-12-04 22:31:24+0800: = A2
+2026-12-04 22:31:26+0800: Controller: play b F6
+2026-12-04 22:31:26+0800: = 
+2026-12-04 22:31:26+0800: Controller: genmove w
+2026-12-04 22:31:26+0800: MoveNum: 41 HASH: 89DE9AFF920E578CD7AB69C9F486F017
+   A B C D E F G H J
+ 9 . . . . O . X1. .
+ 8 . . . . X O X . .
+ 7 . O O O O @ X . .
+ 6 . O . . O X3. . .
+ 5 O . . O X X . . .
+ 4 . O O X X X . . .
+ 3 O . O X O O X . .
+ 2 O2X X O O X X . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B1
+Tree:
+: T -102.18c W -99.39c S  -2.79c ( -3.2 L  -3.4) N       1  --  B1
+---White(^)---
+
+2026-12-04 22:31:26+0800: = F7
+2026-12-04 22:31:29+0800: Controller: play b F9
+2026-12-04 22:31:29+0800: = 
+2026-12-04 22:31:29+0800: Controller: genmove w
+2026-12-04 22:31:29+0800: MoveNum: 43 HASH: 90EF485B34A7E6AA077A7B303D92F4B8
+   A B C D E F G H J
+ 9 . . . . O X3X . .
+ 8 . . . . X O X . .
+ 7 . O O O O O2X . .
+ 6 . O . . O X1. . .
+ 5 O . . O X X . . .
+ 4 . O O X X X . . .
+ 3 O . O X O O X . .
+ 2 O X X O O X X . .
+ 1 . @ . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B1
+Tree:
+: T -100.69c W -98.31c S  -2.39c ( -2.8 L  -2.7) N       1  --  B1
+---White(^)---
+
+2026-12-04 22:31:29+0800: = B1
+2026-12-04 22:31:31+0800: Controller: play b D1
+2026-12-04 22:31:31+0800: = 
+2026-12-04 22:31:31+0800: Controller: genmove w
+2026-12-04 22:31:31+0800: MoveNum: 45 HASH: 9786E9E21DB0CC3286AC4C804BE6AED3
+   A B C D E F G H J
+ 9 . . . . O X1X . .
+ 8 . . . @ X O X . .
+ 7 . O O O O O X . .
+ 6 . O . . O X . . .
+ 5 O . . O X X . . .
+ 4 . O O X X X . . .
+ 3 O . O X O O X . .
+ 2 O X X O O X X . .
+ 1 . O2. X3. . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D8
+Tree:
+: T -102.07c W -99.67c S  -2.41c ( -2.7 L  -2.6) N       1  --  D8
+---White(^)---
+
+2026-12-04 22:31:31+0800: = D8
+2026-12-04 22:31:33+0800: Controller: play b E1
+2026-12-04 22:31:33+0800: = 
+2026-12-04 22:31:33+0800: Controller: genmove w
+2026-12-04 22:31:33+0800: MoveNum: 47 HASH: 3F7E4DC794A1A47035AF42A984F0669F
+   A B C D E F G H J
+ 9 . . . . O X X . .
+ 8 . . . O2. O X . .
+ 7 . O O O O O X . .
+ 6 . O . . O X . . .
+ 5 O . . O X X . . .
+ 4 . O O X X X . . .
+ 3 O @ O X . . X . .
+ 2 O X X . . X X . .
+ 1 . O . X1X3. . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B3
+Tree:
+: T -102.88c W -99.93c S  -2.96c ( -3.4 L  -3.6) N       1  --  B3
+---White(^)---
+
+2026-12-04 22:31:33+0800: = B3
+2026-12-04 22:31:35+0800: Controller: play b C1
+2026-12-04 22:31:35+0800: = 
+2026-12-04 22:31:35+0800: Controller: genmove w
+2026-12-04 22:31:35+0800: MoveNum: 49 HASH: 974DB386E41862BE0CDCD93EF99251DC
+   A B C D E F G H J
+ 9 . . . . O X X . .
+ 8 . . . O . O X . .
+ 7 . O O O O O X . .
+ 6 . O . . O X . . .
+ 5 O . . O X X . . .
+ 4 . O O X X X . . .
+ 3 O O2O X . . X . .
+ 2 O X X . . X X . .
+ 1 @ O X3X X1. . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A1
+Tree:
+: T -101.80c W -99.67c S  -2.13c ( -2.4 L  -2.1) N       1  --  A1
+---White(^)---
+
+2026-12-04 22:31:35+0800: = A1
+2026-12-04 22:31:37+0800: Controller: play b pass
+2026-12-04 22:31:37+0800: = 
+2026-12-04 22:31:37+0800: Controller: genmove w
+2026-12-04 22:31:37+0800: MoveNum: 51 HASH: 2677A5DB29C42D8B05D5D04AAAE32042
+   A B C D E F G H J
+ 9 . . . . O X X . .
+ 8 . . . O . O X . .
+ 7 . O O O O O X . .
+ 6 . O . @ O X . . .
+ 5 O . . O X X . . .
+ 4 . O O X X X . . .
+ 3 O O O X . . X . .
+ 2 O X X . . X X . .
+ 1 O2O X1X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D6
+Tree:
+: T -101.54c W -99.93c S  -1.61c ( -1.8 L  -1.6) N       1  --  D6
+---White(^)---
+
+2026-12-04 22:31:38+0800: = pass
+2026-12-04 22:31:38+0800: Controller: boardsize 9
+2026-12-04 22:31:38+0800: = 
+2026-12-04 22:31:38+0800: Controller: clear_board
+2026-12-04 22:31:38+0800: = 
+2026-12-04 22:31:38+0800: Controller: komi 7.5
+2026-12-04 22:31:38+0800: = 
+2026-12-04 22:31:38+0800: Controller: genmove b
+2026-12-04 22:31:38+0800: MoveNum: 0 HASH: 9F0B2D702FC8448C75410E097F089AEB
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . . . . . .
+ 6 . . . . . . . . .
+ 5 . . . . . @ . . .
+ 4 . . . . . . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F5
+Tree:
+: T -46.72c W -46.03c S  -0.69c ( -1.2 L  -1.0) N       1  --  F5
+---Black(^)---
+
+2026-12-04 22:31:38+0800: = F5
+2026-12-04 22:31:40+0800: Controller: play w D5
+2026-12-04 22:31:40+0800: = 
+2026-12-04 22:31:40+0800: Controller: genmove b
+2026-12-04 22:31:40+0800: MoveNum: 2 HASH: 8CCBD4818C66C9D6E0464ECFDA815CE1
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . @ . . . .
+ 6 . . . . . . . . .
+ 5 . . . O2. X1. . .
+ 4 . . . . . . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E7
+Tree:
+: T -39.63c W -38.99c S  -0.64c ( -1.1 L  -1.0) N       1  --  E7
+---Black(^)---
+
+2026-12-04 22:31:40+0800: = E7
+2026-12-04 22:31:43+0800: Controller: play w C7
+2026-12-04 22:31:43+0800: = 
+2026-12-04 22:31:43+0800: Controller: genmove b
+2026-12-04 22:31:43+0800: MoveNum: 4 HASH: 3202201060FC3E7983D8E0D22B0D40A0
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O3. X2. . . .
+ 6 . . . . . . . . .
+ 5 . . . O1. X . . .
+ 4 . . . . . . . . .
+ 3 . . . . @ . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E3
+Tree:
+: T -24.94c W -24.60c S  -0.34c ( -0.6 L  -0.6) N       1  --  E3
+---Black(^)---
+
+2026-12-04 22:31:43+0800: = E3
+2026-12-04 22:31:45+0800: Controller: play w G7
+2026-12-04 22:31:45+0800: = 
+2026-12-04 22:31:45+0800: Controller: genmove b
+2026-12-04 22:31:45+0800: MoveNum: 6 HASH: 8940AD66F775FA2948EAF09242FAC3A6
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O1. X . O3. .
+ 6 . . . . . . . @ .
+ 5 . . . O . X . . .
+ 4 . . . . . . . . .
+ 3 . . . . X2. . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H6
+Tree:
+: T -18.29c W -18.06c S  -0.24c ( -0.4 L  -0.7) N       1  --  H6
+---Black(^)---
+
+2026-12-04 22:31:45+0800: = H6
+2026-12-04 22:31:47+0800: Controller: play w D3
+2026-12-04 22:31:47+0800: = 
+2026-12-04 22:31:47+0800: Controller: genmove b
+2026-12-04 22:31:47+0800: MoveNum: 8 HASH: 8855FC49B3AF4C6CDDCCA59BAE001A26
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O1. .
+ 6 . . . . . . . X2.
+ 5 . . . O . X . . .
+ 4 . . . . . . . . .
+ 3 . . . O3X . . . .
+ 2 . . . @ . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D2
+Tree:
+: T -29.84c W -29.26c S  -0.58c ( -1.0 L  -0.9) N       1  --  D2
+---Black(^)---
+
+2026-12-04 22:31:47+0800: = D2
+2026-12-04 22:31:48+0800: Controller: play w E2
+2026-12-04 22:31:48+0800: = 
+2026-12-04 22:31:48+0800: Controller: genmove b
+2026-12-04 22:31:48+0800: MoveNum: 10 HASH: 8010850AEA63847ACFE2F0EFBACB054C
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . . . . X .
+ 5 . . . O . X . . .
+ 4 . . . . . . . . .
+ 3 . . @ O1X . . . .
+ 2 . . . X2O3. . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C3
+Tree:
+: T -29.64c W -29.04c S  -0.59c ( -1.1 L  -0.9) N       1  --  C3
+---Black(^)---
+
+2026-12-04 22:31:48+0800: = C3
+2026-12-04 22:31:51+0800: Controller: play w D4
+2026-12-04 22:31:51+0800: = 
+2026-12-04 22:31:51+0800: Controller: genmove b
+2026-12-04 22:31:51+0800: MoveNum: 12 HASH: 76FCF9D068A04C35B24F75DC714A2BD3
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . . . . X .
+ 5 . . . O . X . . .
+ 4 . . . O3. . . . .
+ 3 . . X2O X . . . .
+ 2 . . . X O1@ . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F2
+Tree:
+: T -36.13c W -35.24c S  -0.89c ( -1.6 L  -1.1) N       1  --  F2
+---Black(^)---
+
+2026-12-04 22:31:51+0800: = F2
+2026-12-04 22:31:51+0800: Controller: play w E6
+2026-12-04 22:31:51+0800: = 
+2026-12-04 22:31:51+0800: Controller: genmove b
+2026-12-04 22:31:51+0800: MoveNum: 14 HASH: 770A67A7D305FEA88BD3E4E161AACA6C
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . O3@ . X .
+ 5 . . . O . X . . .
+ 4 . . . O1. . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X2. . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F7
+Tree:
+: T -36.56c W -35.66c S  -0.90c ( -1.4 L  -1.3) N       1  --  F7
+---Black(^)---
+
+2026-12-04 22:31:51+0800: = F6
+2026-12-04 22:31:54+0800: Controller: play w F7
+2026-12-04 22:31:54+0800: = 
+2026-12-04 22:31:54+0800: Controller: genmove b
+2026-12-04 22:31:54+0800: MoveNum: 16 HASH: A3B1B75B9988D562884C24952BB3F1F1
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . @ . . . .
+ 7 . . O . X O3O . .
+ 6 . . . . O1X2. X .
+ 5 . . . O . X . . .
+ 4 . . . O . . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E8
+Tree:
+: T -24.85c W -24.28c S  -0.57c ( -1.0 L  -1.0) N       1  --  E8
+---Black(^)---
+
+2026-12-04 22:31:54+0800: = E8
+2026-12-04 22:31:56+0800: Controller: play w D7
+2026-12-04 22:31:56+0800: = 
+2026-12-04 22:31:56+0800: Controller: genmove b
+2026-12-04 22:31:56+0800: MoveNum: 18 HASH: E237715DBFE2C3DA72FBC98D5F0DB268
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X2. . . .
+ 7 . . O O3X O1O @ .
+ 6 . . . . O X . X .
+ 5 . . . O . X . . .
+ 4 . . . O . . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H7
+Tree:
+: T -59.76c W -58.29c S  -1.47c ( -2.2 L  -1.7) N       1  --  H7
+---Black(^)---
+
+2026-12-04 22:31:56+0800: = H7
+2026-12-04 22:31:56+0800: Controller: play w H8
+2026-12-04 22:31:56+0800: = 
+2026-12-04 22:31:56+0800: Controller: genmove b
+2026-12-04 22:31:56+0800: MoveNum: 20 HASH: 2A2D60B42A08A6E27FAFBBE0FD181DAD
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X . . O3@
+ 7 . . O O1X O O X2.
+ 6 . . . . O X . X .
+ 5 . . . O . X . . .
+ 4 . . . O . . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G6
+Tree:
+: T -36.86c W -36.27c S  -0.59c ( -0.9 L  -0.8) N       1  --  G6
+---Black(^)---
+
+2026-12-04 22:31:56+0800: = J8
+2026-12-04 22:31:59+0800: Controller: play w G8
+2026-12-04 22:31:59+0800: = 
+2026-12-04 22:31:59+0800: Controller: genmove b
+2026-12-04 22:31:59+0800: MoveNum: 22 HASH: CB106FE64F3E7710FC9F3EF7F393BAC1
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X . O3O1X2
+ 7 . . O O X O O X .
+ 6 . . . . O X . X .
+ 5 . . . O . X . . .
+ 4 . . . O . . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . @ . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E1
+Tree:
+: T -69.16c W -67.58c S  -1.58c ( -2.4 L  -1.7) N       1  --  E1
+---Black(^)---
+
+2026-12-04 22:31:59+0800: = E1
+2026-12-04 22:32:02+0800: Controller: play w B3
+2026-12-04 22:32:02+0800: = 
+2026-12-04 22:32:02+0800: Controller: genmove b
+2026-12-04 22:32:02+0800: MoveNum: 24 HASH: A2D0EB5F1C7BE98CA70F7555AF5B637F
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X . O1O X
+ 7 . . O O X O O X .
+ 6 . . . . O X . X .
+ 5 . . . O . X . . .
+ 4 . . @ O . . . . .
+ 3 . O3X O X . . . .
+ 2 . . . X . X . . .
+ 1 . . . . X2. . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C4
+Tree:
+: T -77.80c W -76.22c S  -1.59c ( -2.2 L  -2.4) N       1  --  C4
+---Black(^)---
+
+2026-12-04 22:32:02+0800: = C4
+2026-12-04 22:32:04+0800: Controller: play w B4
+2026-12-04 22:32:04+0800: = 
+2026-12-04 22:32:04+0800: Controller: genmove b
+2026-12-04 22:32:04+0800: MoveNum: 26 HASH: E382E89894C9B94DE6D42C5DD11ECAA7
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X . O O X
+ 7 . . O O X O O X .
+ 6 . . . . O X . X .
+ 5 . . @ O . X . . .
+ 4 . O3X2O . . . . .
+ 3 . O1X O X . . . .
+ 2 . . . X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C5
+Tree:
+: T -67.92c W -66.80c S  -1.11c ( -1.6 L  -2.1) N       1  --  C5
+---Black(^)---
+
+2026-12-04 22:32:04+0800: = C5
+2026-12-04 22:32:06+0800: Controller: play w B5
+2026-12-04 22:32:06+0800: = 
+2026-12-04 22:32:06+0800: Controller: genmove b
+2026-12-04 22:32:06+0800: MoveNum: 28 HASH: 9F64A85691A26B7614BF6B49375CCD97
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X . O O X
+ 7 . . O O X O O X .
+ 6 . . @ . O X . X .
+ 5 . O3X2O . X . . .
+ 4 . O1X O . . . . .
+ 3 . O X O X . . . .
+ 2 . . . X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C6
+Tree:
+: T -86.17c W -84.16c S  -2.01c ( -2.7 L  -2.8) N       1  --  C6
+---Black(^)---
+
+2026-12-04 22:32:06+0800: = C6
+2026-12-04 22:32:08+0800: Controller: play w B6
+2026-12-04 22:32:08+0800: = 
+2026-12-04 22:32:08+0800: Controller: genmove b
+2026-12-04 22:32:08+0800: MoveNum: 30 HASH: EDB619DF4553F315304CD381A848658A
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . X . O O X
+ 7 . . O O X O O X .
+ 6 . O3X2. O X . X .
+ 5 . O1X O . X . . .
+ 4 . O X O . . . . .
+ 3 . O X O X . . . .
+ 2 . . @ X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C2
+Tree:
+: T -84.42c W -83.13c S  -1.29c ( -1.7 L  -1.8) N       1  --  C2
+---Black(^)---
+
+2026-12-04 22:32:08+0800: = C2
+2026-12-04 22:32:10+0800: Controller: play w D6
+2026-12-04 22:32:10+0800: = 
+2026-12-04 22:32:10+0800: Controller: genmove b
+2026-12-04 22:32:10+0800: MoveNum: 32 HASH: 57C1895C8990B3514A15418C2546B571
+   A B C D E F G H J
+ 9 . . . . . . . @ .
+ 8 . . . . X . O O X
+ 7 . . O O X O O X .
+ 6 . O1X O3O X . X .
+ 5 . O X O . X . . .
+ 4 . O X O . . . . .
+ 3 . O X O X . . . .
+ 2 . . X2X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H9
+Tree:
+: T -98.24c W -95.90c S  -2.34c ( -2.9 L  -2.9) N       1  --  H9
+---Black(^)---
+
+2026-12-04 22:32:10+0800: = H9
+2026-12-04 22:32:11+0800: Controller: play w D8
+2026-12-04 22:32:11+0800: = 
+2026-12-04 22:32:11+0800: Controller: genmove b
+2026-12-04 22:32:11+0800: MoveNum: 34 HASH: 02763885EEC00CEE20907AB801DAE128
+   A B C D E F G H J
+ 9 . . . . . . . X2.
+ 8 . . . O3X . O O X
+ 7 . . O O X O O X .
+ 6 . O X O1O X @ X .
+ 5 . O X O . X . . .
+ 4 . O X O . . . . .
+ 3 . O X O X . . . .
+ 2 . . X X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G6
+Tree:
+: T -99.30c W -97.35c S  -1.95c ( -2.4 L  -2.3) N       1  --  G6
+---Black(^)---
+
+2026-12-04 22:32:11+0800: = G6
+2026-12-04 22:32:13+0800: Controller: play w E9
+2026-12-04 22:32:13+0800: = 
+2026-12-04 22:32:13+0800: Controller: genmove b
+2026-12-04 22:32:13+0800: MoveNum: 36 HASH: D813939AAC754FDF2058979BA33768F0
+   A B C D E F G H J
+ 9 . . . . O3. @ X .
+ 8 . . . O1X . O O X
+ 7 . . O O X O O X .
+ 6 . O X O O X X2X .
+ 5 . O X O . X . . .
+ 4 . O X O . . . . .
+ 3 . O X O X . . . .
+ 2 . . X X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G9
+Tree:
+: T -100.78c W -98.89c S  -1.89c ( -2.2 L  -2.0) N       1  --  G9
+---Black(^)---
+
+2026-12-04 22:32:13+0800: = G9
+2026-12-04 22:32:15+0800: Controller: play w F8
+2026-12-04 22:32:15+0800: = 
+2026-12-04 22:32:15+0800: Controller: genmove b
+2026-12-04 22:32:15+0800: MoveNum: 38 HASH: 9D52CCEE28D1C4F6D687BBA993943E40
+   A B C D E F G H J
+ 9 . . . . O1. X2X .
+ 8 . . . O . O3O O X
+ 7 . . O O . O O X .
+ 6 . O X O O X X X .
+ 5 . O X O . X . . .
+ 4 . O X O . . . . .
+ 3 . O X O X . . . .
+ 2 . @ X X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B2
+Tree:
+: T -100.67c W -99.05c S  -1.62c ( -1.9 L  -1.9) N       1  --  B2
+---Black(^)---
+
+2026-12-04 22:32:15+0800: = B2
+2026-12-04 22:32:15+0800: Controller: play w E4
+2026-12-04 22:32:15+0800: = 
+2026-12-04 22:32:15+0800: Controller: genmove b
+2026-12-04 22:32:15+0800: MoveNum: 40 HASH: A0600D8B97EC2450070C9694AFE8DD0A
+   A B C D E F G H J
+ 9 . . . . O . X X .
+ 8 . . . O . O1O O X
+ 7 . . O O . O O X .
+ 6 . O X O O X X X .
+ 5 . O X O . X . . .
+ 4 . O X O O3@ . . .
+ 3 . O X O X . . . .
+ 2 . X2X X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F4
+Tree:
+: T -92.36c W -90.98c S  -1.38c ( -1.6 L  -1.6) N       1  --  F4
+---Black(^)---
+
+2026-12-04 22:32:15+0800: = F4
+2026-12-04 22:32:16+0800: Controller: play w A2
+2026-12-04 22:32:16+0800: = 
+2026-12-04 22:32:16+0800: Controller: genmove b
+2026-12-04 22:32:16+0800: MoveNum: 42 HASH: F658F01D25D26FC99F047131272F010C
+   A B C D E F G H J
+ 9 . . . . O . X X .
+ 8 . . . O . O O O X
+ 7 . . O O . O O X .
+ 6 . O X O O X X X .
+ 5 . O X O . X . . .
+ 4 . O X O O1X2. . .
+ 3 . O X O X . . . .
+ 2 O3X X X . X . . .
+ 1 . @ . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B1
+Tree:
+: T -100.00c W -98.71c S  -1.29c ( -1.5 L  -1.8) N       1  --  B1
+---Black(^)---
+
+2026-12-04 22:32:16+0800: = B1
+2026-12-04 22:32:18+0800: Controller: play w F9
+2026-12-04 22:32:18+0800: = 
+2026-12-04 22:32:18+0800: Controller: genmove b
+2026-12-04 22:32:18+0800: MoveNum: 44 HASH: F3632296C965C24320403D24A6166153
+   A B C D E F G H J
+ 9 . . . . O O3X X .
+ 8 . . . O . O O O X
+ 7 . . O O . O O X @
+ 6 . O X O O X X X .
+ 5 . O X O . X . . .
+ 4 . O X O O X . . .
+ 3 . O X O X . . . .
+ 2 O1X X X . X . . .
+ 1 . X2. . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: J7
+Tree:
+: T -102.09c W -98.62c S  -3.46c ( -4.1 L  -4.0) N       1  --  J7
+---Black(^)---
+
+2026-12-04 22:32:18+0800: = J7
+2026-12-04 22:32:20+0800: Controller: play w J9
+2026-12-04 22:32:20+0800: = 
+2026-12-04 22:32:20+0800: Controller: genmove b
+2026-12-04 22:32:20+0800: MoveNum: 46 HASH: 2945ACC43C909464775F09C851B33879
+   A B C D E F G H J
+ 9 . . . . O O1. @ O3
+ 8 . . . O . O O O X
+ 7 . . O O . O O X X2
+ 6 . O X O O X X X .
+ 5 . O X O . X . . .
+ 4 . O X O O X . . .
+ 3 . O X O X . . . .
+ 2 O X X X . X . . .
+ 1 . X . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H9
+Tree:
+: T -99.92c W -98.19c S  -1.73c ( -2.0 L  -2.3) N       1  --  H9
+---Black(^)---
+
+2026-12-04 22:32:20+0800: = H9
+2026-12-04 22:32:21+0800: Controller: play w A3
+2026-12-04 22:32:21+0800: = 
+2026-12-04 22:32:21+0800: Controller: genmove b
+2026-12-04 22:32:21+0800: MoveNum: 48 HASH: 1CD1092BF93E5E6C650BCE9D663FDD07
+   A B C D E F G H J
+ 9 . . . . O O . X2.1
+ 8 . . . O . O O O X
+ 7 . . O O . O O X X
+ 6 . O X O O X X X .
+ 5 . O X O . X . . .
+ 4 . O X O O X . . .
+ 3 O3O X O X . . . .
+ 2 O X X X . X . . .
+ 1 @ X . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A1
+Tree:
+: T -101.12c W -99.75c S  -1.37c ( -1.6 L  -2.2) N       1  --  A1
+---Black(^)---
+
+2026-12-04 22:32:21+0800: = A1
+2026-12-04 22:32:24+0800: Controller: play w E5
+2026-12-04 22:32:24+0800: = 
+2026-12-04 22:32:24+0800: Controller: genmove b
+2026-12-04 22:32:24+0800: MoveNum: 50 HASH: 44337A223241CF37AE0C9D9C93101DFE
+   A B C D E F G H J
+ 9 . . . . O O . X @
+ 8 . . . O . O O O X
+ 7 . . O O . O O X X
+ 6 . O X O O X X X .
+ 5 . O X O O3X . . .
+ 4 . O X O O X . . .
+ 3 O1O X O X . . . .
+ 2 O X X X . X . . .
+ 1 X2X . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: J9
+Tree:
+: T -100.83c W -99.71c S  -1.12c ( -1.3 L  -1.9) N       1  --  J9
+---Black(^)---
+
+2026-12-04 22:32:24+0800: = J9
+2026-12-04 22:32:26+0800: Controller: play w G9
+2026-12-04 22:32:26+0800: = 
+2026-12-04 22:32:26+0800: Controller: genmove b
+2026-12-04 22:32:26+0800: MoveNum: 52 HASH: 0C97FFDE8E1FC4B8626705322BAFB26C
+   A B C D E F G H J
+ 9 . . . . O O O3X X2
+ 8 . . . O . O O O X
+ 7 . . O O . O O X X
+ 6 . O X O O X X X .
+ 5 . O X O O1X . . .
+ 4 . O X O O X . . .
+ 3 O O X O X . . . .
+ 2 O X X X . X . . .
+ 1 X X . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F3
+Tree:
+: T -101.21c W -99.78c S  -1.43c ( -1.6 L  -2.2) N       1  --  F3
+---Black(^)---
+
+2026-12-04 22:32:26+0800: = pass
+2026-12-04 22:32:28+0800: Controller: play w pass
+2026-12-04 22:32:28+0800: = 
+2026-12-04 22:32:28+0800: Controller: boardsize 9
+2026-12-04 22:32:28+0800: = 
+2026-12-04 22:32:28+0800: Controller: clear_board
+2026-12-04 22:32:28+0800: = 
+2026-12-04 22:32:28+0800: Controller: komi 7.5
+2026-12-04 22:32:28+0800: = 
+2026-12-04 22:32:28+0800: Controller: play b E4
+2026-12-04 22:32:28+0800: = 
+2026-12-04 22:32:28+0800: Controller: genmove w
+2026-12-04 22:32:28+0800: MoveNum: 1 HASH: 93659428B420A84E20295DA86F40A5D6
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . . . . . .
+ 6 . . . . @ . . . .
+ 5 . . . . . . . . .
+ 4 . . . . X1. . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: E6
+Tree:
+: T  31.48c W  30.86c S   0.63c ( +1.1 L  +1.0) N       1  --  E6
+---White(^)---
+
+2026-12-04 22:32:28+0800: = E6
+2026-12-04 22:32:28+0800: Controller: play b C5
+2026-12-04 22:32:28+0800: = 
+2026-12-04 22:32:28+0800: Controller: genmove w
+2026-12-04 22:32:28+0800: MoveNum: 3 HASH: 02ED73B86D39914BFE6D733C178D5E6F
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . . . . . .
+ 6 . . @ . O2. . . .
+ 5 . . X3. . . . . .
+ 4 . . . . X1. . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: C7
+Tree:
+: T  30.83c W  30.23c S   0.59c ( +1.0 L  +0.9) N       1  --  C7
+---White(^)---
+
+2026-12-04 22:32:28+0800: = C6
+2026-12-04 22:32:31+0800: Controller: play b B6
+2026-12-04 22:32:31+0800: = 
+2026-12-04 22:32:31+0800: Controller: genmove w
+2026-12-04 22:32:31+0800: MoveNum: 5 HASH: FDCD6CFD1513EE89BFD982731B494C6C
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . . . . . .
+ 6 . X3O2. O . . . .
+ 5 . . X1@ . . . . .
+ 4 . . . . X . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C7
+Tree:
+: T  34.46c W  33.89c S   0.57c ( +1.0 L  +0.8) N       1  --  C7
+---White(^)---
+
+2026-12-04 22:32:31+0800: = D5
+2026-12-04 22:32:32+0800: Controller: play b D4
+2026-12-04 22:32:32+0800: = 
+2026-12-04 22:32:32+0800: Controller: genmove w
+2026-12-04 22:32:32+0800: MoveNum: 7 HASH: 0279D1A49A0CDC99D2B78D2A5A99D083
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . . . . . .
+ 6 . X1O . O . . . .
+ 5 . @ X O2. . . . .
+ 4 . . . X3X . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B5
+Tree:
+: T  44.71c W  43.84c S   0.87c ( +1.5 L  +1.4) N       1  --  B5
+---White(^)---
+
+2026-12-04 22:32:32+0800: = B5
+2026-12-04 22:32:33+0800: Controller: play b C4
+2026-12-04 22:32:33+0800: = 
+2026-12-04 22:32:33+0800: Controller: genmove w
+2026-12-04 22:32:33+0800: MoveNum: 9 HASH: 747472C17BD249477C31D31D488C7752
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . @ . . . . . . .
+ 6 . X O . O . . . .
+ 5 . O2X O . . . . .
+ 4 . . X3X1X . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B7
+Tree:
+: T  27.14c W  26.84c S   0.30c ( +0.5 L  +0.6) N       1  --  B7
+---White(^)---
+
+2026-12-04 22:32:33+0800: = B7
+2026-12-04 22:32:33+0800: Controller: play b F6
+2026-12-04 22:32:33+0800: = 
+2026-12-04 22:32:33+0800: Controller: genmove w
+2026-12-04 22:32:33+0800: MoveNum: 11 HASH: C9F12F31635F1C32A98A8FCDF149C65A
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . O2. . . . . . .
+ 6 . X O . O X3@ . .
+ 5 . O X O . . . . .
+ 4 . . X1X X . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G6
+Tree:
+: T  43.24c W  42.42c S   0.82c ( +1.4 L  +1.2) N       1  --  G6
+---White(^)---
+
+2026-12-04 22:32:33+0800: = G6
+2026-12-04 22:32:36+0800: Controller: play b F7
+2026-12-04 22:32:36+0800: = 
+2026-12-04 22:32:36+0800: Controller: genmove w
+2026-12-04 22:32:36+0800: MoveNum: 13 HASH: 0A8E544FB194C57F9D6A492BEFDD97A8
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . O . . . X3. . .
+ 6 . X O . O X1O2. .
+ 5 . O X O . . . . .
+ 4 . . X X X . @ . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G4
+Tree:
+: T   5.00c W   5.08c S  -0.08c ( -0.1 L  -0.0) N       1  --  G4
+---White(^)---
+
+2026-12-04 22:32:36+0800: = G4
+2026-12-04 22:32:38+0800: Controller: play b C7
+2026-12-04 22:32:38+0800: = 
+2026-12-04 22:32:38+0800: Controller: genmove w
+2026-12-04 22:32:38+0800: MoveNum: 15 HASH: 7513FF579EA07AC526548D74F936BA27
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . O X3. . X1. . .
+ 6 @ X O . O X O . .
+ 5 . O X O . . . . .
+ 4 . . X X X . O2. .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A6
+Tree:
+: T  18.06c W  18.28c S  -0.21c ( -0.4 L  -0.0) N       1  --  A6
+---White(^)---
+
+2026-12-04 22:32:38+0800: = A6
+2026-12-04 22:32:40+0800: Controller: play b D7
+2026-12-04 22:32:40+0800: = 
+2026-12-04 22:32:40+0800: Controller: genmove w
+2026-12-04 22:32:40+0800: MoveNum: 17 HASH: D79A43DA5283A963254596B4EA4661A8
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . O X1X3. X . . .
+ 6 O2. O @ O X O . .
+ 5 . O X O . . . . .
+ 4 . . X X X . O . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B4
+Tree:
+: T  23.06c W  22.82c S   0.24c ( +0.4 L  +0.4) N       1  --  B4
+---White(^)---
+
+2026-12-04 22:32:40+0800: = D6
+2026-12-04 22:32:43+0800: Controller: play b F5
+2026-12-04 22:32:43+0800: = 
+2026-12-04 22:32:43+0800: Controller: genmove w
+2026-12-04 22:32:43+0800: MoveNum: 19 HASH: D561928F4BA6CF2D8D103928FDE90E7A
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . O X X1@ X . . .
+ 6 O . O O2O X O . .
+ 5 . O X O . X3. . .
+ 4 . . X X X . O . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.032
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E7
+Tree:
+: T  -2.54c W  -2.37c S  -0.17c ( -0.3 L  -0.2) N       1  --  E7
+---White(^)---
+
+2026-12-04 22:32:43+0800: = E7
+2026-12-04 22:32:46+0800: Controller: play b E8
+2026-12-04 22:32:46+0800: = 
+2026-12-04 22:32:46+0800: Controller: genmove w
+2026-12-04 22:32:46+0800: MoveNum: 21 HASH: FF2A1928A90C83A446DF67B0B39BE054
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . @ . . X3. . . .
+ 7 . O X X O2X . . .
+ 6 O . O O O X O . .
+ 5 . O X O . X1. . .
+ 4 . . X X X . O . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B8
+Tree:
+: T -42.77c W -41.85c S  -0.92c ( -1.6 L  -1.3) N       1  --  B8
+---White(^)---
+
+2026-12-04 22:32:46+0800: = B8
+2026-12-04 22:32:49+0800: Controller: play b G5
+2026-12-04 22:32:49+0800: = 
+2026-12-04 22:32:49+0800: Controller: genmove w
+2026-12-04 22:32:49+0800: MoveNum: 23 HASH: F3370B9E57900BB141BC81AAD264CBF9
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . O2. . X1. . . .
+ 7 . O X X O X . . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X3@ .
+ 4 . . X X X . O . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H5
+Tree:
+: T -40.25c W -39.08c S  -1.17c ( -1.9 L  -1.6) N       1  --  H5
+---White(^)---
+
+2026-12-04 22:32:49+0800: = H5
+2026-12-04 22:32:51+0800: Controller: play b H3
+2026-12-04 22:32:51+0800: = 
+2026-12-04 22:32:51+0800: Controller: genmove w
+2026-12-04 22:32:51+0800: MoveNum: 25 HASH: 378333ED00EEA976B36416B5650C27C8
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . O . . X . . . .
+ 7 . O X X O X . . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X1O2.
+ 4 . . X X X . O @ .
+ 3 . . . . . . . X3.
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H4
+Tree:
+: T -70.18c W -66.95c S  -3.23c ( -5.4 L  -5.1) N       1  --  H4
+---White(^)---
+
+2026-12-04 22:32:51+0800: = H4
+2026-12-04 22:32:53+0800: Controller: play b G3
+2026-12-04 22:32:53+0800: = 
+2026-12-04 22:32:53+0800: Controller: genmove w
+2026-12-04 22:32:53+0800: MoveNum: 27 HASH: E8ADAC006B297507A8667E0E33898994
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . O . . X . . . .
+ 7 . O X X O X . . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X . O O2.
+ 3 . . . . . @ X3X1.
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F3
+Tree:
+: T -55.24c W -52.74c S  -2.51c ( -4.4 L  -4.8) N       1  --  F3
+---White(^)---
+
+2026-12-04 22:32:53+0800: = F3
+2026-12-04 22:32:55+0800: Controller: play b F2
+2026-12-04 22:32:55+0800: = 
+2026-12-04 22:32:55+0800: Controller: genmove w
+2026-12-04 22:32:55+0800: MoveNum: 29 HASH: 32D16C2B427F9FC685455BD6E7562FEF
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . O . . X . . . .
+ 7 . O X X O X @ . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X . O O .
+ 3 . . . . . O2X1X .
+ 2 . . . . . X3. . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G7
+Tree:
+: T -92.30c W -86.75c S  -5.55c ( -9.9 L -11.8) N       1  --  G7
+---White(^)---
+
+2026-12-04 22:32:55+0800: = G7
+2026-12-04 22:32:57+0800: Controller: play b G8
+2026-12-04 22:32:57+0800: = 
+2026-12-04 22:32:57+0800: Controller: genmove w
+2026-12-04 22:32:57+0800: MoveNum: 31 HASH: 02BF275F8E3BB77B741A9853AB9CB866
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . O . . X . X3@ .
+ 7 . O X X O X O2. .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X . O O .
+ 3 . . . . . O X X .
+ 2 . . . . . X1. . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H8
+Tree:
+: T -95.51c W -88.51c S  -6.99c (-13.3 L -15.8) N       1  --  H8
+---White(^)---
+
+2026-12-04 22:32:57+0800: = H8
+2026-12-04 22:33:00+0800: Controller: play b H9
+2026-12-04 22:33:00+0800: = 
+2026-12-04 22:33:00+0800: Controller: genmove w
+2026-12-04 22:33:00+0800: MoveNum: 33 HASH: DAFF1172CEA6502E57098D15129F274F
+   A B C D E F G H J
+ 9 . . . . . . . X3.
+ 8 . O . . X . X1O2.
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X . O O .
+ 3 . . . . . O X X .
+ 2 . . . . @ X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E2
+Tree:
+: T -107.58c W -97.74c S  -9.85c (-17.9 L -19.9) N       1  --  E2
+---White(^)---
+
+2026-12-04 22:33:00+0800: = E2
+2026-12-04 22:33:03+0800: Controller: play b F4
+2026-12-04 22:33:03+0800: = 
+2026-12-04 22:33:03+0800: Controller: genmove w
+2026-12-04 22:33:03+0800: MoveNum: 35 HASH: 89A53B73B2BAC179D9C6048D4A8B74F3
+   A B C D E F G H J
+ 9 . . . . . . . X1.
+ 8 . O . . X . X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X X3O O .
+ 3 . . . . @ O X X .
+ 2 . . . . O2X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.032
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E3
+Tree:
+: T -106.97c W -97.64c S  -9.32c (-16.0 L -17.6) N       1  --  E3
+---White(^)---
+
+2026-12-04 22:33:03+0800: = E3
+2026-12-04 22:33:06+0800: Controller: play b G2
+2026-12-04 22:33:06+0800: = 
+2026-12-04 22:33:06+0800: Controller: genmove w
+2026-12-04 22:33:07+0800: MoveNum: 37 HASH: 66FE52FAEAA39A98C20AF22A54458CDB
+   A B C D E F G H J
+ 9 . . . . . . . X .
+ 8 . O . . X . X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X X1O O .
+ 3 . . . . O2O X X .
+ 2 . . @ . O X X3. .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C2
+Tree:
+: T -110.00c W -99.05c S -10.95c (-18.0 L -19.4) N       1  --  C2
+---White(^)---
+
+2026-12-04 22:33:07+0800: = C2
+2026-12-04 22:33:09+0800: Controller: play b C3
+2026-12-04 22:33:09+0800: = 
+2026-12-04 22:33:09+0800: Controller: genmove w
+2026-12-04 22:33:09+0800: MoveNum: 39 HASH: 27C9334CCEEDDD984FF0A148E001AFD3
+   A B C D E F G H J
+ 9 . . . . . . . X .
+ 8 . O . . X . X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X X O O .
+ 3 . . X3. O O X X .
+ 2 . @ O2. O X X1. .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B2
+Tree:
+: T -110.13c W -98.85c S -11.28c (-18.9 L -21.3) N       1  --  B2
+---White(^)---
+
+2026-12-04 22:33:09+0800: = B2
+2026-12-04 22:33:13+0800: Controller: play b D2
+2026-12-04 22:33:13+0800: = 
+2026-12-04 22:33:13+0800: Controller: genmove w
+2026-12-04 22:33:13+0800: MoveNum: 41 HASH: 2DBFB57ABC2C3C2FAA37704287D6E4AB
+   A B C D E F G H J
+ 9 . . . . . . . X .
+ 8 . O . . X . X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X X O O .
+ 3 . . X1. O O X X .
+ 2 . O2O X3O X X . .
+ 1 . . . @ . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D1
+Tree:
+: T -110.65c W -99.34c S -11.31c (-16.8 L -18.1) N       1  --  D1
+---White(^)---
+
+2026-12-04 22:33:13+0800: = D1
+2026-12-04 22:33:16+0800: Controller: play b D3
+2026-12-04 22:33:16+0800: = 
+2026-12-04 22:33:16+0800: Controller: genmove w
+2026-12-04 22:33:16+0800: MoveNum: 43 HASH: E3000237B5BBABB3894D98EC21831D4A
+   A B C D E F G H J
+ 9 . . . . . . . X .
+ 8 . O . . X . X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X X O O .
+ 3 . @ X X3O O X X .
+ 2 . O O X1O X X . .
+ 1 . . . O2. . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B3
+Tree:
+: T -109.41c W -99.51c S  -9.90c (-14.1 L -14.9) N       1  --  B3
+---White(^)---
+
+2026-12-04 22:33:16+0800: = B3
+2026-12-04 22:33:19+0800: Controller: play b E1
+2026-12-04 22:33:19+0800: = 
+2026-12-04 22:33:19+0800: Controller: genmove w
+2026-12-04 22:33:19+0800: MoveNum: 45 HASH: DBF001980FF645293952DCB4126B89E4
+   A B C D E F G H J
+ 9 . . . . . . . X .
+ 8 . O . @ X . X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . . X X X X O O .
+ 3 . O2X X1. . X X .
+ 2 . O O X . X X . .
+ 1 . . . O X3. . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D8
+Tree:
+: T -109.63c W -99.69c S  -9.94c (-12.9 L -14.4) N       1  --  D8
+---White(^)---
+
+2026-12-04 22:33:19+0800: = D8
+2026-12-04 22:33:22+0800: Controller: play b B4
+2026-12-04 22:33:22+0800: = 
+2026-12-04 22:33:22+0800: Controller: genmove w
+2026-12-04 22:33:22+0800: MoveNum: 47 HASH: DA9BFE085B88E076A1BD7A5F186FC862
+   A B C D E F G H J
+ 9 . . . . @ . . X .
+ 8 . O . O2X . X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 . X3X X X X O O .
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . . . O X1. . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E9
+Tree:
+: T -110.18c W -99.82c S -10.36c (-13.5 L -14.6) N       1  --  E9
+---White(^)---
+
+2026-12-04 22:33:22+0800: = E9
+2026-12-04 22:33:25+0800: Controller: play b F8
+2026-12-04 22:33:25+0800: = 
+2026-12-04 22:33:25+0800: Controller: genmove w
+2026-12-04 22:33:26+0800: MoveNum: 49 HASH: 22096397A0D4BD98343FC3FF34876FF0
+   A B C D E F G H J
+ 9 . . . . O2. . X .
+ 8 . O . O X X3X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 @ X1X X X X O O .
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . . . O X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A4
+Tree:
+: T -109.51c W -99.90c S  -9.61c (-12.1 L -12.3) N       1  --  A4
+---White(^)---
+
+2026-12-04 22:33:26+0800: = A4
+2026-12-04 22:33:27+0800: Controller: play b C1
+2026-12-04 22:33:27+0800: = 
+2026-12-04 22:33:27+0800: Controller: genmove w
+2026-12-04 22:33:27+0800: MoveNum: 51 HASH: 8DB7397EE32EF2B0C9E9D1908F58E2DD
+   A B C D E F G H J
+ 9 . . . . O . . X .
+ 8 . O . O X X1X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 O2X X X X X O O .
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . @ X3. X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B1
+Tree:
+: T -109.96c W -99.97c S -10.00c (-12.4 L -12.7) N       1  --  B1
+---White(^)---
+
+2026-12-04 22:33:27+0800: = B1
+2026-12-04 22:33:30+0800: Controller: play b F9
+2026-12-04 22:33:30+0800: = 
+2026-12-04 22:33:30+0800: Controller: genmove w
+2026-12-04 22:33:30+0800: MoveNum: 53 HASH: AE06D7890F77D00D8F4AFDAE436648BA
+   A B C D E F G H J
+ 9 . . . @ O X3. X .
+ 8 . O . O X X X O .
+ 7 . O X X O X O . .
+ 6 O . O O O X O . .
+ 5 . O X O . X X O .
+ 4 O X X X X X O O .
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . O2X1. X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D9
+Tree:
+: T -110.36c W -99.98c S -10.38c (-12.9 L -13.4) N       1  --  D9
+---White(^)---
+
+2026-12-04 22:33:30+0800: = D9
+2026-12-04 22:33:33+0800: Controller: play b D1
+2026-12-04 22:33:33+0800: = 
+2026-12-04 22:33:33+0800: Controller: genmove w
+2026-12-04 22:33:33+0800: MoveNum: 55 HASH: 30FA1732FB2C6E0C091B85D7F0275410
+   A B C D E F G H J
+ 9 . . . O2O X1. X .
+ 8 . O . O X X X O .
+ 7 . O X X O X O . .
+ 6 O @ O O O X O . .
+ 5 . O X O . X X O .
+ 4 O X X X X X O O .
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . O X X3X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C8
+Tree:
+: T -110.37c W -99.99c S -10.38c (-12.8 L -13.7) N       1  --  C8
+---White(^)---
+
+2026-12-04 22:33:33+0800: = B6
+2026-12-04 22:33:39+0800: Controller: play b E5
+2026-12-04 22:33:39+0800: = 
+2026-12-04 22:33:39+0800: Controller: genmove w
+2026-12-04 22:33:39+0800: MoveNum: 57 HASH: 93191A6ED8B5CED65578A1DF81B1211E
+   A B C D E F G H J
+ 9 . . . O O X . X .
+ 8 . O @ O X X X O .
+ 7 . O X X O X O . .
+ 6 O O2O O O X O . .
+ 5 . O X O X3X X O .
+ 4 O X X X X X O O .
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . O X X1X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C8
+Tree:
+: T -110.82c W -99.98c S -10.84c (-13.4 L -14.5) N       1  --  C8
+---White(^)---
+
+2026-12-04 22:33:39+0800: = C8
+2026-12-04 22:33:44+0800: Controller: play b H7
+2026-12-04 22:33:44+0800: = 
+2026-12-04 22:33:44+0800: Controller: genmove w
+2026-12-04 22:33:44+0800: MoveNum: 59 HASH: EF3C145C42E3DE6065982B3BBF51E4C0
+   A B C D E F G H J
+ 9 . . . O O X . X .
+ 8 . O O2O X X X O .
+ 7 . O . . O X O X3.
+ 6 O O O O O X O . .
+ 5 @ O X O X1X X O .
+ 4 O X X X X X O O .
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . O X X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.032
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -110.37c W -99.97c S -10.41c (-12.8 L -14.2) N       1  --  pass
+---White(^)---
+
+2026-12-04 22:33:44+0800: = A5
+2026-12-04 22:33:50+0800: Controller: play b H6
+2026-12-04 22:33:50+0800: = 
+2026-12-04 22:33:50+0800: Controller: genmove w
+2026-12-04 22:33:50+0800: MoveNum: 61 HASH: 7A269FD3C2095D25D55F7406B457DC5A
+   A B C D E F G H J
+ 9 . . . O O X . X .
+ 8 . O O O X X X O .
+ 7 . O . . O X . X1.
+ 6 O O O O O X . X3.
+ 5 O2O X O X X X O .
+ 4 O X X X X X O O .
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . O X X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -110.00c W -99.96c S -10.04c (-12.3 L -13.9) N       1  --  pass
+---White(^)---
+
+2026-12-04 22:33:50+0800: = pass
+2026-12-04 22:33:55+0800: Controller: play b J4
+2026-12-04 22:33:55+0800: = 
+2026-12-04 22:33:55+0800: Controller: genmove w
+2026-12-04 22:33:55+0800: MoveNum: 63 HASH: F6DAAF00341B5243DB8A90E2E7065D9F
+   A B C D E F G H J
+ 9 . . . O O X . X .
+ 8 . O O O X X X O .
+ 7 . O . . O X . X .
+ 6 O O O O O X . X1.
+ 5 O O X O X X X O .
+ 4 O X X X X X O O X3
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . O X X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -110.00c W -99.99c S -10.01c (-12.3 L -13.6) N       1  --  pass
+---White(^)---
+
+2026-12-04 22:33:55+0800: = pass
+2026-12-04 22:34:00+0800: Controller: play b J5
+2026-12-04 22:34:00+0800: = 
+2026-12-04 22:34:00+0800: Controller: genmove w
+2026-12-04 22:34:00+0800: MoveNum: 65 HASH: F10F9AAF91B16A2B47FD4647CE594B46
+   A B C D E F G H J
+ 9 . . . O O X . X .
+ 8 . O O O X X X O .
+ 7 . O . . O X . X .
+ 6 O O O O O X . X .
+ 5 O O X O X X X . X3
+ 4 O X X X X X . . X1
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . O X X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -110.60c W -100.00c S -10.60c (-13.0 L -14.5) N       1  --  pass
+---White(^)---
+
+2026-12-04 22:34:00+0800: = pass
+2026-12-04 22:34:05+0800: Controller: play b J8
+2026-12-04 22:34:05+0800: = 
+2026-12-04 22:34:05+0800: Controller: genmove w
+2026-12-04 22:34:05+0800: MoveNum: 67 HASH: CA01ECED33C4CE1F6B19D4F01B4881DE
+   A B C D E F G H J
+ 9 . . . O O X . X .
+ 8 . O O O X X X . X3
+ 7 . O . . O X . X .
+ 6 O O O O O X . X .
+ 5 O O X O X X X . X1
+ 4 O X X X X X . . X
+ 3 . O X X . . X X .
+ 2 . O O X . X X . .
+ 1 . O X X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -110.45c W -100.00c S -10.46c (-12.9 L -14.1) N       1  --  pass
+---White(^)---
+
+2026-12-04 22:34:05+0800: = pass
+2026-12-04 22:34:08+0800: Controller: play b pass
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: boardsize 9
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: clear_board
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: komi 7.5
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: genmove b
+2026-12-04 22:34:08+0800: MoveNum: 0 HASH: 9F0B2D702FC8448C75410E097F089AEB
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . . . . . .
+ 6 . . . . . . . . .
+ 5 . . . . . @ . . .
+ 4 . . . . . . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: F5
+Tree:
+: T -46.72c W -46.03c S  -0.69c ( -1.2 L  -1.0) N       1  --  F5
+---Black(^)---
+
+2026-12-04 22:34:08+0800: = F5
+2026-12-04 22:34:08+0800: Controller: play w D5
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: genmove b
+2026-12-04 22:34:08+0800: MoveNum: 2 HASH: 8CCBD4818C66C9D6E0464ECFDA815CE1
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . @ . . . .
+ 6 . . . . . . . . .
+ 5 . . . O2. X1. . .
+ 4 . . . . . . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: E7
+Tree:
+: T -39.63c W -38.99c S  -0.64c ( -1.1 L  -1.0) N       1  --  E7
+---Black(^)---
+
+2026-12-04 22:34:08+0800: = E7
+2026-12-04 22:34:08+0800: Controller: play w C7
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: genmove b
+2026-12-04 22:34:08+0800: MoveNum: 4 HASH: 3202201060FC3E7983D8E0D22B0D40A0
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O3. X2. . . .
+ 6 . . . . . . . . .
+ 5 . . . O1. X . . .
+ 4 . . . . . . . . .
+ 3 . . . . @ . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: E3
+Tree:
+: T -24.94c W -24.60c S  -0.34c ( -0.6 L  -0.6) N       1  --  E3
+---Black(^)---
+
+2026-12-04 22:34:08+0800: = E3
+2026-12-04 22:34:08+0800: Controller: play w G7
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: genmove b
+2026-12-04 22:34:08+0800: MoveNum: 6 HASH: 8940AD66F775FA2948EAF09242FAC3A6
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O1. X . O3. .
+ 6 . . . . . . . @ .
+ 5 . . . O . X . . .
+ 4 . . . . . . . . .
+ 3 . . . . X2. . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: H6
+Tree:
+: T -18.29c W -18.06c S  -0.24c ( -0.4 L  -0.7) N       1  --  H6
+---Black(^)---
+
+2026-12-04 22:34:08+0800: = H6
+2026-12-04 22:34:08+0800: Controller: play w D3
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: genmove b
+2026-12-04 22:34:08+0800: MoveNum: 8 HASH: 8855FC49B3AF4C6CDDCCA59BAE001A26
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O1. .
+ 6 . . . . . . . X2.
+ 5 . . . O . X . . .
+ 4 . . . . . . . . .
+ 3 . . . O3X . . . .
+ 2 . . . @ . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: D2
+Tree:
+: T -29.84c W -29.26c S  -0.58c ( -1.0 L  -0.9) N       1  --  D2
+---Black(^)---
+
+2026-12-04 22:34:08+0800: = D2
+2026-12-04 22:34:08+0800: Controller: play w E2
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: genmove b
+2026-12-04 22:34:08+0800: MoveNum: 10 HASH: 8010850AEA63847ACFE2F0EFBACB054C
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . . . . X .
+ 5 . . . O . X . . .
+ 4 . . . . . . . . .
+ 3 . . @ O1X . . . .
+ 2 . . . X2O3. . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: C3
+Tree:
+: T -29.64c W -29.04c S  -0.59c ( -1.1 L  -0.9) N       1  --  C3
+---Black(^)---
+
+2026-12-04 22:34:08+0800: = C3
+2026-12-04 22:34:08+0800: Controller: play w D4
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: genmove b
+2026-12-04 22:34:08+0800: MoveNum: 12 HASH: 76FCF9D068A04C35B24F75DC714A2BD3
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . . . . X .
+ 5 . . . O . X . . .
+ 4 . . . O3. . . . .
+ 3 . . X2O X . . . .
+ 2 . . . X O1@ . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: F2
+Tree:
+: T -36.13c W -35.24c S  -0.89c ( -1.6 L  -1.1) N       1  --  F2
+---Black(^)---
+
+2026-12-04 22:34:08+0800: = F2
+2026-12-04 22:34:08+0800: Controller: play w E6
+2026-12-04 22:34:08+0800: = 
+2026-12-04 22:34:08+0800: Controller: genmove b
+2026-12-04 22:34:08+0800: MoveNum: 14 HASH: 770A67A7D305FEA88BD3E4E161AACA6C
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X @ O . .
+ 6 . . . . O3. . X .
+ 5 . . . O . X . . .
+ 4 . . . O1. . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X2. . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: F7
+Tree:
+: T -36.56c W -35.66c S  -0.90c ( -1.4 L  -1.3) N       1  --  F7
+---Black(^)---
+
+2026-12-04 22:34:08+0800: = F7
+2026-12-04 22:34:11+0800: Controller: play w F6
+2026-12-04 22:34:11+0800: = 
+2026-12-04 22:34:11+0800: Controller: genmove b
+2026-12-04 22:34:11+0800: MoveNum: 16 HASH: A9268D23424D314C5D2DF4B08AB9A144
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X X2O . .
+ 6 . . . . O1O3@ X .
+ 5 . . . O . X . . .
+ 4 . . . O . . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G6
+Tree:
+: T -24.41c W -23.83c S  -0.58c ( -0.9 L  -0.7) N       1  --  G6
+---Black(^)---
+
+2026-12-04 22:34:11+0800: = G6
+2026-12-04 22:34:12+0800: Controller: play w G8
+2026-12-04 22:34:12+0800: = 
+2026-12-04 22:34:12+0800: Controller: genmove b
+2026-12-04 22:34:12+0800: MoveNum: 18 HASH: 9B6AF6BF9E0321C8B35BCE55C6E4C759
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . O3. .
+ 7 . . O @ X X O . .
+ 6 . . . . O O1X2X .
+ 5 . . . O . X . . .
+ 4 . . . O . . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D7
+Tree:
+: T  -9.63c W  -9.49c S  -0.14c ( -0.3 L  -0.4) N       1  --  D7
+---Black(^)---
+
+2026-12-04 22:34:12+0800: = D7
+2026-12-04 22:34:13+0800: Controller: play w D6
+2026-12-04 22:34:13+0800: = 
+2026-12-04 22:34:13+0800: Controller: genmove b
+2026-12-04 22:34:13+0800: MoveNum: 20 HASH: FD66961FF40F12427359CFC3755A5D07
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . @ . . . O1. .
+ 7 . . O X2X X O . .
+ 6 . . . O3O O X X .
+ 5 . . . O . X . . .
+ 4 . . . O . . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C8
+Tree:
+: T  -9.82c W  -9.68c S  -0.14c ( -0.3 L  -0.2) N       1  --  C8
+---Black(^)---
+
+2026-12-04 22:34:13+0800: = C8
+2026-12-04 22:34:14+0800: Controller: play w B8
+2026-12-04 22:34:14+0800: = 
+2026-12-04 22:34:14+0800: Controller: genmove b
+2026-12-04 22:34:14+0800: MoveNum: 22 HASH: 2B8120990FE4C52CE9E43982AB859765
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . O3X2. . . O . .
+ 7 . @ O X X X O . .
+ 6 . . . O1O O X X .
+ 5 . . . O . X . . .
+ 4 . . . O . . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B7
+Tree:
+: T  -1.82c W  -1.98c S   0.15c ( +0.3 L  -0.1) N       1  --  B7
+---Black(^)---
+
+2026-12-04 22:34:14+0800: = B7
+2026-12-04 22:34:19+0800: Controller: play w C6
+2026-12-04 22:34:19+0800: = 
+2026-12-04 22:34:19+0800: Controller: genmove b
+2026-12-04 22:34:19+0800: MoveNum: 24 HASH: 3DB2A1362374B568157FC8147756E8D4
+   A B C D E F G H J
+ 9 . @ . . . . . . .
+ 8 . O1X . . . O . .
+ 7 . X2O X X X O . .
+ 6 . . O3O O O X X .
+ 5 . . . O . X . . .
+ 4 . . . O . . . . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B9
+Tree:
+: T   7.79c W   7.60c S   0.19c ( +0.4 L  +0.1) N       1  --  B9
+---Black(^)---
+
+2026-12-04 22:34:19+0800: = B9
+2026-12-04 22:34:22+0800: Controller: play w G5
+2026-12-04 22:34:22+0800: = 
+2026-12-04 22:34:22+0800: Controller: genmove b
+2026-12-04 22:34:22+0800: MoveNum: 26 HASH: 86FA6908EAA28D476F9CC1C512BBA2E1
+   A B C D E F G H J
+ 9 . X2. . . . . . .
+ 8 . O X . . . O . .
+ 7 . X O X X X O . .
+ 6 . . O1O O O X X .
+ 5 . . . O . X O3. .
+ 4 . . . O . . @ . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G4
+Tree:
+: T -18.46c W -18.03c S  -0.43c ( -0.8 L  -0.8) N       1  --  G4
+---Black(^)---
+
+2026-12-04 22:34:22+0800: = G4
+2026-12-04 22:34:23+0800: Controller: play w A8
+2026-12-04 22:34:23+0800: = 
+2026-12-04 22:34:23+0800: Controller: genmove b
+2026-12-04 22:34:23+0800: MoveNum: 28 HASH: 77295428EB9B4D7637F9351D5101F688
+   A B C D E F G H J
+ 9 . X . . . . . . .
+ 8 O3O X . . . O . .
+ 7 @ X O X X X O . .
+ 6 . . O O O O X X .
+ 5 . . . O . X O1. .
+ 4 . . . O . . X2. .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A7
+Tree:
+: T  24.72c W  23.73c S   0.99c ( +2.1 L  +0.8) N       1  --  A7
+---Black(^)---
+
+2026-12-04 22:34:23+0800: = A7
+2026-12-04 22:34:26+0800: Controller: play w D8
+2026-12-04 22:34:26+0800: = 
+2026-12-04 22:34:26+0800: Controller: genmove b
+2026-12-04 22:34:27+0800: MoveNum: 30 HASH: 9736911D8E5CE61658BC14A8D537C73E
+   A B C D E F G H J
+ 9 @ X . . . . . . .
+ 8 O1O X O3. . O . .
+ 7 X2X O X X X O . .
+ 6 . . O O O O X X .
+ 5 . . . O . X O . .
+ 4 . . . O . . X . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A9
+Tree:
+: T -78.98c W -76.53c S  -2.45c ( -4.0 L  -5.0) N       1  --  A9
+---Black(^)---
+
+2026-12-04 22:34:27+0800: = A9
+2026-12-04 22:34:27+0800: Controller: play w D9
+2026-12-04 22:34:27+0800: = 
+2026-12-04 22:34:27+0800: Controller: genmove b
+2026-12-04 22:34:27+0800: MoveNum: 32 HASH: BA425745C5F6E98EC95340AFFB83223E
+   A B C D E F G H J
+ 9 X2X . O3. . . . .
+ 8 . . X O1. . O . .
+ 7 X X O X X X O . .
+ 6 . . O O O O X X .
+ 5 . . . O . X O . .
+ 4 . @ . O . . X . .
+ 3 . . X O X . . . .
+ 2 . . . X O X . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B4
+Tree:
+: T -65.48c W -63.67c S  -1.81c ( -2.8 L  -2.8) N       1  --  B4
+---Black(^)---
+
+2026-12-04 22:34:27+0800: = B4
+2026-12-04 22:34:28+0800: Controller: play w C2
+2026-12-04 22:34:28+0800: = 
+2026-12-04 22:34:28+0800: Controller: genmove b
+2026-12-04 22:34:28+0800: MoveNum: 34 HASH: 43E9A1D8A619E09187D54577ED2ED4B7
+   A B C D E F G H J
+ 9 X X . O1. . . . .
+ 8 . . X O . . O . .
+ 7 X X O X X X O . .
+ 6 . . O O O O X X .
+ 5 . . . O . X O . .
+ 4 . X2. O . . X . .
+ 3 . . X O X . . . .
+ 2 . . O3X O X . . .
+ 1 . . . . @ . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E1
+Tree:
+: T -27.77c W -26.39c S  -1.38c ( -2.3 L  -1.8) N       1  --  E1
+---Black(^)---
+
+2026-12-04 22:34:28+0800: = E1
+2026-12-04 22:34:30+0800: Controller: play w B5
+2026-12-04 22:34:30+0800: = 
+2026-12-04 22:34:30+0800: Controller: genmove b
+2026-12-04 22:34:30+0800: MoveNum: 36 HASH: C265A31C3E0166DECE1D2DEC5EEDC570
+   A B C D E F G H J
+ 9 X X . O . . . . .
+ 8 . . X O . . O . .
+ 7 X X O X X X O . .
+ 6 . . O O O O X X .
+ 5 @ O3. O . X O . .
+ 4 . X . O . . X . .
+ 3 . . X O X . . . .
+ 2 . . O1X . X . . .
+ 1 . . . . X2. . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A5
+Tree:
+: T -15.98c W -14.87c S  -1.11c ( -1.8 L  -1.5) N       1  --  A5
+---Black(^)---
+
+2026-12-04 22:34:30+0800: = A5
+2026-12-04 22:34:31+0800: Controller: play w B3
+2026-12-04 22:34:31+0800: = 
+2026-12-04 22:34:31+0800: Controller: genmove b
+2026-12-04 22:34:31+0800: MoveNum: 38 HASH: C3C0EC8854137E17FA3B3C4C9B9528DD
+   A B C D E F G H J
+ 9 X X . O . . . . .
+ 8 . . X O . . O . .
+ 7 X X O X X X O . .
+ 6 . . O O O O X X .
+ 5 X2O1. O . X O . .
+ 4 . X @ O . . X . .
+ 3 . O3X O X . . . .
+ 2 . . O X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C4
+Tree:
+: T -93.39c W -86.84c S  -6.55c (-11.1 L -13.5) N       1  --  C4
+---Black(^)---
+
+2026-12-04 22:34:31+0800: = C4
+2026-12-04 22:34:32+0800: Controller: play w C5
+2026-12-04 22:34:32+0800: = 
+2026-12-04 22:34:32+0800: Controller: genmove b
+2026-12-04 22:34:32+0800: MoveNum: 40 HASH: F4126A3CFFAE29C88AB67105FAB6F62A
+   A B C D E F G H J
+ 9 X X . O . . . . .
+ 8 . . X O . . O . .
+ 7 X X O X X X O . .
+ 6 . . O O O O X X .
+ 5 X O O3O . X O . .
+ 4 . X X2O . . X . .
+ 3 @ O1X O X . . . .
+ 2 . . O X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A3
+Tree:
+: T -88.99c W -80.58c S  -8.41c (-15.3 L -18.0) N       1  --  A3
+---Black(^)---
+
+2026-12-04 22:34:32+0800: = A3
+2026-12-04 22:34:36+0800: Controller: play w A4
+2026-12-04 22:34:36+0800: = 
+2026-12-04 22:34:36+0800: Controller: genmove b
+2026-12-04 22:34:36+0800: MoveNum: 42 HASH: 1049E7DAE1F209E1A1CD5020CA5DCED3
+   A B C D E F G H J
+ 9 X X . O . . . . .
+ 8 . . X O . . O . .
+ 7 X X O X X X O . .
+ 6 . . O O O O X X .
+ 5 X O O1O . X O . .
+ 4 O3@ . O . . X . .
+ 3 X2O . O X . . . .
+ 2 . . O X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B4
+Tree:
+: T -116.42c W -99.90c S -16.52c (-25.9 L -27.2) N       1  --  B4
+---Black(^)---
+
+2026-12-04 22:34:36+0800: = B4
+2026-12-04 22:34:38+0800: Controller: play w A2
+2026-12-04 22:34:38+0800: = 
+2026-12-04 22:34:38+0800: Controller: genmove b
+2026-12-04 22:34:38+0800: MoveNum: 44 HASH: 879342E93F0A4B1D01EB1DE3FEFB2181
+   A B C D E F G H J
+ 9 X X . O . . . . .
+ 8 . . X O . . O . .
+ 7 X X O X X X O @ .
+ 6 . . O O O O X X .
+ 5 X O O O . X O . .
+ 4 .1X2. O . . X . .
+ 3 X O . O X . . . .
+ 2 O3. O X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H7
+Tree:
+: T -115.82c W -99.91c S -15.91c (-23.8 L -25.7) N       1  --  H7
+---Black(^)---
+
+2026-12-04 22:34:38+0800: = H7
+2026-12-04 22:34:41+0800: Controller: play w H8
+2026-12-04 22:34:41+0800: = 
+2026-12-04 22:34:41+0800: Controller: genmove b
+2026-12-04 22:34:41+0800: MoveNum: 46 HASH: 4F895300AAE02E250CBF6F8E5CEE8E44
+   A B C D E F G H J
+ 9 X X . O . . . . .
+ 8 . . X O . . O O3@
+ 7 X X O X X X O X2.
+ 6 . . O O O O X X .
+ 5 X O O O . X O . .
+ 4 . X . O . . X . .
+ 3 X O . O X . . . .
+ 2 O1. O X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: J8
+Tree:
+: T -116.95c W -99.98c S -16.97c (-25.4 L -26.9) N       1  --  J8
+---Black(^)---
+
+2026-12-04 22:34:41+0800: = J8
+2026-12-04 22:34:44+0800: Controller: play w F4
+2026-12-04 22:34:44+0800: = 
+2026-12-04 22:34:44+0800: Controller: genmove b
+2026-12-04 22:34:44+0800: MoveNum: 48 HASH: 4E5306F7C11D09046D977F30EB793F36
+   A B C D E F G H J
+ 9 X X . O . . . . .
+ 8 . . X O . . O O1X2
+ 7 X X O X X X O X .
+ 6 . . O O O O X X .
+ 5 X O O O . X O @ .
+ 4 . X . O . O3X . .
+ 3 X O . O X . . . .
+ 2 O . O X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H5
+Tree:
+: T -116.65c W -99.97c S -16.68c (-26.1 L -27.9) N       1  --  H5
+---Black(^)---
+
+2026-12-04 22:34:44+0800: = H5
+2026-12-04 22:34:46+0800: Controller: play w E4
+2026-12-04 22:34:46+0800: = 
+2026-12-04 22:34:46+0800: Controller: genmove b
+2026-12-04 22:34:46+0800: MoveNum: 50 HASH: 4DD93A3801F8E5DC7E0F3500A3FDA670
+   A B C D E F G H J
+ 9 X X . O . . . . .
+ 8 . . X O . . O O X
+ 7 X X O X X X O X .
+ 6 . . O O O O X X .
+ 5 X O O O . X . X2.
+ 4 . X . O O3O1X . .
+ 3 X O . O X @ . . .
+ 2 O . O X . X . . .
+ 1 . . . . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F3
+Tree:
+: T -115.36c W -99.94c S -15.42c (-22.4 L -24.7) N       1  --  F3
+---Black(^)---
+
+2026-12-04 22:34:46+0800: = F3
+2026-12-04 22:34:49+0800: Controller: play w C1
+2026-12-04 22:34:49+0800: = 
+2026-12-04 22:34:49+0800: Controller: genmove b
+2026-12-04 22:34:49+0800: MoveNum: 52 HASH: 5A10EFEA905F09040D413376855404B4
+   A B C D E F G H J
+ 9 X X . O . . . @ .
+ 8 . . X O . . O O X
+ 7 X X O X X X O X .
+ 6 . . O O O O X X .
+ 5 X O O O . X . X .
+ 4 . X . O O1O X . .
+ 3 X O . O X X2. . .
+ 2 O . O X . X . . .
+ 1 . . O3. X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H9
+Tree:
+: T -114.65c W -99.45c S -15.20c (-23.4 L -25.8) N       1  --  H9
+---Black(^)---
+
+2026-12-04 22:34:49+0800: = H9
+2026-12-04 22:34:52+0800: Controller: play w F8
+2026-12-04 22:34:52+0800: = 
+2026-12-04 22:34:52+0800: Controller: genmove b
+2026-12-04 22:34:52+0800: MoveNum: 54 HASH: 121C025861D9117BB3D6FD6977C9F793
+   A B C D E F G H J
+ 9 X X . O . . . X2.
+ 8 . . X O . O3O O X
+ 7 X X O X X X O X .
+ 6 . . O O O O X X .
+ 5 X O O O . X . X .
+ 4 . X . O O O X . .
+ 3 X O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O1@ X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D1
+Tree:
+: T -117.89c W -100.00c S -17.89c (-26.4 L -28.4) N       1  --  D1
+---Black(^)---
+
+2026-12-04 22:34:52+0800: = D1
+2026-12-04 22:34:56+0800: Controller: play w G9
+2026-12-04 22:34:56+0800: = 
+2026-12-04 22:34:56+0800: Controller: genmove b
+2026-12-04 22:34:56+0800: MoveNum: 56 HASH: CB4FE5CB951B84F48AB91EF515398D09
+   A B C D E F G H J
+ 9 X X . O . . O3X .
+ 8 . . X O . O1O O X
+ 7 X X O X X X O X @
+ 6 . . O O O O X X .
+ 5 X O O O . X . X .
+ 4 . X . O O O X . .
+ 3 X O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X2X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: J7
+Tree:
+: T -117.28c W -99.99c S -17.29c (-24.9 L -27.1) N       1  --  J7
+---Black(^)---
+
+2026-12-04 22:34:56+0800: = J7
+2026-12-04 22:34:58+0800: Controller: play w J9
+2026-12-04 22:34:58+0800: = 
+2026-12-04 22:34:58+0800: Controller: genmove b
+2026-12-04 22:34:58+0800: MoveNum: 58 HASH: 2754B256643C11375A1D85BB37D114F1
+   A B C D E F G H J
+ 9 X X . O . . O1. O3
+ 8 . . X O . O O O X
+ 7 X X O X X X O X X2
+ 6 . . O O O O X X .
+ 5 X O O O . X @ X .
+ 4 . X . O O O X . .
+ 3 X O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G5
+Tree:
+: T -116.71c W -99.95c S -16.76c (-24.7 L -27.2) N       1  --  G5
+---Black(^)---
+
+2026-12-04 22:34:58+0800: = G5
+2026-12-04 22:35:01+0800: Controller: play w H9
+2026-12-04 22:35:01+0800: = 
+2026-12-04 22:35:01+0800: Controller: genmove b
+2026-12-04 22:35:01+0800: MoveNum: 60 HASH: 77B836D510976BE1B409DC7ECB6105EE
+   A B C D E F G H J
+ 9 X X . O . . O O3O1
+ 8 . . X O . O O O X
+ 7 X X O X X X O X X
+ 6 . . O O O O X X .
+ 5 X O O O @ X X2X .
+ 4 . X . O O O X . .
+ 3 X O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E5
+Tree:
+: T -117.50c W -100.00c S -17.51c (-25.1 L -27.5) N       1  --  E5
+---Black(^)---
+
+2026-12-04 22:35:01+0800: = E5
+2026-12-04 22:35:04+0800: Controller: play w E8
+2026-12-04 22:35:04+0800: = 
+2026-12-04 22:35:04+0800: Controller: genmove b
+2026-12-04 22:35:04+0800: MoveNum: 62 HASH: 1F5850DC680BF882D7B7BB517CC00A04
+   A B C D E F G H J
+ 9 X X . O . . O O1O
+ 8 . . X O O3O O O X
+ 7 X X O . . . O X X
+ 6 . . O O O O X X .
+ 5 X O O O X2X X X .
+ 4 . X . O O O X . .
+ 3 X O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -117.20c W -100.00c S -17.20c (-24.0 L -26.1) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:35:04+0800: = pass
+2026-12-04 22:35:07+0800: Controller: play w C9
+2026-12-04 22:35:07+0800: = 
+2026-12-04 22:35:07+0800: Controller: genmove b
+2026-12-04 22:35:07+0800: MoveNum: 64 HASH: C870F84FA35B06F5270190EF1CB8C587
+   A B C D E F G H J
+ 9 X X O3O . . O O O
+ 8 . . X O O1O O O X
+ 7 X X O . . . O X X
+ 6 . . O O O O X X .
+ 5 X O O O X X X X .
+ 4 . X . O O O X . .
+ 3 X O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -117.33c W -100.00c S -17.33c (-24.6 L -26.8) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:35:07+0800: = pass
+2026-12-04 22:35:10+0800: Controller: play w B8
+2026-12-04 22:35:10+0800: = 
+2026-12-04 22:35:10+0800: Controller: genmove b
+2026-12-04 22:35:10+0800: MoveNum: 66 HASH: 1E974EC958B0D19BBDBC66AEC2670FE5
+   A B C D E F G H J
+ 9 X X O1O . . O O O
+ 8 . O3. O O O O O X
+ 7 X X O . . . O X X
+ 6 . . O O O O X X .
+ 5 X O O O X X X X .
+ 4 . X . O O O X . .
+ 3 X O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -117.40c W -100.00c S -17.40c (-24.9 L -26.9) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:35:10+0800: = pass
+2026-12-04 22:35:13+0800: Controller: play w A8
+2026-12-04 22:35:13+0800: = 
+2026-12-04 22:35:13+0800: Controller: genmove b
+2026-12-04 22:35:13+0800: MoveNum: 68 HASH: CE8D15B0CD4B763B5712BC4BCF0C6B63
+   A B C D E F G H J
+ 9 . . O O . . O O O
+ 8 O3O1. O O O O O X
+ 7 X X O . . . O X X
+ 6 . . O O O O X X .
+ 5 X O O O X X X X .
+ 4 . X . O O O X . .
+ 3 X O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -117.55c W -100.00c S -17.55c (-24.9 L -26.8) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:35:13+0800: = pass
+2026-12-04 22:35:17+0800: Controller: play w A6
+2026-12-04 22:35:17+0800: = 
+2026-12-04 22:35:17+0800: Controller: genmove b
+2026-12-04 22:35:17+0800: MoveNum: 70 HASH: 559B769BC11C29236F48637C3CF4311A
+   A B C D E F G H J
+ 9 . . O O . . O O O
+ 8 O1O . O O O O O X
+ 7 X X O . . . O X X
+ 6 O3. O O O O X X .
+ 5 X O O O X X X X .
+ 4 . X . O O O X . .
+ 3 X O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -117.75c W -100.00c S -17.75c (-25.5 L -27.4) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:35:17+0800: = pass
+2026-12-04 22:35:20+0800: Controller: play w A4
+2026-12-04 22:35:20+0800: = 
+2026-12-04 22:35:20+0800: Controller: genmove b
+2026-12-04 22:35:20+0800: MoveNum: 72 HASH: 96B806DAD870D2D10FB7784D96905E67
+   A B C D E F G H J
+ 9 . . O O . . O O O
+ 8 O O . O O O O O X
+ 7 X X O . . . O X X
+ 6 O1. O O O O X X .
+ 5 . O O O X X X X .
+ 4 O3X . O O O X . .
+ 3 . O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.032
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -117.99c W -100.00c S -18.00c (-26.1 L -27.8) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:35:20+0800: = pass
+2026-12-04 22:35:23+0800: Controller: play w B6
+2026-12-04 22:35:23+0800: = 
+2026-12-04 22:35:23+0800: Controller: genmove b
+2026-12-04 22:35:23+0800: MoveNum: 74 HASH: 80C7E2A465953FB07AC0FCA9FFE93EAD
+   A B C D E F G H J
+ 9 . . O O . . O O O
+ 8 O O . O O O O O X
+ 7 . . O . . . O X X
+ 6 O O3O O O O X X .
+ 5 . O O O X X X X .
+ 4 O1X . O O O X . .
+ 3 . O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -117.91c W -100.00c S -17.91c (-25.7 L -27.3) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:35:23+0800: = pass
+2026-12-04 22:35:25+0800: Controller: play w C4
+2026-12-04 22:35:25+0800: = 
+2026-12-04 22:35:25+0800: Controller: genmove b
+2026-12-04 22:35:25+0800: MoveNum: 76 HASH: 21B420ACF9E55B0BCDEC53EFC66D7FCC
+   A B C D E F G H J
+ 9 . . O O . . O O O
+ 8 O O . O O O O O X
+ 7 . . O . . . O X X
+ 6 O O1O O O O X X .
+ 5 . O O O X X X X .
+ 4 O . O3O O O X . .
+ 3 . O . O X X . . .
+ 2 O . O X . X . . .
+ 1 . . O X X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -118.31c W -100.00c S -18.31c (-26.5 L -27.8) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:35:25+0800: = pass
+2026-12-04 22:35:27+0800: Controller: play w pass
+2026-12-04 22:35:27+0800: = 
+2026-12-04 22:35:27+0800: Controller: boardsize 9
+2026-12-04 22:35:27+0800: = 
+2026-12-04 22:35:27+0800: Controller: clear_board
+2026-12-04 22:35:27+0800: = 
+2026-12-04 22:35:27+0800: Controller: komi 7.5
+2026-12-04 22:35:27+0800: = 
+2026-12-04 22:35:27+0800: Controller: play b E4
+2026-12-04 22:35:27+0800: = 
+2026-12-04 22:35:27+0800: Controller: genmove w
+2026-12-04 22:35:27+0800: MoveNum: 1 HASH: 93659428B420A84E20295DA86F40A5D6
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . . . . . .
+ 6 . . . . @ . . . .
+ 5 . . . . . . . . .
+ 4 . . . . X1. . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: E6
+Tree:
+: T  31.48c W  30.86c S   0.63c ( +1.1 L  +1.0) N       1  --  E6
+---White(^)---
+
+2026-12-04 22:35:27+0800: = E6
+2026-12-04 22:35:27+0800: Controller: play b C5
+2026-12-04 22:35:27+0800: = 
+2026-12-04 22:35:27+0800: Controller: genmove w
+2026-12-04 22:35:27+0800: MoveNum: 3 HASH: 02ED73B86D39914BFE6D733C178D5E6F
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . @ . . . . . .
+ 6 . . . . O2. . . .
+ 5 . . X3. . . . . .
+ 4 . . . . X1. . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: C7
+Tree:
+: T  30.83c W  30.23c S   0.59c ( +1.0 L  +0.9) N       1  --  C7
+---White(^)---
+
+2026-12-04 22:35:27+0800: = C7
+2026-12-04 22:35:27+0800: Controller: play b G7
+2026-12-04 22:35:27+0800: = 
+2026-12-04 22:35:27+0800: Controller: genmove w
+2026-12-04 22:35:27+0800: MoveNum: 5 HASH: B0C135BE51E85EADED29A6A94A0DB3CA
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O2. . . X3. .
+ 6 . . . . O . . . .
+ 5 . . X1. . . . . .
+ 4 . . . . X . . . .
+ 3 . . @ . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: C3
+Tree:
+: T  16.25c W  15.91c S   0.34c ( +0.6 L  +0.5) N       1  --  C3
+---White(^)---
+
+2026-12-04 22:35:27+0800: = C3
+2026-12-04 22:35:27+0800: Controller: play b F5
+2026-12-04 22:35:27+0800: = 
+2026-12-04 22:35:27+0800: Controller: genmove w
+2026-12-04 22:35:27+0800: MoveNum: 7 HASH: C25FD5582EF1307556C068475E6036A0
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X1. .
+ 6 . . . . O . . . .
+ 5 . . X . . X3. . .
+ 4 . . . @ X . . . .
+ 3 . . O2. . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: D4
+Tree:
+: T  29.12c W  28.71c S   0.40c ( +0.7 L  +0.6) N       1  --  D4
+---White(^)---
+
+2026-12-04 22:35:27+0800: = D4
+2026-12-04 22:35:29+0800: Controller: play b D5
+2026-12-04 22:35:29+0800: = 
+2026-12-04 22:35:29+0800: Controller: genmove w
+2026-12-04 22:35:29+0800: MoveNum: 9 HASH: 289716022E38366E0DEF9151C5DBEB30
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X . .
+ 6 . . . . O . . . .
+ 5 . . X X3@ X1. . .
+ 4 . . . O2X . . . .
+ 3 . . O . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E5
+Tree:
+: T   3.36c W   3.11c S   0.25c ( +0.5 L  +0.5) N       1  --  E5
+---White(^)---
+
+2026-12-04 22:35:29+0800: = E5
+2026-12-04 22:35:29+0800: Controller: play b F4
+2026-12-04 22:35:29+0800: = 
+2026-12-04 22:35:29+0800: Controller: genmove w
+2026-12-04 22:35:29+0800: MoveNum: 11 HASH: A6AF22E2C943DC9D1D8204FF247D498F
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X . .
+ 6 . . . @ O . . . .
+ 5 . . X X1O2X . . .
+ 4 . . . O X X3. . .
+ 3 . . O . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D6
+Tree:
+: T  17.32c W  16.84c S   0.49c ( +0.9 L  +0.5) N       1  --  D6
+---White(^)---
+
+2026-12-04 22:35:29+0800: = D6
+2026-12-04 22:35:32+0800: Controller: play b B3
+2026-12-04 22:35:32+0800: = 
+2026-12-04 22:35:32+0800: Controller: genmove w
+2026-12-04 22:35:32+0800: MoveNum: 13 HASH: C8D1BB08B85199A79431AEB8212C032B
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X . .
+ 6 . . . O2O . . . .
+ 5 . . X X O X . . .
+ 4 . . @ O X X1. . .
+ 3 . X3O . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C4
+Tree:
+: T   4.07c W   3.89c S   0.17c ( +0.3 L  -0.0) N       1  --  C4
+---White(^)---
+
+2026-12-04 22:35:32+0800: = C4
+2026-12-04 22:35:34+0800: Controller: play b B4
+2026-12-04 22:35:34+0800: = 
+2026-12-04 22:35:34+0800: Controller: genmove w
+2026-12-04 22:35:34+0800: MoveNum: 15 HASH: 69A279002421FD1C231D01FE18A8424A
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X . .
+ 6 . . . O O . . . .
+ 5 . @ X X O X . . .
+ 4 . X3O2O X X . . .
+ 3 . X1O . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B5
+Tree:
+: T  35.20c W  34.64c S   0.55c ( +0.9 L  +1.3) N       1  --  B5
+---White(^)---
+
+2026-12-04 22:35:34+0800: = B5
+2026-12-04 22:35:35+0800: Controller: play b C2
+2026-12-04 22:35:35+0800: = 
+2026-12-04 22:35:35+0800: Controller: genmove w
+2026-12-04 22:35:35+0800: MoveNum: 17 HASH: A0EC7CEB3588B9CC3A32AA5A2E2055AB
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X . .
+ 6 . . @ O O . . . .
+ 5 . O2X X O X . . .
+ 4 . X1O O X X . . .
+ 3 . X O . . . . . .
+ 2 . . X3. . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.032
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C6
+Tree:
+: T -23.16c W -22.83c S  -0.33c ( -0.5 L  -0.2) N       1  --  C6
+---White(^)---
+
+2026-12-04 22:35:35+0800: = C6
+2026-12-04 22:35:39+0800: Controller: play b D2
+2026-12-04 22:35:39+0800: = 
+2026-12-04 22:35:39+0800: Controller: genmove w
+2026-12-04 22:35:39+0800: MoveNum: 19 HASH: BB0685EB16A44187B43993CB7D7093D2
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X . .
+ 6 . . O2O O . . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O . @ . . . .
+ 2 . . X1X3. . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E3
+Tree:
+: T   9.37c W   8.65c S   0.72c ( +1.1 L  +0.2) N       1  --  E3
+---White(^)---
+
+2026-12-04 22:35:39+0800: = E3
+2026-12-04 22:35:40+0800: Controller: play b F3
+2026-12-04 22:35:40+0800: = 
+2026-12-04 22:35:40+0800: Controller: genmove w
+2026-12-04 22:35:40+0800: MoveNum: 21 HASH: F015B17A1E92CAA6B348827E314BF652
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X . .
+ 6 . . O O O . . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O . O2X3. . .
+ 2 . . X X1@ . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E2
+Tree:
+: T  -6.97c W  -7.32c S   0.35c ( +0.5 L  +0.0) N       1  --  E2
+---White(^)---
+
+2026-12-04 22:35:40+0800: = E2
+2026-12-04 22:35:45+0800: Controller: play b D3
+2026-12-04 22:35:45+0800: = 
+2026-12-04 22:35:45+0800: Controller: genmove w
+2026-12-04 22:35:45+0800: MoveNum: 23 HASH: 756E0751D73904B745807912492AFE25
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X . .
+ 6 . . O O O . . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O X3O X1. . .
+ 2 . @ X X O2. . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B2
+Tree:
+: T -13.65c W -13.88c S   0.23c ( +0.4 L  +0.1) N       1  --  B2
+---White(^)---
+
+2026-12-04 22:35:45+0800: = B2
+2026-12-04 22:35:47+0800: Controller: play b B1
+2026-12-04 22:35:47+0800: = 
+2026-12-04 22:35:47+0800: Controller: genmove w
+2026-12-04 22:35:47+0800: MoveNum: 25 HASH: E3325996C9717B595FDC3BCD60D2957E
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . . . X . .
+ 6 . . O O O . . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O X1O X . . .
+ 2 @ O2X X O . . . .
+ 1 . X3. . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A2
+Tree:
+: T  50.81c W  49.44c S   1.38c ( +1.9 L  +1.3) N       1  --  A2
+---White(^)---
+
+2026-12-04 22:35:47+0800: = A2
+2026-12-04 22:35:49+0800: Controller: play b F2
+2026-12-04 22:35:49+0800: = 
+2026-12-04 22:35:49+0800: Controller: genmove w
+2026-12-04 22:35:49+0800: MoveNum: 27 HASH: 240E3B32FD640EF1BB3D3B599AE7D287
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . @ . . .
+ 7 . . O . . . X . .
+ 6 . . O O O . . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O X O X . . .
+ 2 O2O X X O X3. . .
+ 1 . X1. . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F8
+Tree:
+: T  93.51c W  91.69c S   1.82c ( +2.2 L  +2.3) N       1  --  F8
+---White(^)---
+
+2026-12-04 22:35:49+0800: = F8
+2026-12-04 22:35:50+0800: Controller: play b F7
+2026-12-04 22:35:50+0800: = 
+2026-12-04 22:35:50+0800: Controller: genmove w
+2026-12-04 22:35:50+0800: MoveNum: 29 HASH: 5785C758FD0D906BCFAA7508B965D882
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . @ O2. . .
+ 7 . . O . . X3X . .
+ 6 . . O O O . . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O X O X . . .
+ 2 O O X X O X1. . .
+ 1 . X . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E8
+Tree:
+: T  95.46c W  93.75c S   1.71c ( +2.1 L  +2.6) N       1  --  E8
+---White(^)---
+
+2026-12-04 22:35:50+0800: = E8
+2026-12-04 22:35:54+0800: Controller: play b G8
+2026-12-04 22:35:54+0800: = 
+2026-12-04 22:35:54+0800: Controller: genmove w
+2026-12-04 22:35:54+0800: MoveNum: 31 HASH: 7B17F6C675F3764EFDE7E8B9829BADC2
+   A B C D E F G H J
+ 9 . . . . . . @ . .
+ 8 . . . . O2O X3. .
+ 7 . . O . . X1X . .
+ 6 . . O O O . . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O X O X . . .
+ 2 O O X X O X . . .
+ 1 . X . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G9
+Tree:
+: T  93.69c W  92.87c S   0.82c ( +0.9 L  +1.1) N       1  --  G9
+---White(^)---
+
+2026-12-04 22:35:54+0800: = G9
+2026-12-04 22:35:56+0800: Controller: play b E7
+2026-12-04 22:35:56+0800: = 
+2026-12-04 22:35:56+0800: Controller: genmove w
+2026-12-04 22:35:56+0800: MoveNum: 33 HASH: 3B1FCF922DDF8C05DF3A5A1188BE3A5A
+   A B C D E F G H J
+ 9 . . . . . . O2. .
+ 8 . . . @ O O X1. .
+ 7 . . O . X3X X . .
+ 6 . . O O O . . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O X O X . . .
+ 2 O O X X O X . . .
+ 1 . X . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D8
+Tree:
+: T  96.52c W  94.90c S   1.62c ( +1.9 L  +2.2) N       1  --  D8
+---White(^)---
+
+2026-12-04 22:35:56+0800: = D8
+2026-12-04 22:35:58+0800: Controller: play b H9
+2026-12-04 22:35:58+0800: = 
+2026-12-04 22:35:58+0800: Controller: genmove w
+2026-12-04 22:35:58+0800: MoveNum: 35 HASH: 6EA87E4B4A8F33BAB5BF6125AC226E03
+   A B C D E F G H J
+ 9 . . . . . @ O X3.
+ 8 . . . O2O O X . .
+ 7 . . O . X1X X . .
+ 6 . . O O O . . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O X O X . . .
+ 2 O O X X O X . . .
+ 1 . X . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F9
+Tree:
+: T  93.27c W  92.49c S   0.78c ( +0.9 L  +1.2) N       1  --  F9
+---White(^)---
+
+2026-12-04 22:35:58+0800: = F9
+2026-12-04 22:36:00+0800: Controller: play b H8
+2026-12-04 22:36:00+0800: = 
+2026-12-04 22:36:00+0800: Controller: genmove w
+2026-12-04 22:36:00+0800: MoveNum: 37 HASH: 15D38286C2BD3854C4BF8806D9A805A2
+   A B C D E F G H J
+ 9 . . . . . O2O X1.
+ 8 . . . O O O X X3.
+ 7 . . O . X X X . .
+ 6 . . O O O @ . . .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O X O X . . .
+ 2 O O X X O X . . .
+ 1 . X . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F6
+Tree:
+: T  99.36c W  98.62c S   0.74c ( +0.8 L  +1.5) N       1  --  F6
+---White(^)---
+
+2026-12-04 22:36:00+0800: = F6
+2026-12-04 22:36:01+0800: Controller: play b G6
+2026-12-04 22:36:01+0800: = 
+2026-12-04 22:36:01+0800: Controller: genmove w
+2026-12-04 22:36:01+0800: MoveNum: 39 HASH: C0474D7BF98AF342BAF0201ACD600368
+   A B C D E F G H J
+ 9 . . . . . O O X .
+ 8 . . . O O O X X1.
+ 7 . . O @ X X X . .
+ 6 . . O O O O2X3. .
+ 5 . O . . O X . . .
+ 4 . X O O X X . . .
+ 3 . X O X O X . . .
+ 2 O O X X O X . . .
+ 1 . X . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D7
+Tree:
+: T  98.88c W  98.38c S   0.50c ( +0.6 L  +1.2) N       1  --  D7
+---White(^)---
+
+2026-12-04 22:36:01+0800: = D7
+2026-12-04 22:36:03+0800: Controller: play b C1
+2026-12-04 22:36:03+0800: = 
+2026-12-04 22:36:03+0800: Controller: genmove w
+2026-12-04 22:36:03+0800: MoveNum: 41 HASH: 6A39C6B7C3EE93DB4CB36861957997AE
+   A B C D E F G H J
+ 9 . . . . . O O X .
+ 8 . . . O O O X X .
+ 7 . . O O2X X X . .
+ 6 . . O O O O X1. .
+ 5 . O . . O X . . .
+ 4 @ X O O X X . . .
+ 3 . X O X O X . . .
+ 2 O O X X O X . . .
+ 1 . X X3. . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A4
+Tree:
+: T  99.17c W  98.88c S   0.30c ( +0.3 L  +1.1) N       1  --  A4
+---White(^)---
+
+2026-12-04 22:36:03+0800: = A4
+2026-12-04 22:36:06+0800: Controller: play b E1
+2026-12-04 22:36:06+0800: = 
+2026-12-04 22:36:06+0800: Controller: genmove w
+2026-12-04 22:36:06+0800: MoveNum: 43 HASH: 06A215CE59BDE88D32BEFD72402126C0
+   A B C D E F G H J
+ 9 . . . . . O O X .
+ 8 . . . O O O X X .
+ 7 . . O O X X X . .
+ 6 . . O O O O X . .
+ 5 . O . . O X . . .
+ 4 O2X O O X X . . .
+ 3 @ X O X . X . . .
+ 2 O O X X . X . . .
+ 1 . X X1. X3. . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A3
+Tree:
+: T  98.27c W  98.42c S  -0.14c ( -0.2 L  +0.7) N       1  --  A3
+---White(^)---
+
+2026-12-04 22:36:06+0800: = A3
+2026-12-04 22:36:07+0800: Controller: play b A1
+2026-12-04 22:36:07+0800: = 
+2026-12-04 22:36:07+0800: Controller: genmove w
+2026-12-04 22:36:07+0800: MoveNum: 45 HASH: E7D71A9911E42A977C6AACAC157F2617
+   A B C D E F G H J
+ 9 . . . . . O O X .
+ 8 . . . O O O X X .
+ 7 . . O O X X X . .
+ 6 . . O O O O X . .
+ 5 . O . . O X . . .
+ 4 O @ O O X X . . .
+ 3 O2. O X . X . . .
+ 2 O O X X . X . . .
+ 1 X3X X . X1. . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B4
+Tree:
+: T  98.21c W  98.52c S  -0.31c ( -0.3 L  +0.7) N       1  --  B4
+---White(^)---
+
+2026-12-04 22:36:07+0800: = B4
+2026-12-04 22:36:11+0800: Controller: play b pass
+2026-12-04 22:36:11+0800: = 
+2026-12-04 22:36:11+0800: Controller: genmove w
+2026-12-04 22:36:11+0800: MoveNum: 47 HASH: 88A7AB768E52E2D73790BE06DF8F49F6
+   A B C D E F G H J
+ 9 . . . . . O O X .
+ 8 . . . O O O X X .
+ 7 . . O O X X X . .
+ 6 . . O O O O X . .
+ 5 . O . . O X . . .
+ 4 O O2O O X X . . .
+ 3 O . O X . X . . .
+ 2 O O X X . X . . .
+ 1 X1X X . X . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T  97.21c W  97.63c S  -0.42c ( -0.5 L  +0.5) N       1  --  pass
+---White(^)---
+
+2026-12-04 22:36:11+0800: = pass
+2026-12-04 22:36:11+0800: Controller: boardsize 9
+2026-12-04 22:36:11+0800: = 
+2026-12-04 22:36:11+0800: Controller: clear_board
+2026-12-04 22:36:11+0800: = 
+2026-12-04 22:36:11+0800: Controller: komi 7.5
+2026-12-04 22:36:11+0800: = 
+2026-12-04 22:36:11+0800: Controller: genmove b
+2026-12-04 22:36:11+0800: MoveNum: 0 HASH: 9F0B2D702FC8448C75410E097F089AEB
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . . . . . .
+ 6 . . . . . . . . .
+ 5 . . . . . @ . . .
+ 4 . . . . . . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: F5
+Tree:
+: T -46.72c W -46.03c S  -0.69c ( -1.2 L  -1.0) N       1  --  F5
+---Black(^)---
+
+2026-12-04 22:36:11+0800: = F5
+2026-12-04 22:36:11+0800: Controller: play w D5
+2026-12-04 22:36:11+0800: = 
+2026-12-04 22:36:11+0800: Controller: genmove b
+2026-12-04 22:36:11+0800: MoveNum: 2 HASH: 8CCBD4818C66C9D6E0464ECFDA815CE1
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . . . @ . . . .
+ 6 . . . . . . . . .
+ 5 . . . O2. X1. . .
+ 4 . . . . . . . . .
+ 3 . . . . . . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: E7
+Tree:
+: T -39.63c W -38.99c S  -0.64c ( -1.1 L  -1.0) N       1  --  E7
+---Black(^)---
+
+2026-12-04 22:36:11+0800: = E7
+2026-12-04 22:36:11+0800: Controller: play w C7
+2026-12-04 22:36:11+0800: = 
+2026-12-04 22:36:11+0800: Controller: genmove b
+2026-12-04 22:36:11+0800: MoveNum: 4 HASH: 3202201060FC3E7983D8E0D22B0D40A0
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O3. X2. . . .
+ 6 . . . . . . . . .
+ 5 . . . O1. X . . .
+ 4 . . . . . . . . .
+ 3 . . . . @ . . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: E3
+Tree:
+: T -24.94c W -24.60c S  -0.34c ( -0.6 L  -0.6) N       1  --  E3
+---Black(^)---
+
+2026-12-04 22:36:11+0800: = E3
+2026-12-04 22:36:11+0800: Controller: play w G7
+2026-12-04 22:36:11+0800: = 
+2026-12-04 22:36:11+0800: Controller: genmove b
+2026-12-04 22:36:11+0800: MoveNum: 6 HASH: 8940AD66F775FA2948EAF09242FAC3A6
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O1. X . O3. .
+ 6 . . . . . . . @ .
+ 5 . . . O . X . . .
+ 4 . . . . . . . . .
+ 3 . . . . X2. . . .
+ 2 . . . . . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: H6
+Tree:
+: T -18.29c W -18.06c S  -0.24c ( -0.4 L  -0.7) N       1  --  H6
+---Black(^)---
+
+2026-12-04 22:36:11+0800: = H6
+2026-12-04 22:36:11+0800: Controller: play w D3
+2026-12-04 22:36:11+0800: = 
+2026-12-04 22:36:11+0800: Controller: genmove b
+2026-12-04 22:36:11+0800: MoveNum: 8 HASH: 8855FC49B3AF4C6CDDCCA59BAE001A26
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O1. .
+ 6 . . . . . . . X2.
+ 5 . . . O . X . . .
+ 4 . . . . . . . . .
+ 3 . . . O3X . . . .
+ 2 . . . @ . . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: D2
+Tree:
+: T -29.84c W -29.26c S  -0.58c ( -1.0 L  -0.9) N       1  --  D2
+---Black(^)---
+
+2026-12-04 22:36:11+0800: = D2
+2026-12-04 22:36:11+0800: Controller: play w E2
+2026-12-04 22:36:11+0800: = 
+2026-12-04 22:36:11+0800: Controller: genmove b
+2026-12-04 22:36:11+0800: MoveNum: 10 HASH: 8010850AEA63847ACFE2F0EFBACB054C
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . . . . X .
+ 5 . . . O . X . . .
+ 4 . . . . . . . . .
+ 3 . . . O1X @ . . .
+ 2 . . . X2O3. . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0
+Root visits: 1
+New playouts: 1
+NN rows: 0
+NN batches: 0
+NN avg batch size: -nan(ind)
+PV: C3
+Tree:
+: T -29.64c W -29.04c S  -0.59c ( -1.1 L  -0.9) N       1  --  C3
+---Black(^)---
+
+2026-12-04 22:36:11+0800: = F3
+2026-12-04 22:36:15+0800: Controller: play w C2
+2026-12-04 22:36:15+0800: = 
+2026-12-04 22:36:15+0800: Controller: genmove b
+2026-12-04 22:36:15+0800: MoveNum: 12 HASH: 63C168050ECB95AAE0A4ACE0C63A8371
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . . . . X .
+ 5 . . . O . X . . .
+ 4 . . . @ . . . . .
+ 3 . . . O X X2. . .
+ 2 . . O3X O1. . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D4
+Tree:
+: T -15.76c W -15.56c S  -0.21c ( -0.3 L  -0.3) N       1  --  D4
+---Black(^)---
+
+2026-12-04 22:36:15+0800: = D4
+2026-12-04 22:36:20+0800: Controller: play w C3
+2026-12-04 22:36:20+0800: = 
+2026-12-04 22:36:20+0800: Controller: genmove b
+2026-12-04 22:36:20+0800: MoveNum: 14 HASH: FD2BCC4B5D634438A3242D91360E5CFE
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . . . . X .
+ 5 . . . O . X . . .
+ 4 . . @ X2. . . . .
+ 3 . . O3O X X . . .
+ 2 . . O1X O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D6
+Tree:
+: T -22.09c W -21.68c S  -0.40c ( -0.7 L  -0.8) N       1  --  D6
+---Black(^)---
+
+2026-12-04 22:36:20+0800: = C4
+2026-12-04 22:36:23+0800: Controller: play w F6
+2026-12-04 22:36:23+0800: = 
+2026-12-04 22:36:23+0800: Controller: genmove b
+2026-12-04 22:36:23+0800: MoveNum: 16 HASH: 0CEC8B2CC7CCD28D5698E49B23789F93
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . @ O3. X .
+ 5 . . . O . X . . .
+ 4 . . X2X . . . . .
+ 3 . . O1O X X . . .
+ 2 . . O X O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E6
+Tree:
+: T -30.59c W -29.82c S  -0.77c ( -1.3 L  -1.2) N       1  --  E6
+---Black(^)---
+
+2026-12-04 22:36:23+0800: = E6
+2026-12-04 22:36:27+0800: Controller: play w E5
+2026-12-04 22:36:27+0800: = 
+2026-12-04 22:36:27+0800: Controller: genmove b
+2026-12-04 22:36:27+0800: MoveNum: 18 HASH: CEF85BBEED647E36ECAF2D73E213AF4A
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . X2O1. X .
+ 5 . . . O O3X . . .
+ 4 . . X X @ . . . .
+ 3 . . O O X X . . .
+ 2 . . O X O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.032
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E4
+Tree:
+: T  -2.28c W  -2.35c S   0.06c ( +0.1 L  -0.4) N       1  --  E4
+---Black(^)---
+
+2026-12-04 22:36:27+0800: = E4
+2026-12-04 22:36:28+0800: Controller: play w G5
+2026-12-04 22:36:28+0800: = 
+2026-12-04 22:36:28+0800: Controller: genmove b
+2026-12-04 22:36:28+0800: MoveNum: 20 HASH: 0A1A31FB2299DEC4BE9FB3A20945A116
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . . . X O . X .
+ 5 . . . O O1X O3. .
+ 4 . . X X X2@ . . .
+ 3 . . O O X X . . .
+ 2 . . O X O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F4
+Tree:
+: T -55.69c W -53.95c S  -1.74c ( -3.0 L  -2.2) N       1  --  F4
+---Black(^)---
+
+2026-12-04 22:36:28+0800: = F4
+2026-12-04 22:36:28+0800: Controller: play w G6
+2026-12-04 22:36:28+0800: = 
+2026-12-04 22:36:28+0800: Controller: genmove b
+2026-12-04 22:36:28+0800: MoveNum: 22 HASH: ED1FE218FB97AC946EE1EDA4073C79B9
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . . . . . .
+ 7 . . O . X . O . .
+ 6 . . @ . X O O3X .
+ 5 . . . O O X O1. .
+ 4 . . X X X X2. . .
+ 3 . . O O X X . . .
+ 2 . . O X O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C6
+Tree:
+: T -76.07c W -73.55c S  -2.52c ( -4.3 L  -3.2) N       1  --  C6
+---Black(^)---
+
+2026-12-04 22:36:28+0800: = C6
+2026-12-04 22:36:34+0800: Controller: play w E8
+2026-12-04 22:36:34+0800: = 
+2026-12-04 22:36:34+0800: Controller: genmove b
+2026-12-04 22:36:34+0800: MoveNum: 24 HASH: EA8B822BE4F04E3BF497FE782E854206
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . . O3@ . . .
+ 7 . . O . X . O . .
+ 6 . . X2. X O O1X .
+ 5 . . . O O X O . .
+ 4 . . X X X X . . .
+ 3 . . O O X X . . .
+ 2 . . O X O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F8
+Tree:
+: T -45.87c W -44.15c S  -1.71c ( -2.8 L  -2.8) N       1  --  F8
+---Black(^)---
+
+2026-12-04 22:36:34+0800: = F8
+2026-12-04 22:36:36+0800: Controller: play w D8
+2026-12-04 22:36:36+0800: = 
+2026-12-04 22:36:36+0800: Controller: genmove b
+2026-12-04 22:36:36+0800: MoveNum: 26 HASH: ADF431D361D96D4C69E9A9CCAAD8ACD5
+   A B C D E F G H J
+ 9 . . . . . . . . .
+ 8 . . . O3O1X2. . .
+ 7 . . O . X @ O . .
+ 6 . . X . X O O X .
+ 5 . . . O O X O . .
+ 4 . . X X X X . . .
+ 3 . . O O X X . . .
+ 2 . . O X O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F7
+Tree:
+: T -67.39c W -63.99c S  -3.40c ( -6.0 L  -6.3) N       1  --  F7
+---Black(^)---
+
+2026-12-04 22:36:36+0800: = F7
+2026-12-04 22:36:37+0800: Controller: play w G8
+2026-12-04 22:36:37+0800: = 
+2026-12-04 22:36:37+0800: Controller: genmove b
+2026-12-04 22:36:37+0800: MoveNum: 28 HASH: 94006F3617E8793A2F2E2B64195EA72A
+   A B C D E F G H J
+ 9 . . . . . @ . . .
+ 8 . . . O1O X O3. .
+ 7 . . O . X X2O . .
+ 6 . . X . X O O X .
+ 5 . . . O O X O . .
+ 4 . . X X X X . . .
+ 3 . . O O X X . . .
+ 2 . . O X O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F9
+Tree:
+: T -90.97c W -85.82c S  -5.15c ( -8.8 L  -9.6) N       1  --  F9
+---Black(^)---
+
+2026-12-04 22:36:37+0800: = F9
+2026-12-04 22:36:37+0800: Controller: play w G9
+2026-12-04 22:36:37+0800: = 
+2026-12-04 22:36:37+0800: Controller: genmove b
+2026-12-04 22:36:37+0800: MoveNum: 30 HASH: 698BC7EB2664E490D134D376C1E42DBC
+   A B C D E F G H J
+ 9 . . . . . X2O3. .
+ 8 . . . O O X O1. .
+ 7 . . O . X X O . .
+ 6 . . X @ X O O X .
+ 5 . . . O O X O . .
+ 4 . . X X X X . . .
+ 3 . . O O X X . . .
+ 2 . . O X O . . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: D6
+Tree:
+: T  -2.27c W  -2.32c S   0.05c ( +0.1 L  +0.1) N       1  --  D6
+---Black(^)---
+
+2026-12-04 22:36:37+0800: = D6
+2026-12-04 22:36:40+0800: Controller: play w H3
+2026-12-04 22:36:40+0800: = 
+2026-12-04 22:36:40+0800: Controller: genmove b
+2026-12-04 22:36:40+0800: MoveNum: 32 HASH: 422822E255C4E5C30E7853CAE80EC636
+   A B C D E F G H J
+ 9 . . . . . X O1. .
+ 8 . . . O O X O . .
+ 7 . . O . X X O . .
+ 6 . . X X2X O O X .
+ 5 . . . O O X O . .
+ 4 . . X X X X . . .
+ 3 . . O O X X . O3.
+ 2 . . O X O @ . . .
+ 1 . . . . . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F2
+Tree:
+: T  -0.14c W  -0.27c S   0.14c ( +0.2 L  +0.3) N       1  --  F2
+---Black(^)---
+
+2026-12-04 22:36:40+0800: = F2
+2026-12-04 22:36:42+0800: Controller: play w D1
+2026-12-04 22:36:42+0800: = 
+2026-12-04 22:36:42+0800: Controller: genmove b
+2026-12-04 22:36:42+0800: MoveNum: 34 HASH: B51E72A35D3920A478F0F8540A3E5414
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . . . O O X O . .
+ 7 . . O . X X O . .
+ 6 . . X X X O O X .
+ 5 . . . O O X O . .
+ 4 . . X X X X . . .
+ 3 . . O O X X . O1.
+ 2 . . O . O X2. @ .
+ 1 . . . O3. . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.032
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B5
+Tree:
+: T  18.64c W  18.11c S   0.52c ( +0.8 L  +0.8) N       1  --  B5
+---Black(^)---
+
+2026-12-04 22:36:42+0800: = H2
+2026-12-04 22:36:45+0800: Controller: play w B8
+2026-12-04 22:36:45+0800: = 
+2026-12-04 22:36:45+0800: Controller: genmove b
+2026-12-04 22:36:45+0800: MoveNum: 36 HASH: A59010B07307D0F5A7DCDE0777D35CD0
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . O3. O O X O . .
+ 7 . . O . X X O . .
+ 6 . . X X X O O X .
+ 5 . . . O O X O @ .
+ 4 . . X X X X . . .
+ 3 . . O O X X . O .
+ 2 . . O . O X . X2.
+ 1 . . . O1. . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H5
+Tree:
+: T -13.42c W -12.39c S  -1.02c ( -2.0 L  -2.6) N       1  --  H5
+---Black(^)---
+
+2026-12-04 22:36:45+0800: = H5
+2026-12-04 22:36:49+0800: Controller: play w H4
+2026-12-04 22:36:49+0800: = 
+2026-12-04 22:36:49+0800: Controller: genmove b
+2026-12-04 22:36:49+0800: MoveNum: 38 HASH: 88C4A3CBBA8CB4D2DC96CC57597334A1
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . O1. O O X O . .
+ 7 . . O . X X O @ .
+ 6 . . X X X O O X .
+ 5 . . . O O X O X2.
+ 4 . . X X X X . O3.
+ 3 . . O O X X . O .
+ 2 . . O . O X . X .
+ 1 . . . O . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: H7
+Tree:
+: T  13.26c W  12.73c S   0.53c ( +1.4 L  -0.0) N       1  --  H7
+---Black(^)---
+
+2026-12-04 22:36:49+0800: = H7
+2026-12-04 22:36:52+0800: Controller: play w H8
+2026-12-04 22:36:52+0800: = 
+2026-12-04 22:36:52+0800: Controller: genmove b
+2026-12-04 22:36:52+0800: MoveNum: 40 HASH: 40DEB2222F66D1EAD1C2BE3AFB669B64
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . O . O O X O O3@
+ 7 . . O . X X O X2.
+ 6 . . X X X O O X .
+ 5 . . . O O X O X .
+ 4 . . X X X X . O1.
+ 3 . . O O X X . O .
+ 2 . . O . O X . X .
+ 1 . . . O . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: J8
+Tree:
+: T  62.10c W  58.82c S   3.28c ( +7.2 L  +9.7) N       1  --  J8
+---Black(^)---
+
+2026-12-04 22:36:52+0800: = J8
+2026-12-04 22:36:55+0800: Controller: play w G4
+2026-12-04 22:36:55+0800: = 
+2026-12-04 22:36:55+0800: Controller: genmove b
+2026-12-04 22:36:55+0800: MoveNum: 42 HASH: F1DF0F386904CCB7EFDFCA7C150AB3CF
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . O . O O X O O1X2
+ 7 . . O . X X O X .
+ 6 . . X X X O O X .
+ 5 . . . O O X O X .
+ 4 . . X X X X O3O .
+ 3 . . O O X X @ O .
+ 2 . . O . O X . X .
+ 1 . . . O . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: G3
+Tree:
+: T -74.49c W -69.91c S  -4.58c ( -8.1 L -10.0) N       1  --  G3
+---Black(^)---
+
+2026-12-04 22:36:55+0800: = G3
+2026-12-04 22:36:57+0800: Controller: play w J5
+2026-12-04 22:36:57+0800: = 
+2026-12-04 22:36:57+0800: Controller: genmove b
+2026-12-04 22:36:57+0800: MoveNum: 44 HASH: 1827448FA31BDF4A5D8F9417CCD76FE3
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . O . O O X O O X
+ 7 . . O . X X O X .
+ 6 . . X X X O O X .
+ 5 . . . O O X O X O3
+ 4 . . X X X X O1O .
+ 3 . . O O X X X2O @
+ 2 . . O . O X . X .
+ 1 . . . O . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: J3
+Tree:
+: T -79.31c W -73.19c S  -6.12c (-10.4 L -12.6) N       1  --  J3
+---Black(^)---
+
+2026-12-04 22:36:57+0800: = J3
+2026-12-04 22:37:01+0800: Controller: play w J7
+2026-12-04 22:37:01+0800: = 
+2026-12-04 22:37:01+0800: Controller: genmove b
+2026-12-04 22:37:01+0800: MoveNum: 46 HASH: 427E656BD1639FCDB83250F8C8D79B5B
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . O . O O X O O X
+ 7 . . O . X X O X O3
+ 6 . . X X X O O X .
+ 5 . @ . O O X O X O1
+ 4 . . X X X X O O .
+ 3 . . O O X X X O X2
+ 2 . . O . O X . X .
+ 1 . . . O . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B5
+Tree:
+: T -103.79c W -96.17c S  -7.62c (-11.4 L -13.0) N       1  --  B5
+---Black(^)---
+
+2026-12-04 22:37:01+0800: = B5
+2026-12-04 22:37:03+0800: Controller: play w B6
+2026-12-04 22:37:03+0800: = 
+2026-12-04 22:37:03+0800: Controller: genmove b
+2026-12-04 22:37:03+0800: MoveNum: 48 HASH: 5C3F3B69531DAD9EF2B573098D78DF75
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . O . O O X O O X
+ 7 . . O . X X O X O1
+ 6 @ O3X X X O O X .
+ 5 . X2. O O X O X O
+ 4 . . X X X X O O .
+ 3 . . O O X X X O X
+ 2 . . O . O X . X .
+ 1 . . . O . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.032
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A6
+Tree:
+: T -62.01c W -57.77c S  -4.24c ( -8.7 L -10.9) N       1  --  A6
+---Black(^)---
+
+2026-12-04 22:37:03+0800: = A6
+2026-12-04 22:37:06+0800: Controller: play w B7
+2026-12-04 22:37:06+0800: = 
+2026-12-04 22:37:06+0800: Controller: genmove b
+2026-12-04 22:37:06+0800: MoveNum: 50 HASH: B1109A8C792C0C8ACBDE4F705BA5877F
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . O . O O X O O X
+ 7 . O3O . X X O X O
+ 6 X2O1X X X O O X .
+ 5 . X . O O X O X O
+ 4 . . X X X X O O .
+ 3 . . O O X X X O X
+ 2 @ . O . O X . X .
+ 1 . . . O . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.031
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E9
+Tree:
+: T -88.35c W -82.38c S  -5.97c (-11.0 L -13.7) N       1  --  E9
+---Black(^)---
+
+2026-12-04 22:37:06+0800: = A2
+2026-12-04 22:37:10+0800: Controller: play w B2
+2026-12-04 22:37:10+0800: = 
+2026-12-04 22:37:10+0800: Controller: genmove b
+2026-12-04 22:37:10+0800: MoveNum: 52 HASH: 976A53044642862DB3DB4B1F98326DA1
+   A B C D E F G H J
+ 9 . . . . . X O . .
+ 8 . O . O O X O O X
+ 7 . O1O . X X O X O
+ 6 X O X X X O O X .
+ 5 . X . O O X O X O
+ 4 @ . X X X X O O .
+ 3 . . O O X X X O X
+ 2 X2O3O . O X . X .
+ 1 . . . O . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.015
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A4
+Tree:
+: T -50.92c W -47.95c S  -2.97c ( -5.7 L  -7.8) N       1  --  A4
+---Black(^)---
+
+2026-12-04 22:37:10+0800: = A4
+2026-12-04 22:37:13+0800: Controller: play w B1
+2026-12-04 22:37:13+0800: = 
+2026-12-04 22:37:13+0800: Controller: genmove b
+2026-12-04 22:37:13+0800: MoveNum: 54 HASH: 0878BDC1184F09216E7C4CA7E66F4EE1
+   A B C D E F G H J
+ 9 . . . . @ X O . .
+ 8 . O . O O X O O X
+ 7 . O O . X X O X O
+ 6 X O X X X O O X .
+ 5 . X . O O X O X O
+ 4 X2. X X X X O O .
+ 3 . . O O X X X O X
+ 2 X O1O . O X . X .
+ 1 . O3. O . . . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: E9
+Tree:
+: T -111.05c W -99.79c S -11.27c (-15.2 L -16.9) N       1  --  E9
+---Black(^)---
+
+2026-12-04 22:37:13+0800: = E9
+2026-12-04 22:37:16+0800: Controller: play w C9
+2026-12-04 22:37:16+0800: = 
+2026-12-04 22:37:16+0800: Controller: genmove b
+2026-12-04 22:37:16+0800: MoveNum: 56 HASH: 0ABC5F766BE4BC7D2150985713647AD8
+   A B C D E F G H J
+ 9 . . O3. X2X O . .
+ 8 . O . O O X O O X
+ 7 . O O . X X O X O
+ 6 X O X X X O O X .
+ 5 . X . O O X O X O
+ 4 X . X X X X O O .
+ 3 . . O O X X X O X
+ 2 X O O . O X . X .
+ 1 . O1. O . @ . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: F1
+Tree:
+: T -111.63c W -100.00c S -11.64c (-15.1 L -16.4) N       1  --  F1
+---Black(^)---
+
+2026-12-04 22:37:16+0800: = F1
+2026-12-04 22:37:20+0800: Controller: play w E1
+2026-12-04 22:37:20+0800: = 
+2026-12-04 22:37:20+0800: Controller: genmove b
+2026-12-04 22:37:20+0800: MoveNum: 58 HASH: 19E4DBC4D649174891B7235D255C02B6
+   A B C D E F G H J
+ 9 . . O1. X X O . .
+ 8 . O . O O X O O X
+ 7 . O O . X X O X O
+ 6 X O X X X O O X .
+ 5 . X . O O X O X O
+ 4 X . X X X X O O .
+ 3 . @ O O X X X O X
+ 2 X O O . O X . X .
+ 1 . O . O O3X2. . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: B3
+Tree:
+: T -112.41c W -100.00c S -12.41c (-16.0 L -17.5) N       1  --  B3
+---Black(^)---
+
+2026-12-04 22:37:20+0800: = B3
+2026-12-04 22:37:23+0800: Controller: play w A7
+2026-12-04 22:37:23+0800: = 
+2026-12-04 22:37:23+0800: Controller: genmove b
+2026-12-04 22:37:23+0800: MoveNum: 60 HASH: 2CEEF61CD674CC52D56231C73922F8CA
+   A B C D E F G H J
+ 9 . . O . X X O . .
+ 8 . O . O O X O O X
+ 7 O3O O . X X O X O
+ 6 X O X X X O O X .
+ 5 @ X . O O X O X O
+ 4 X . X X X X O O .
+ 3 . X2O O X X X O X
+ 2 X O O . O X . X .
+ 1 . O . O O1X . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A5
+Tree:
+: T -112.36c W -100.00c S -12.36c (-15.7 L -17.3) N       1  --  A5
+---Black(^)---
+
+2026-12-04 22:37:23+0800: = A5
+2026-12-04 22:37:27+0800: Controller: play w D7
+2026-12-04 22:37:27+0800: = 
+2026-12-04 22:37:27+0800: Controller: genmove b
+2026-12-04 22:37:27+0800: MoveNum: 62 HASH: 2F06CC05F6BB72CC2E74F38BD921B6E2
+   A B C D E F G H J
+ 9 . . O . X X O . .
+ 8 . O . O O X O O X
+ 7 O1O O O3X X O X O
+ 6 X O X X X O O X .
+ 5 X2X . O O X O X O
+ 4 X . X X X X O O .
+ 3 . X O O X X X O X
+ 2 X O O . O X . X @
+ 1 . O . O O X . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: J2
+Tree:
+: T -111.33c W -100.00c S -11.33c (-14.1 L -15.2) N       1  --  J2
+---Black(^)---
+
+2026-12-04 22:37:27+0800: = J2
+2026-12-04 22:37:30+0800: Controller: play w J4
+2026-12-04 22:37:30+0800: = 
+2026-12-04 22:37:30+0800: Controller: genmove b
+2026-12-04 22:37:30+0800: MoveNum: 64 HASH: D9F95D660293ACB4B95D3DE08907A345
+   A B C D E F G H J
+ 9 . . O . X X O . .
+ 8 . O . O O X O O X
+ 7 O O O O1X X O X O
+ 6 X O X X X O O X .
+ 5 X X . O O X O X O
+ 4 X . X X X X O O O3
+ 3 @ X O O X X X O X
+ 2 X O O . O X . X X2
+ 1 . O . O O X . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: A3
+Tree:
+: T -111.76c W -100.00c S -11.76c (-14.6 L -16.3) N       1  --  A3
+---Black(^)---
+
+2026-12-04 22:37:30+0800: = A3
+2026-12-04 22:37:33+0800: Controller: play w D9
+2026-12-04 22:37:33+0800: = 
+2026-12-04 22:37:33+0800: Controller: genmove b
+2026-12-04 22:37:33+0800: MoveNum: 66 HASH: D4EE05F77CD1075F8DAA50E7B3FD94CE
+   A B C D E F G H J
+ 9 . . O O3X X O . .
+ 8 . O . O O X O O X
+ 7 O O O O X X O X O
+ 6 X O X X X O O X .
+ 5 X X @ O O X O X O
+ 4 X . X X X X O O O1
+ 3 X2X O O X X X O X
+ 2 X O O . O X . X X
+ 1 . O . O O X . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: C5
+Tree:
+: T -111.78c W -100.00c S -11.78c (-14.8 L -15.2) N       1  --  C5
+---Black(^)---
+
+2026-12-04 22:37:33+0800: = C5
+2026-12-04 22:37:35+0800: Controller: play w A1
+2026-12-04 22:37:35+0800: = 
+2026-12-04 22:37:35+0800: Controller: genmove b
+2026-12-04 22:37:35+0800: MoveNum: 68 HASH: D0BB6D1E23DAF5EFF57C57C3B4F5C93C
+   A B C D E F G H J
+ 9 . . O O1X X O . .
+ 8 . O . O O X O O X
+ 7 O O O O X X O X O
+ 6 X O X X X O O X .
+ 5 X X X2. . X O X O
+ 4 X . X X X X O O O
+ 3 X X O O X X X O X
+ 2 X O O . O X . X X
+ 1 O3O . O O X . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -112.53c W -100.00c S -12.53c (-15.6 L -17.0) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:37:35+0800: = pass
+2026-12-04 22:37:38+0800: Controller: play w J9
+2026-12-04 22:37:38+0800: = 
+2026-12-04 22:37:38+0800: Controller: genmove b
+2026-12-04 22:37:38+0800: MoveNum: 70 HASH: 3F872AE3F367BEDDEFF7831C59A19294
+   A B C D E F G H J
+ 9 . . O O X X O . O3
+ 8 . O . O O X O O .
+ 7 O O O O X X O X O
+ 6 X O X X X O O X .
+ 5 X X X . . X O X O
+ 4 X . X X X X O O O
+ 3 X X O O X X X O X
+ 2 X O O . O X . X X
+ 1 O1O . O O X . . .
+
+koSIMPLEscoreAREAtaxNONEsui0whbNfpok1komi7.5
+Time taken: 0.016
+Root visits: 1
+New playouts: 1
+NN rows: 1
+NN batches: 1
+NN avg batch size: 1
+PV: pass
+Tree:
+: T -112.42c W -100.00c S -12.42c (-15.5 L -17.0) N       1  --  pass
+---Black(^)---
+
+2026-12-04 22:37:38+0800: = pass
+2026-12-04 22:37:39+0800: Controller: play w pass
+2026-12-04 22:37:39+0800: = 

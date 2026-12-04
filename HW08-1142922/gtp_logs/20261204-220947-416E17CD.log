@@ -1,0 +1,94 @@
+2026-12-04 22:09:47+0800: Running with following config:
+allowResignation = true
+lagBuffer = 1.0
+logAllGTPCommunication = true
+logDir = gtp_logs
+logSearchInfo = true
+logSearchInfoForChosenMove = false
+logToStderr = false
+maxTimePondering = 60.0
+maxVisits = 500
+numSearchThreads = 1
+ponderingEnabled = false
+resignConsecTurns = 3
+resignThreshold = -0.90
+rules = chinese
+searchFactorAfterOnePass = 0.50
+searchFactorAfterTwoPass = 0.25
+searchFactorWhenWinning = 0.40
+searchFactorWhenWinningThreshold = 0.95
+
+2026-12-04 22:09:47+0800: GTP Engine starting...
+2026-12-04 22:09:47+0800: KataGo v1.18.1
+2026-12-04 22:09:47+0800: Using Chinese rules initially, unless GTP/GUI overrides this
+2026-12-04 22:09:47+0800: Using 1 CPU thread(s) for search
+2026-12-04 22:09:47+0800: nnRandSeed0 = 8016451801560609128
+2026-12-04 22:09:47+0800: After dedups: nnModelFile0 = D:/mid/.tools/katago/b10.txt.gz useFP16 auto
+2026-12-04 22:09:47+0800: Initializing neural net buffer to be size 19 * 19 exactly
+2026-12-04 22:09:48+0800: Eigen (CPU) backend thread 0: Model version 8
+2026-12-04 22:09:48+0800: Eigen (CPU) backend thread 0: Model name: b10c128-s1141046784-d204142634 (convnet, 2994503 params)
+2026-12-04 22:09:48+0800: Loaded neural net with nnXLen 19 nnYLen 19
+2026-12-04 22:09:48+0800: Initializing board with boardXSize 19 boardYSize 19
+2026-12-04 22:09:48+0800: Loaded config D:/mid/.tools/katago/engine/default_gtp.cfg and/or command-line and query overrides
+2026-12-04 22:09:48+0800: Loaded model D:/mid/.tools/katago/b10.txt.gz
+2026-12-04 22:09:48+0800: Config override: logToStderr = false
+2026-12-04 22:09:48+0800: Config override: numSearchThreads = 1
+2026-12-04 22:09:48+0800: Config override: rules = chinese
+2026-12-04 22:09:48+0800: Model name: b10c128-s1141046784-d204142634
+2026-12-04 22:09:48+0800: GTP ready, beginning main protocol loop
+2026-12-04 22:09:48+0800: Controller: boardsize 9
+2026-12-04 22:09:48+0800: GPU -1 finishing, processed 0 rows 0 batches
+2026-12-04 22:09:48+0800: Cleaned up old neural net and bot
+2026-12-04 22:09:48+0800: nnRandSeed0 = 6040204619918845252
+2026-12-04 22:09:48+0800: After dedups: nnModelFile0 = D:/mid/.tools/katago/b10.txt.gz useFP16 auto
+2026-12-04 22:09:48+0800: Initializing neural net buffer to be size 9 * 9 exactly
+2026-12-04 22:09:49+0800: Eigen (CPU) backend thread 0: Model version 8
+2026-12-04 22:09:49+0800: Eigen (CPU) backend thread 0: Model name: b10c128-s1141046784-d204142634 (convnet, 2994503 params)
+2026-12-04 22:09:49+0800: Loaded neural net with nnXLen 9 nnYLen 9
+2026-12-04 22:09:49+0800: Initializing board with boardXSize 9 boardYSize 9
+2026-12-04 22:09:49+0800: = 
+2026-12-04 22:09:49+0800: Controller: komi 7.5
+2026-12-04 22:09:49+0800: = 
+2026-12-04 22:09:49+0800: Controller: play b E5
+2026-12-04 22:09:49+0800: = 
+2026-12-04 22:09:49+0800: Controller: play w C3
+2026-12-04 22:09:49+0800: = 
+2026-12-04 22:09:49+0800: Controller: play b G7
+2026-12-04 22:09:49+0800: = 
+2026-12-04 22:09:49+0800: Controller: kata-raw-nn 3
+2026-12-04 22:09:49+0800: = symmetry 3
+whiteWin 0.676566
+whiteLoss 0.323348
+noResult 0.000085
+whiteLead 1.019
+whiteScoreSelfplay 0.946
+whiteScoreSelfplaySq 89.409
+varTimeLeft -1.000
+shorttermWinlossError -1.000
+shorttermScoreError -1.000
+policy
+0.000010 0.000010 0.000009 0.000012 0.000014 0.000015 0.000013 0.000012 0.000008 
+0.000010 0.000020 0.000026 0.000052 0.000159 0.000153 0.000112 0.000033 0.000011 
+0.000012 0.000060 0.005269 0.006165 0.002739 0.005598     NAN 0.000146 0.000010 
+0.000012 0.000773 0.244102 0.023477 0.000258 0.521764 0.001486 0.000092 0.000010 
+0.000011 0.000555 0.047766 0.000299     NAN 0.000252 0.002492 0.000117 0.000010 
+0.000010 0.000036 0.000079 0.000606 0.000598 0.013061 0.001820 0.000045 0.000009 
+0.000009 0.000011     NAN 0.000070 0.041139 0.055926 0.021273 0.000028 0.000007 
+0.000010 0.000015 0.000014 0.000039 0.000472 0.000395 0.000056 0.000019 0.000008 
+0.000010 0.000008 0.000010 0.000009 0.000012 0.000012 0.000009 0.000010 0.000009 
+policyPass 0.000002 
+whiteOwnership
+0.1009814 0.0341851 -0.0519727 -0.0589845 -0.1603627 -0.3163806 -0.4410656 -0.5501774 -0.5382503 
+0.1018393 0.0834340 0.0825675 -0.0916465 -0.2298330 -0.3938190 -0.4894897 -0.5129416 -0.5198602 
+0.1819264 0.1137839 0.0858159 -0.2000639 -0.2213467 -0.2976679 -0.7190834 -0.5065695 -0.4936460 
+0.1670495 0.1541617 0.1661773 -0.1423025 -0.3058714 -0.1341439 -0.3557049 -0.4606878 -0.3822480 
+0.1897602 0.1720687 -0.0244322 -0.2530458 -0.8226938 -0.4079773 -0.2304835 -0.2835323 -0.2474333 
+0.2194448 0.1747482 -0.0713576 -0.1059414 -0.1711448 -0.1145568 -0.1815497 -0.1935009 -0.1416378 
+0.3295334 0.3266530 0.5758551 -0.0136390 -0.0256080 0.0393624 -0.0230895 -0.0362300 -0.0553263 
+0.3785284 0.3828621 0.3013701 0.2090271 0.1692278 0.1280996 0.0889938 0.0777053 0.0087438 
+0.4530684 0.5031688 0.3622537 0.2669250 0.1828901 0.0671325 0.0736881 0.0961239 0.0355126
+2026-12-04 22:09:49+0800: Controller: quit
+2026-12-04 22:09:49+0800: Quit requested by controller
+2026-12-04 22:09:49+0800: = 
+2026-12-04 22:09:49+0800: GPU -1 finishing, processed 1 rows 1 batches
+2026-12-04 22:09:49+0800: All cleaned up, quitting

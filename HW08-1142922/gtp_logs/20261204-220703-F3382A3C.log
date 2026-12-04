@@ -1,0 +1,125 @@
+2026-12-04 22:07:03+0800: Running with following config:
+allowResignation = true
+lagBuffer = 1.0
+logAllGTPCommunication = true
+logDir = gtp_logs
+logSearchInfo = true
+logSearchInfoForChosenMove = false
+logToStderr = false
+maxTimePondering = 60.0
+maxVisits = 500
+numSearchThreads = 1
+ponderingEnabled = false
+resignConsecTurns = 3
+resignThreshold = -0.90
+rules = chinese
+searchFactorAfterOnePass = 0.50
+searchFactorAfterTwoPass = 0.25
+searchFactorWhenWinning = 0.40
+searchFactorWhenWinningThreshold = 0.95
+
+2026-12-04 22:07:03+0800: GTP Engine starting...
+2026-12-04 22:07:03+0800: KataGo v1.18.1
+2026-12-04 22:07:03+0800: Using Chinese rules initially, unless GTP/GUI overrides this
+2026-12-04 22:07:03+0800: Using 1 CPU thread(s) for search
+2026-12-04 22:07:03+0800: nnRandSeed0 = 7454342317975336893
+2026-12-04 22:07:03+0800: After dedups: nnModelFile0 = D:/mid/.tools/katago/b10.txt.gz useFP16 auto
+2026-12-04 22:07:03+0800: Initializing neural net buffer to be size 19 * 19 exactly
+2026-12-04 22:07:04+0800: Eigen (CPU) backend thread 0: Model version 8
+2026-12-04 22:07:04+0800: Eigen (CPU) backend thread 0: Model name: b10c128-s1141046784-d204142634 (convnet, 2994503 params)
+2026-12-04 22:07:04+0800: Loaded neural net with nnXLen 19 nnYLen 19
+2026-12-04 22:07:04+0800: Initializing board with boardXSize 19 boardYSize 19
+2026-12-04 22:07:04+0800: Loaded config D:\mid\.tools\katago\engine\default_gtp.cfg and/or command-line and query overrides
+2026-12-04 22:07:04+0800: Loaded model D:/mid/.tools/katago/b10.txt.gz
+2026-12-04 22:07:04+0800: Config override: logToStderr = false
+2026-12-04 22:07:04+0800: Config override: numSearchThreads = 1
+2026-12-04 22:07:04+0800: Config override: rules = chinese
+2026-12-04 22:07:04+0800: Model name: b10c128-s1141046784-d204142634
+2026-12-04 22:07:04+0800: GTP ready, beginning main protocol loop
+2026-12-04 22:07:04+0800: Controller: boardsize 9
+2026-12-04 22:07:04+0800: GPU -1 finishing, processed 0 rows 0 batches
+2026-12-04 22:07:04+0800: Cleaned up old neural net and bot
+2026-12-04 22:07:04+0800: nnRandSeed0 = 7129970566378259224
+2026-12-04 22:07:04+0800: After dedups: nnModelFile0 = D:/mid/.tools/katago/b10.txt.gz useFP16 auto
+2026-12-04 22:07:04+0800: Initializing neural net buffer to be size 9 * 9 exactly
+2026-12-04 22:07:05+0800: Eigen (CPU) backend thread 0: Model version 8
+2026-12-04 22:07:05+0800: Eigen (CPU) backend thread 0: Model name: b10c128-s1141046784-d204142634 (convnet, 2994503 params)
+2026-12-04 22:07:05+0800: Loaded neural net with nnXLen 9 nnYLen 9
+2026-12-04 22:07:05+0800: Initializing board with boardXSize 9 boardYSize 9
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: clear_board
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: komi 7.5
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b B7
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w J6
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b G3
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w E5
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b D7
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w C6
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b F3
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w F5
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b G5
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w J7
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b G7
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w B1
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b G6
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w F8
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b B4
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w H4
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b G1
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w A7
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play b D1
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: play w J8
+2026-12-04 22:07:05+0800: = 
+2026-12-04 22:07:05+0800: Controller: kata-raw-nn 0
+2026-12-04 22:07:05+0800: = symmetry 0
+whiteWin 0.006350
+whiteLoss 0.993650
+noResult 0.000000
+whiteLead -25.890
+whiteScoreSelfplay -25.446
+whiteScoreSelfplaySq 900.056
+varTimeLeft -1.000
+shorttermWinlossError -1.000
+shorttermScoreError -1.000
+policy
+0.000030 0.000033 0.000028 0.000066 0.000049 0.000044 0.000045 0.000178 0.000020 
+0.000053 0.000142 0.000528 0.008460 0.029977     NAN 0.332033 0.000370     NAN 
+    NAN     NAN 0.034059     NAN 0.240194 0.092353     NAN 0.000047     NAN 
+0.000044 0.022478     NAN 0.052813 0.153564 0.000667     NAN 0.000065     NAN 
+0.000030 0.000176 0.013600 0.005265     NAN     NAN     NAN 0.001349 0.000121 
+0.000025     NAN 0.002002 0.002098 0.000079 0.000154 0.005111     NAN 0.000044 
+0.000033 0.000087 0.000699 0.000109 0.000043     NAN     NAN 0.000107 0.000036 
+0.000032 0.000042 0.000046 0.000064 0.000056 0.000030 0.000017 0.000030 0.000027 
+0.000023     NAN 0.000026     NAN 0.000029 0.000025     NAN 0.000025 0.000013 
+policyPass 0.000006 
+whiteOwnership
+-0.3448800 -0.3366514 -0.3603342 -0.2695572 -0.3292659 -0.3205660 -0.3098804 -0.2950569 -0.2123000 
+-0.4998984 -0.3587683 -0.3905803 -0.3928702 -0.4780811 -0.1165275 -0.3888943 -0.4063663 -0.0806738 
+-0.1147508 -0.5182124 -0.0542876 -0.6608673 -0.4165319 -0.4445854 -0.8974563 -0.6035299 -0.1378710 
+-0.3275850 -0.3089368 0.3876621 -0.2219380 -0.3706307 -0.4884839 -0.8968363 -0.6168439 -0.1369075 
+-0.3420177 -0.3301149 -0.2256873 -0.2230436 0.2436838 0.1295394 -0.8550101 -0.5658044 -0.0990195 
+-0.3798366 -0.6389775 -0.0876774 -0.3351777 -0.3118829 -0.5043116 -0.4414089 -0.1402407 -0.2969880 
+-0.4742885 -0.3886101 -0.5058566 -0.5118418 -0.4972121 -0.9591852 -0.9648107 -0.6541998 -0.4257617 
+-0.4171616 -0.5413555 -0.5713209 -0.5312455 -0.5672979 -0.7934207 -0.8561845 -0.7287542 -0.5522722 
+-0.4207812 -0.3129879 -0.5146509 -0.8771901 -0.7880907 -0.8226088 -0.9391935 -0.8307407 -0.6216553

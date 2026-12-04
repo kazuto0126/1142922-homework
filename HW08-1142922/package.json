@@ -1,0 +1,6 @@
+{
+  "name": "hw08-1142922",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

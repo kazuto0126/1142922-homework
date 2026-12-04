@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW08-1142922 AI 測試台</title>
+<style>
+  :root { --bg:#0b0e16; --panel:#121726; --line:rgba(233,236,244,.14); --text:#e9ecf4; --dim:#8d96ad; --sasuke:#8f7cff; --naruto:#ff8a1f; --warn:#ff3b4a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 "Noto Sans TC", system-ui, sans-serif; }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; font-weight:600; letter-spacing:.04em; }
+  header .mode { color:var(--dim); font-size:13px; }
+  main { display:grid; grid-template-columns:minmax(300px, 640px) minmax(260px, 1fr); gap:20px; padding:20px; max-width:1180px; }
+  @media (max-width: 820px) { main { grid-template-columns:1fr; padding:16px; } }
+  canvas { width:100%; aspect-ratio:1; display:block; border-radius:6px; cursor:pointer; touch-action:manipulation; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:14px; }
+  .panel h2 { font-size:12px; color:var(--dim); font-weight:500; letter-spacing:.12em; margin:0 0 10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  label { color:var(--dim); font-size:13px; }
+  select, input[type=number] { background:#0b0e16; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 8px; font:inherit; }
+  button { background:transparent; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:6px 12px; font:inherit; cursor:pointer; }
+  button:hover { border-color:rgba(233,236,244,.45); }
+  button.primary { border-color:var(--sasuke); }
+  .stat { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-variant-numeric:tabular-nums; }
+  .stat dt { color:var(--dim); } .stat dd { margin:0; }
+  .bar { height:8px; border-radius:4px; background:var(--naruto); overflow:hidden; margin:6px 0 2px; }
+  .bar > div { height:100%; background:var(--sasuke); width:50%; transition:width .3s; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:13px; }
+  td, th { text-align:left; padding:3px 4px; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:500; }
+  #msg { min-height:21px; color:var(--dim); }
+  #msg.warn { color:var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>終結谷之弈：AI 測試台</h1>
+  <span class="mode" id="mode">引擎載入中</span>
+</header>
+<main>
+  <section>
+    <canvas id="board" width="1280" height="1280" aria-label="棋盤"></canvas>
+    <p id="msg"></p>
+  </section>
+  <section>
+    <div class="panel">
+      <h2>對局設定</h2>
+      <div class="row">
+        <label for="size">路數</label>
+        <select id="size"><option value="9">9 路</option><option value="13">13 路</option></select>
+        <label for="time">每手秒數</label>
+        <input id="time" type="number" min="0.3" max="30" step="0.1" value="2.5" style="width:72px">
+      </div>
+      <div class="row">
+        <label for="who">對局方式</label>
+        <select id="who">
+          <option value="hvai">玩家執黑 對 AI 執白</option>
+          <option value="aivh">AI 執黑 對 玩家執白</option>
+          <option value="aiai">AI 對 AI 觀戰</option>
+          <option value="hh">雙人擺棋（AI 只分析）</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="primary" id="new">新對局</button>
+        <button id="pass">虛手</button>
+        <button id="undo">悔棋</button>
+        <button id="own">歸屬熱圖：關</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>形勢</h2>
+      <div class="bar"><div id="winbar"></div></div>
+      <dl class="stat">
+        <dt>黑勝率</dt><dd id="wr">—</dd>
+        <dt>領先目數</dt><dd id="lead">—</dd>
+        <dt>本手搜尋</dt><dd id="visits">—</dd>
+        <dt>搜尋速度</dt><dd id="speed">—</dd>
+        <dt>提子 黑／白</dt><dd id="caps">0 ／ 0</dd>
+        <dt>手數</dt><dd id="movenum">0</dd>
+      </dl>
+    </div>
+    <div class="panel">
+      <h2>候選手</h2>
+      <table><thead><tr><th>位置</th><th>搜尋</th><th>勝率（行棋方）</th><th>網路先驗</th></tr></thead><tbody id="cands"></tbody></table>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/lab/lab.js"></script>
+</body>
+</html>

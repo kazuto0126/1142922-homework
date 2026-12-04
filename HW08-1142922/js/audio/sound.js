@@ -1,0 +1,84 @@
+// 遊戲事件 → 聲音。先找音檔（assets/audio/manifest.json），沒有就用 synth 程序化合成；人聲沒有就不出聲。
+import * as A from './engine.js';
+import * as S from './synth.js';
+
+const SFX = {
+  placeBlack: 'sfx/place_chidori', placeWhite: 'sfx/place_rasengan',
+  cap1: 'sfx/capture_t1', cap2: 'sfx/capture_t2', cap3: 'sfx/capture_t3',
+  heartbeat: 'sfx/atari_heartbeat', ko: 'sfx/ko_seal', barrier: 'sfx/barrier',
+  pass: 'sfx/pass_wind', clash: 'sfx/clash', thunder: 'sfx/thunder', ui: 'sfx/ui_click',
+  win: 'sfx/result_win', lose: 'sfx/result_lose',
+};
+
+async function either(key, synthFn, opts) {
+  if (await A.playFile(SFX[key], opts)) return;
+  synthFn();
+}
+
+let rainLevel = null, heartbeatTimer = 0;
+
+export const sound = {
+  prepare: A.prepare,
+  unlock: A.unlock,
+  getVolumes: A.getVolumes,
+  setVolumes: A.setVolumes,
+
+  /** 開始對決：「戦闘開始！」人聲（若有）＋太鼓；音樂與環境音淡入 */
+  async start() {
+    A.unlock();
+    A.preload(Object.values(SFX));
+    const spoke = await A.voice('battle_start', { delay: 0.2 });
+    if (!(await A.playFile('sfx/taiko_start'))) S.taikoStart();
+    A.startAmbience(S.waterfall);
+    if (!rainLevel && A.getCtx()) rainLevel = S.rain(A.getBus('ambience'));
+    setTimeout(() => A.startMusic(), spoke ? 1800 : 1500);
+  },
+
+  place(color, pan = 0) {
+    if (color === 1) either('placeBlack', () => S.placeBlack(pan));
+    else either('placeWhite', () => S.placeWhite(pan));
+  },
+
+  capture(tier, side, pan = 0) {
+    if (!tier) return;
+    if (tier >= 3) A.duck(3.2, A.DUCK.tier3);
+    either(`cap${Math.min(3, tier)}`, () => S.capture(tier, side, pan));
+    if (tier >= 2) A.voice(side === 1 ? `sasuke_cap${tier}` : `naruto_cap${tier}`, { delay: 0.15 });
+  },
+
+  /** 叫吃：心跳（同一局面只響一次，冷卻 4 秒） */
+  atari() {
+    const now = performance.now();
+    if (now - heartbeatTimer < 4000) return;
+    heartbeatTimer = now;
+    either('heartbeat', S.heartbeat);
+  },
+  ko() { either('ko', S.koSeal); },
+  illegal() { either('barrier', S.barrier); },
+  pass() { either('pass', S.pass); },
+  ui() { either('ui', S.ui); },
+
+  /** 閃電：光速先到，雷聲隨距離延遲 */
+  thunder(power = 1) {
+    const delay = power >= 0.85 ? 0.05 : 0.3 + Math.random() * 1.2;
+    setTimeout(() => either('thunder', () => S.thunder(Math.min(1, 0.35 + power * 0.6))), delay * 1000);
+  },
+
+  clash() {
+    A.duck(7, 0.35);
+    either('clash', S.clash);
+  },
+
+  result(playerWon) {
+    either(playerWon ? 'win' : 'lose', () => S.result(playerWon));
+    A.voice(playerWon ? 'sasuke_win' : 'naruto_win', { delay: 0.6 });
+  },
+
+  /** 暴風強度 0..1：雨聲、環境音 */
+  storm(k) {
+    rainLevel?.(Math.max(0, (k - 0.2) / 0.8));
+    A.setAmbienceLevel(1 + k * 0.4);
+  },
+
+  stopMusic: A.stopMusic,
+};
