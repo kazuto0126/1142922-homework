@@ -66,7 +66,7 @@ export function createParticles(scene) {
   const ringGeo = new THREE.RingGeometry(0.85, 1, 64);
   ringGeo.rotateX(-Math.PI / 2);
   function ring(at, color, { to = 2.5, ms = 600, y = 0.03, opacity = 0.9 } = {}) {
-    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true }));
     m.position.set(at.x, y, at.z);
     m.scale.setScalar(0.1);
     scene.add(m);
@@ -98,7 +98,7 @@ export function createParticles(scene) {
     const mat = new THREE.ShaderMaterial({
       uniforms: { uColor: { value: new THREE.Color(color) }, uK: { value: 0 }, uTeeth: { value: teeth }, uJag: { value: jag }, uSeed: { value: Math.random() }, uOpacity: { value: opacity } },
       vertexShader: SHOCK_VS, fragmentShader: SHOCK_FS,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true,
     });
     const m = new THREE.Mesh(shockGeo, mat);
     m.position.set(at.x, y, at.z);
@@ -115,7 +115,7 @@ export function createParticles(scene) {
   function beam(a, b, color, { ms = 700, width = 0.14, y = 0.05, opacity = 0.95 } = {}) {
     const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
     if (len < 1e-3) return;
-    const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true }));
     m.position.set((a.x + b.x) / 2, y, (a.z + b.z) / 2);
     m.rotation.y = -Math.atan2(dz, dx);
     m.scale.set(0.001, 1, width);
@@ -131,7 +131,7 @@ export function createParticles(scene) {
     const red = side === RED;
     const mat = red
       ? new THREE.MeshStandardMaterial({ color: 0x4a2618, emissive: 0xff3a0a, emissiveIntensity: 0.9, roughness: 0.75, flatShading: true })
-      : new THREE.MeshBasicMaterial({ color: 0x58d0ff, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+      : new THREE.MeshBasicMaterial({ color: 0x58d0ff, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false });
     const m = new THREE.Mesh(red ? spikeGeo : colGeo, mat);
     m.position.set(at.x, 0, at.z);
     m.rotation.set((Math.random() - 0.5) * (red ? 0.5 : 0.08), Math.random() * 6, (Math.random() - 0.5) * (red ? 0.5 : 0.08));

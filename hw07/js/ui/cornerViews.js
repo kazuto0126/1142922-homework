@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadModel, modelActor } from '../fx/models.js';
+import { uploadTextures, yieldMain } from '../stage/warmup.js';
 import { RED } from '../core/rules.js';
 
 const CORNERS = [0, 7, 56, 63];
@@ -68,19 +69,22 @@ export function createCornerViews(container) {
     setPlayer(side) { player = side === RED ? 'red' : 'blue'; clearUntaken(); },
     /** 暖機：8 隻都先在這個小畫布裡畫一次（看不到的 1×1 區域），佔角時才不會卡一下 */
     async warm(ids) {
-      const gltfs = await Promise.all(ids.map(id => loadModel(id).catch(() => null)));
-      const tmp = new THREE.Group();
-      gltfs.forEach(g => { if (g) tmp.add(modelActor(g, 2.2, new THREE.Vector3(0, 0, 1)).group); });
-      const vis = [...slots.values()].map(sl => sl.root.visible);
-      slots.forEach(sl => { sl.root.visible = false; });
-      scene.add(tmp);
-      try {
-        if (renderer.compileAsync) await renderer.compileAsync(scene, cam);
-        tmp.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture) renderer.initTexture(v); });
+      // 一隻一隻來：建好 → 上傳牠的貼圖（一張一張）→ 在看不到的 1×1 區域畫一次 → 拿掉，中間都讓出主執行緒
+      for (const id of ids) {
+        const gltf = await loadModel(id).catch(() => null);
+        if (!gltf) continue;
+        const grp = modelActor(gltf, 2.2, new THREE.Vector3(0, 0, 1)).group;
+        scene.add(grp);
+        if (renderer.compileAsync) await renderer.compileAsync(grp, cam, scene); // 非同步編譯（這個小畫布直接畫到螢幕，不經後製）
+        scene.remove(grp);
+        await uploadTextures(renderer, [grp]);
+        const vis = [...slots.values()].map(sl => sl.root.visible);
+        slots.forEach(sl => { sl.root.visible = false; });
+        scene.add(grp);
         renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, cam);
-      } finally {
-        scene.remove(tmp);
-        [...slots.values()].forEach((sl, i) => { sl.root.visible = vis[i]; });
+        scene.remove(grp);
+        [...slots.values()].forEach((sl, k) => { sl.root.visible = vis[k]; });
+        await yieldMain();
       }
     },
     /** 佔角的寶可夢「回到」記分板那一格 */

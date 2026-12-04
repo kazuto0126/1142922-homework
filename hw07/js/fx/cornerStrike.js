@@ -13,7 +13,7 @@ const clamp01 = x => Math.min(1, Math.max(0, x));
 const smooth = k => k * k * (3 - 2 * k);
 const span = (t, a, b) => clamp01((t - a) / (b - a));
 
-function glowTexture() {
+export function glowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)');
@@ -22,7 +22,7 @@ function glowTexture() {
 }
 
 /** 熔岩火球：白熱的核心＋裂開的岩殼＋外圈光暈 */
-function makeFireball(glowTex) {
+export function makeFireball(glowTex) {
   const g = new THREE.Group();
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.7, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false }));
   const shellGeo = new THREE.IcosahedronGeometry(0.95, 1);
@@ -40,7 +40,7 @@ function makeFireball(glowTex) {
 /** 巨浪：照真正的捲浪剖面（後坡緩升 → 浪峰 → 往前捲出的浪唇 → 內凹的浪面 → 浪腳）沿寬度方向拉出來。
  *  剖面座標 [z（往前）, y（往上）]；中間高、兩端低。 */
 const WAVE_PROFILE = [[-7, 0], [-4.5, 0.8], [-2.5, 2.2], [-1, 3.6], [0.3, 4.5], [1.5, 4.7], [2.6, 4.1], [3.2, 3.1], [2.9, 2.3], [2.2, 2.05], [1.7, 1.5], [1.6, 0.7], [2.2, 0]];
-function makeWave() {
+export function makeWave() {
   const curve = new THREE.CatmullRomCurve3(WAVE_PROFILE.map(([z, y]) => new THREE.Vector3(0, y, z)));
   const N = 70, M = 80, W = 20;
   const prof = curve.getSpacedPoints(N);
@@ -58,7 +58,7 @@ function makeWave() {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     uniforms: { uA: { value: 0 }, uT: { value: 0 } },
     vertexShader: 'varying vec2 vU; varying vec3 vN; void main(){ vU = uv; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform float uA, uT; varying vec2 vU; varying vec3 vN;

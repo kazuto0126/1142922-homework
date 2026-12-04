@@ -251,6 +251,6 @@ export function play(name, opts) {
   const fn = SOUNDS[name];
   if (!fn) throw new Error(`沒有這個音效：${name}`);
   const ctx = getCtx();
-  if (!ctx) return;
+  if (!ctx || ctx.state !== 'running') return; // 音訊引擎先建好但還沒點擊啟動時不排音效（免得點下去瞬間全部一起響）
   fn(ctx, getSfxBus(), opts || {});
 }
