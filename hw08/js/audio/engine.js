@@ -1,0 +1,140 @@
+// 音訊引擎（規格書 AUDIO_AND_VOICE_SPEC §5）。
+// 匯流排：master（壓縮器防破音）← music／sfx／voice／ambience。
+// 音檔只載入 assets/audio/manifest.json 列出的檔案；沒有的音效改用 synth.js 程序化合成，人聲沒有就不出聲（不用 TTS）。
+
+export const LEVELS = { music: 0.45, sfx: 1.0, voice: 0.9, ambience: 0.35 };
+export const DUCK = { voice: 0.2, tier3: 0.3 };
+
+const AUDIO_BASE = new URL('../../assets/audio/', import.meta.url);
+let ctx = null, master = null;
+const bus = {};
+const vol = { music: 1, sfx: 1, voice: 1, muted: false };
+let manifest = { files: [], loops: {} };
+const buffers = new Map();
+let musicSrc = null, ambienceSrc = null, voiceSrc = null;
+const lastVoice = new Map();
+
+try { Object.assign(vol, JSON.parse(localStorage.getItem('hw08-audio') || '{}')); } catch { /* 私密模式 */ }
+
+export const getCtx = () => ctx;
+export const getBus = (name) => bus[name];
+export const getVolumes = () => ({ ...vol });
+
+/** 頁面載入後的空檔先建立（暫停狀態），點擊時只要 resume */
+export function prepare() {
+  if (ctx) return ctx;
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!AC) return null;
+  ctx = new AC();
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
+  master = ctx.createGain(); master.connect(comp).connect(ctx.destination);
+  for (const k of Object.keys(LEVELS)) { bus[k] = ctx.createGain(); bus[k].connect(master); }
+  applyVolumes();
+  fetch(new URL('manifest.json', AUDIO_BASE)).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) manifest = m; }).catch(() => {});
+  return ctx;
+}
+
+export function unlock() {
+  prepare();
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+function target(k) {
+  if (vol.muted) return 0;
+  const user = k === 'ambience' ? vol.sfx : vol[k];
+  return LEVELS[k] * user;
+}
+function applyVolumes() {
+  if (!ctx) return;
+  for (const k of Object.keys(LEVELS)) bus[k].gain.setTargetAtTime(target(k), ctx.currentTime, 0.05);
+}
+export function setVolumes(v) {
+  Object.assign(vol, v);
+  try { localStorage.setItem('hw08-audio', JSON.stringify(vol)); } catch { /* 忽略 */ }
+  applyVolumes();
+}
+
+export const hasFile = (name) => manifest.files.includes(name);
+
+async function buffer(name) {
+  if (!hasFile(name) || !ctx) return null;
+  if (!buffers.has(name)) {
+    const p = fetch(new URL(`${name}.mp3`, AUDIO_BASE)).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).catch(() => null);
+    buffers.set(name, p);
+  }
+  return buffers.get(name);
+}
+
+/** 預先解碼（開始對決前呼叫，避免第一次播放延遲） */
+export function preload(names) { return Promise.all(names.filter(hasFile).map(buffer)); }
+
+/** 播放音檔；回傳 true 表示有檔案並已播放 */
+export async function playFile(name, { busName = 'sfx', gain = 1, delay = 0 } = {}) {
+  const buf = await buffer(name);
+  if (!buf || !ctx) return false;
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const g = ctx.createGain(); g.gain.value = gain;
+  src.connect(g).connect(bus[busName]);
+  src.start(ctx.currentTime + delay);
+  if (busName === 'voice') {
+    try { voiceSrc?.stop(); } catch { /* 已結束 */ }
+    voiceSrc = src;
+    duck(buf.duration + delay + 0.2, DUCK.voice);
+  }
+  return true;
+}
+
+/** 人聲台詞：同一句 15 秒內不重複；人聲比撞擊晚 0.15 秒 */
+export async function voice(name, { delay = 0.15 } = {}) {
+  if (!hasFile(`voice/${name}`)) return false;
+  const now = performance.now();
+  if (now - (lastVoice.get(name) || -1e9) < 15000) return false;
+  lastVoice.set(name, now);
+  return playFile(`voice/${name}`, { busName: 'voice', delay });
+}
+
+/** 暫時壓低音樂 */
+export function duck(seconds = 2, to = DUCK.voice) {
+  if (!ctx) return;
+  const g = bus.music.gain, now = ctx.currentTime, base = target('music');
+  g.cancelScheduledValues(now);
+  g.setTargetAtTime(base * to, now, 0.06);
+  g.setTargetAtTime(base, now + seconds, 0.4);
+}
+
+async function loop(name, busName, fadeIn = 1.5) {
+  const buf = await buffer(name);
+  if (!buf) return null;
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const lp = manifest.loops?.[name];
+  if (lp) { src.loopStart = lp.start; src.loopEnd = lp.end; }
+  const g = ctx.createGain(); g.gain.value = 0;
+  g.gain.setTargetAtTime(1, ctx.currentTime, fadeIn / 3);
+  src.connect(g).connect(bus[busName]);
+  src.start();
+  return { src, g };
+}
+
+/** 背景音樂（只用伴奏音檔；沒有檔案就不播） */
+export async function startMusic(name = 'bgm/silhouette_inst') {
+  if (musicSrc) return;
+  musicSrc = await loop(name, 'music');
+}
+export function stopMusic(fade = 1) {
+  if (!musicSrc || !ctx) return;
+  const { src, g } = musicSrc; musicSrc = null;
+  g.gain.setTargetAtTime(0, ctx.currentTime, fade / 3);
+  setTimeout(() => { try { src.stop(); } catch { /* 已停 */ } }, fade * 1000 + 200);
+}
+
+/** 環境音：有檔案用檔案，沒有用 synth 的瀑布噪音 */
+export async function startAmbience(synthFallback) {
+  if (ambienceSrc || !ctx) return;
+  ambienceSrc = (await loop('bgm/valley_ambience', 'ambience', 3)) || synthFallback?.(bus.ambience);
+}
+export function setAmbienceLevel(k) {
+  if (!ctx) return;
+  bus.ambience.gain.setTargetAtTime(target('ambience') * k, ctx.currentTime, 0.8);
+}

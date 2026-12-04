@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>HW08-1142922許舜甯</title>
+  <meta name="description" content="1142922 HW08 3D 圍棋《終結谷之弈：宿命對決》：9 路／13 路，玩家執黑先手，電腦執白後手（KataGo 神經網路）。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231b1f4a'/%3E%3Cpath d='M16 2a14 14 0 0 1 0 28z' fill='%23ff8a1f'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+  <link rel="preload" href="assets/nn/kata_b10c128.onnx" as="fetch" crossorigin>
+</head>
+<body>
+  <canvas id="stage" aria-label="終結谷 3D 棋盤"></canvas>
+
+  <!-- 封面 -->
+  <section id="cover" class="screen">
+    <canvas id="coverFx" aria-hidden="true"></canvas>
+    <div class="cover-content">
+      <p class="cover-kicker">FINAL VALLEY GO · FATEFUL CLASH</p>
+      <h1 class="cover-title">終結谷之弈</h1>
+      <p class="cover-sub">宿命對決</p>
+      <div class="cover-sides">
+        <span class="side side-black"><i></i>玩家 · 黑 · 先手</span>
+        <span class="vs">VS</span>
+        <span class="side side-white"><i></i>電腦 · 白 · 後手</span>
+      </div>
+      <div class="size-pick" role="radiogroup" aria-label="棋盤路數">
+        <button class="size-btn active" data-size="9" role="radio" aria-checked="true">9 路</button>
+        <button class="size-btn" data-size="13" role="radio" aria-checked="false">13 路</button>
+      </div>
+      <button id="startBtn" class="start-btn" disabled>載入中</button>
+      <p class="cover-note" id="coverNote">AI 引擎載入中</p>
+    </div>
+    <p class="cover-foot">1142922 · HW08 · 非營利課堂習作</p>
+  </section>
+
+  <!-- 對局 HUD -->
+  <section id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-side hud-black">
+        <span class="hud-name">玩家</span><span class="hud-role">黑 · 先手</span>
+        <span class="hud-cap">提子 <b id="capB">0</b></span>
+      </div>
+      <div class="hud-center">
+        <div class="hud-move">第 <b id="moveNum">0</b> 手</div>
+        <div class="hud-bar"><div id="hudBar"></div></div>
+        <div class="hud-turn" id="turnText">輪到你</div>
+      </div>
+      <div class="hud-side hud-white">
+        <span class="hud-cap">提子 <b id="capW">0</b></span>
+        <span class="hud-role">白 · 後手</span><span class="hud-name">電腦</span>
+      </div>
+    </div>
+    <div class="hud-toast" id="toast" aria-live="polite"></div>
+    <div class="hud-bottom">
+      <button class="hud-btn" id="btnPass" title="虛手（停一手）"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>虛手</span></button>
+      <button class="hud-btn" id="btnAura" title="勢力光暈"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>勢力</span></button>
+      <button class="hud-btn" id="btnView" title="回正視角"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg><span>回正</span></button>
+      <button class="hud-btn" id="btnResign" title="認輸"><svg viewBox="0 0 24 24"><path d="M6 21V4h10l-2 4 2 4H6"/></svg><span>認輸</span></button>
+    </div>
+  </section>
+
+  <!-- 結算 -->
+  <section id="result" class="screen hidden">
+    <div class="result-card">
+      <p class="result-kicker" id="resultKicker">終局結算</p>
+      <h2 id="resultTitle">—</h2>
+      <div class="result-score">
+        <div><span>黑（玩家）</span><b id="scoreB">0</b></div>
+        <div><span>白（電腦，含貼目 7.5）</span><b id="scoreW">0</b></div>
+      </div>
+      <p class="result-detail" id="resultDetail"></p>
+      <div class="result-actions">
+        <button class="start-btn" id="againBtn">再戰一局</button>
+        <button class="ghost-btn" id="coverBtn">回到封面</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 音量 -->
+  <div id="audioUi" class="audio-ui">
+    <button id="audioBtn" class="audio-btn" title="音量" aria-label="音量設定" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+    <div id="audioPanel" class="audio-panel hidden">
+      <label>音樂<input type="range" min="0" max="1" step="0.05" data-k="music"></label>
+      <label>音效<input type="range" min="0" max="1" step="0.05" data-k="sfx"></label>
+      <label>人聲<input type="range" min="0" max="1" step="0.05" data-k="voice"></label>
+      <button id="muteBtn" class="ghost-btn">靜音</button>
+    </div>
+  </div>
+
+  <div id="skipHint" class="skip-hint hidden">點擊畫面略過</div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
