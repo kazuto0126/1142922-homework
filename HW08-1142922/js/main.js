@@ -17,7 +17,8 @@ import { createCover } from './cover/cover.js';
 import { hardwareTier, tierSettings, bootTier, nextPixelRatio } from './core/autoQuality.js';
 import { sound } from './audio/sound.js';
 import { tween, ease } from './stage/tween.js';
-import { stormLevel } from './core/staging.js';
+import { stormLevel, nightLevel } from './core/staging.js';
+import { playMoonrise } from './fx/moonrise.js';
 
 const $ = (id) => document.getElementById(id);
 const KOMI = 7.5, AI_COLOR = WHITE, HUMAN = BLACK;
@@ -130,7 +131,11 @@ function setWinrate(summary) {
   board.setBias((0.5 - blackWin) * 2);
 }
 
-function updateStorm() { const k = stormLevel(game.moves.length, game.n); stage.setStorm(k); sound.storm(k); }
+function updateStorm() {
+  const k = stormLevel(game.moves.length, game.n);
+  stage.setStorm(k); sound.storm(k);
+  stage.setNight(nightLevel(game.moves.length, game.n));   // 每一手天色更暗一點
+}
 
 let prevAtariKey = '', prevKo = -1;
 function updateRules() {
@@ -259,7 +264,7 @@ async function startGame() {
   const size = Number(document.querySelector('.size-btn.active').dataset.size);
   game = new Game(size, KOMI);
   board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false);
-  stage.setStorm(0, true);
+  stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
   $('hudBar').style.width = '50%'; board.setBias(0);
   prevAtariKey = ''; prevKo = -1; lastSummary = null; clashResult?.clear(); clashResult = null;
 }
@@ -289,6 +294,7 @@ async function endGame() {
   const dead = deadFromOwnership(game.board, own);
   for (const p of dead) { const at = stones.remove(p); if (at) particles.burst({ at, count: 20, speed: 1.5, color: 0xffffff, size: 0.06, life: 0.5 }); }
   const s = game.score(dead);
+  await playMoonrise(stage, { onReveal: () => sound.moonrise() });
   sound.clash();
   clashResult = await clash.play({ black: s.black, white: s.white }, s.owner);
   showResult({ score: s, dead: dead.length });
@@ -329,4 +335,4 @@ $('coverBtn').onclick = () => {
 };
 
 // 開發用
-window.__hw08 = { stage, board, stones, placeFx, captureFx, ruleFx, clash, phantoms, valley, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, phantoms, valley, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
