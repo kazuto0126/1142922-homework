@@ -17,6 +17,13 @@ async function either(key, synthFn, opts) {
 
 let rainLevel = null, heartbeatTimer = 0;
 
+/** 台詞對應（規格書 AUDIO_AND_VOICE_SPEC §4）：黑＝佐助（玩家）、白＝鳴人（電腦） */
+const LINES = {
+  1: { t1: ['sasuke_chidori'], t2: ['sasuke_chidorinagashi', 'sasuke_sharingan'], t3: 'sasuke_kirin', spirit: 'itachi_spirit' },
+  2: { t1: ['naruto_rasengan'], t2: ['naruto_kagebunshin', 'naruto_rasenshuriken'], t3: 'naruto_oodama', spirit: 'jiraiya_spirit' },
+};
+const t2Turn = { 1: 0, 2: 0 };
+
 export const sound = {
   prepare: A.prepare,
   unlock: A.unlock,
@@ -43,7 +50,10 @@ export const sound = {
     if (!tier) return;
     if (tier >= 3) A.duck(3.2, A.DUCK.tier3);
     either(`cap${Math.min(3, tier)}`, () => S.capture(tier, side, pan));
-    if (tier >= 2) A.voice(side === 1 ? `sasuke_cap${tier}` : `naruto_cap${tier}`, { delay: 0.15 });
+    const L = LINES[side === 1 ? 1 : 2];
+    if (tier === 1) { if (Math.random() < 0.5) A.voice(L.t1[0], { cooldown: 8000 }); }
+    else if (tier === 2) { const list = L.t2; A.voice(list[t2Turn[side === 1 ? 1 : 2]++ % list.length], { cooldown: 0 }); }
+    else A.voiceChain([L.t3, L.spirit], { delay: 0.15, gap: 0.35 });   // 招式喊聲 → 幻影的一句
   },
 
   /** 叫吃：心跳（同一局面只響一次，冷卻 4 秒） */
@@ -74,11 +84,12 @@ export const sound = {
   clash() {
     A.duck(7, 0.35);
     either('clash', S.clash);
+    A.voiceChain(['sasuke_naruto', 'naruto_sasuke'], { delay: 0.4, gap: 0.05 });   // 終結谷互喊
   },
 
   result(playerWon) {
     either(playerWon ? 'win' : 'lose', () => S.result(playerWon));
-    A.voice(playerWon ? 'sasuke_win' : 'naruto_win', { delay: 0.6 });
+    A.voice(playerWon ? 'sasuke_victory' : 'naruto_nindo', { delay: 0.6, cooldown: 0 });
   },
 
   /** 暴風強度 0..1：雨聲、環境音 */

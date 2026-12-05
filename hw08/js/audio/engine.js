@@ -86,13 +86,30 @@ export async function playFile(name, { busName = 'sfx', gain = 1, delay = 0 } = 
   return true;
 }
 
-/** 人聲台詞：同一句 15 秒內不重複；人聲比撞擊晚 0.15 秒 */
-export async function voice(name, { delay = 0.15 } = {}) {
-  if (!hasFile(`voice/${name}`)) return false;
+/**
+ * 人聲台詞：同一句 cooldown 毫秒內不重複；人聲比撞擊晚 0.15 秒。
+ * 回傳這句的長度（秒），沒播就回傳 0（方便接下一句）。
+ */
+export async function voice(name, { delay = 0.15, cooldown = 15000 } = {}) {
+  if (!hasFile(`voice/${name}`)) return 0;
   const now = performance.now();
-  if (now - (lastVoice.get(name) || -1e9) < 15000) return false;
+  if (now - (lastVoice.get(name) || -1e9) < cooldown) return 0;
   lastVoice.set(name, now);
-  return playFile(`voice/${name}`, { busName: 'voice', delay });
+  const buf = await buffer(`voice/${name}`);
+  if (!buf) return 0;
+  await playFile(`voice/${name}`, { busName: 'voice', delay });
+  return buf.duration + delay;
+}
+
+/** 依序播放幾句台詞：前一句講完（再隔 gap 秒）才接下一句 */
+export async function voiceChain(names, { delay = 0.15, gap = 0.12 } = {}) {
+  let d0 = delay;
+  for (const n of names) {
+    const d = await voice(n, { delay: d0, cooldown: 4000 });
+    if (!d) continue;
+    await new Promise((r) => setTimeout(r, (d + gap) * 1000));
+    d0 = 0;
+  }
 }
 
 /** 暫時壓低音樂 */
