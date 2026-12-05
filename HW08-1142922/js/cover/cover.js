@@ -34,10 +34,18 @@ const SPLIT = { L13_sasuke_rope: ['L13a_sasuke_rope', 'L13b_sasuke_rope', 'L13c_
 /** 蓄力時換上的眼睛 */
 const CHARGE_SWAP = { L36_naruto_eye_L: 'L36_naruto_eye_L_sage', L36_naruto_eye_R: 'L36_naruto_eye_R_sage' };
 
-/** 直式螢幕的取景：兩人頭部約在 x 1235～2720，取 2050 寬、以 1980 為中心 */
-const FOCUS_W = 2050, FOCUS_X = 1980;
-const stem = (f) => f.replace(/\.(png|webp)$/, '');
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/**
+ * 角色層取景（畫布座標）：橫式要看到兩人全身含高舉的拳頭（身體約 x 385～3480 → 取 3000 寬、中心 1940），
+ * 直式至少看到兩人的臉（頭部約 x 1235～2720 → 取 2050 寬、中心 1980）；中間的長寬比平滑過渡。
+ * 螢幕夠寬時（例如 16:9）填滿比例本來就看得到更多，不受影響。
+ */
+const FOCUS = { wide: { w: 3000, x: 1940 }, tall: { w: 2050, x: 1980 } };
+function focusFor(aspect) {
+  const k = smooth(0.8, 1.3, aspect);
+  return { w: FOCUS.tall.w + (FOCUS.wide.w - FOCUS.tall.w) * k, x: FOCUS.tall.x + (FOCUS.wide.x - FOCUS.tall.x) * k };
+}
+const stem = (f) => f.replace(/\.(png|webp)$/, '');
 
 export function createCover(canvas) {
   const ctx = canvas.getContext('2d');
@@ -132,9 +140,10 @@ export function createCover(canvas) {
     // 背景層用「填滿」比例；角色與特效層在直式螢幕改用「兩人的臉都要看得到」的比例（橫式時兩者相同）
     const zoom = (1.03 + 0.015 * charge) * dpr;   // 稍微放大，視差移動時不露邊
     const Sbg = Math.max(w / 3840, h / 2160) * zoom;
-    const Sfg = Math.min(Math.max(w / 3840, h / 2160), w / FOCUS_W) * zoom;
+    const F = focusFor(w / h);
+    const Sfg = Math.min(Math.max(w / 3840, h / 2160), w / F.w) * zoom;
     const frame = (S, cx, cy) => [S, w * dpr / 2 - cx * S, cy - 1080 * S];
-    const BG = frame(Sbg, 1920, h * dpr / 2), FG = frame(Sfg, FOCUS_X, h * dpr * (Sfg < Sbg ? 0.5 : 0.5));
+    const BG = frame(Sbg, 1920, h * dpr / 2), FG = frame(Sfg, Sfg < Sbg ? F.x : 1920, h * dpr / 2);
     const g = gust(t);
     const fistGlow = 0.675 + 0.275 * Math.sin(t * (2 * Math.PI / 2.4));
     for (const L of layers) {
