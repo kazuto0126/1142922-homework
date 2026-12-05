@@ -83,12 +83,22 @@ const panOf = (i) => Math.max(-0.8, Math.min(0.8, board.pos(i).x / (board.half |
 // ---------- AI ----------
 const ai = new AiClient();
 ai.ready.then((r) => {
-  $('startBtn').disabled = false; $('startBtn').textContent = '開始對決';
+  $('startBtn').disabled = false; $('startBtn').querySelector('span').textContent = '開始對決';
   $('coverNote').textContent = r.mode === 'fallback' ? '神經網路無法載入，改用後備引擎' : '電腦：KataGo 神經網路引擎已就緒';
 });
 
 // ---------- 封面：鏡頭在峽谷中緩慢環繞 ----------
 const cover = createCover($('coverFx'));
+// 封面美術是不透明的整張畫：載好後封面期間暫停 3D 渲染（先畫一秒讓著色器編譯好，開場才不會卡）
+let coverPauseTimer = 0;
+function pauseBehindCover() {
+  clearTimeout(coverPauseTimer);
+  cover.onReady(() => { coverPauseTimer = setTimeout(() => { if (coverCam) stage.setPaused(true); }, 1200); });
+}
+pauseBehindCover();
+for (const [ev, on] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) {
+  $('startBtn').addEventListener(ev, () => { if (!$('startBtn').disabled) cover.setCharge(on); });
+}
 let coverCam = true;
 stage.freeCamera(true);
 stage.controls.enabled = false;
@@ -272,6 +282,8 @@ async function startGame() {
 let clashResult = null;
 $('startBtn').onclick = async () => {
   $('startBtn').disabled = true;
+  clearTimeout(coverPauseTimer); stage.setPaused(false);
+  cover.clash();
   sound.start();
   await startGame();
   $('cover').classList.add('leaving');
@@ -330,6 +342,7 @@ $('coverBtn').onclick = () => {
   $('result').classList.add('hidden'); $('hud').classList.add('hidden');
   $('cover').classList.remove('hidden', 'leaving'); cover.start();
   coverCam = true; stage.freeCamera(true); stage.controls.enabled = false;
+  cover.setCharge(false); pauseBehindCover();
   $('startBtn').disabled = false;
   game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); clashResult?.clear();
 };

@@ -1,1 +1,269 @@
-{ "layers": [] }
+{
+  "layers": [
+    {
+      "file": "L01_bg_sky.png",
+      "parallax": 0.02,
+      "breath": 0.002,
+      "phase": 0.0
+    },
+    {
+      "file": "L02_bg_mountains.png",
+      "parallax": 0.05
+    },
+    {
+      "file": "L03_bg_statue_left.png",
+      "parallax": 0.08
+    },
+    {
+      "file": "L04_bg_statue_right.png",
+      "parallax": 0.08
+    },
+    {
+      "file": "L05_bg_waterfall.png",
+      "parallax": 0.12,
+      "breath": 0.005,
+      "phase": 1.57,
+      "opacity": 0.94
+    },
+    {
+      "file": "L06_ground_rocks.png",
+      "parallax": 0.25
+    },
+    {
+      "file": "L60_glow_sasuke_aura_c.png",
+      "parallax": 0.28,
+      "blend": "add",
+      "opacity": 0.58,
+      "breath": 0.012,
+      "phase": 0.0
+    },
+    {
+      "file": "L61_glow_naruto_aura_c.png",
+      "parallax": 0.28,
+      "blend": "add",
+      "opacity": 0.58,
+      "breath": 0.012,
+      "phase": 3.14
+    },
+    {
+      "file": "L60_glow_sasuke_aura_b.png",
+      "parallax": 0.295,
+      "blend": "add",
+      "opacity": 0.72,
+      "breath": 0.01,
+      "phase": 0.35
+    },
+    {
+      "file": "L61_glow_naruto_aura_b.png",
+      "parallax": 0.295,
+      "blend": "add",
+      "opacity": 0.72,
+      "breath": 0.01,
+      "phase": 3.49
+    },
+    {
+      "file": "L10_sasuke_leg_back.png",
+      "parallax": 0.295,
+      "breath": 0.004,
+      "phase": 0.0
+    },
+    {
+      "file": "L11_sasuke_robe_back.png",
+      "parallax": 0.298,
+      "breath": 0.005,
+      "phase": 0.65
+    },
+    {
+      "file": "L18_sasuke_hair_back.png",
+      "parallax": 0.308,
+      "breath": 0.005,
+      "phase": 0.85
+    },
+    {
+      "file": "L14_sasuke_arm_back.png",
+      "parallax": 0.296,
+      "breath": 0.004,
+      "phase": 0.2
+    },
+    {
+      "file": "L12_sasuke_body.png",
+      "parallax": 0.3,
+      "breath": 0.004,
+      "phase": 0.0
+    },
+    {
+      "file": "L20_sasuke_robe_front.png",
+      "parallax": 0.304,
+      "breath": 0.005,
+      "phase": 0.45
+    },
+    {
+      "file": "L13_sasuke_rope.png",
+      "parallax": 0.306,
+      "breath": 0.006,
+      "phase": 1.15
+    },
+    {
+      "file": "L16_sasuke_head.png",
+      "parallax": 0.31,
+      "breath": 0.004,
+      "phase": 0.0
+    },
+    {
+      "file": "L17_sasuke_eye_R_sharingan.png",
+      "parallax": 0.285,
+      "breath": 0.004,
+      "phase": 0.0
+    },
+    {
+      "file": "L17_sasuke_eye_L_sharingan.png",
+      "parallax": 0.285,
+      "breath": 0.004,
+      "phase": 0.0
+    },
+    {
+      "file": "L19_sasuke_hair_front.png",
+      "parallax": 0.314,
+      "breath": 0.005,
+      "phase": 0.55
+    },
+    {
+      "file": "L15_sasuke_arm_front.png",
+      "parallax": 0.312,
+      "breath": 0.004,
+      "phase": 0.0
+    },
+    {
+      "file": "L15b_fist.png",
+      "parallax": 0.316,
+      "breath": 0.004,
+      "phase": 0.0
+    },
+    {
+      "file": "L30_naruto_leg_back.png",
+      "parallax": 0.295,
+      "breath": 0.004,
+      "phase": 3.14
+    },
+    {
+      "file": "L38_naruto_headband_tails.png",
+      "parallax": 0.312,
+      "breath": 0.006,
+      "phase": 4.1
+    },
+    {
+      "file": "L33_naruto_arm_back.png",
+      "parallax": 0.296,
+      "breath": 0.004,
+      "phase": 3.34
+    },
+    {
+      "file": "L32_naruto_jacket_tatters.png",
+      "parallax": 0.306,
+      "breath": 0.006,
+      "phase": 3.95
+    },
+    {
+      "file": "L31_naruto_body.png",
+      "parallax": 0.3,
+      "breath": 0.004,
+      "phase": 3.14
+    },
+    {
+      "file": "L39_naruto_leg_front.png",
+      "parallax": 0.305,
+      "breath": 0.004,
+      "phase": 3.14
+    },
+    {
+      "file": "L35_naruto_head.png",
+      "parallax": 0.31,
+      "breath": 0.004,
+      "phase": 3.14
+    },
+    {
+      "file": "L36_naruto_eye_L.png",
+      "parallax": 0.285,
+      "breath": 0.004,
+      "phase": 3.14
+    },
+    {
+      "file": "L36_naruto_eye_R.png",
+      "parallax": 0.285,
+      "breath": 0.004,
+      "phase": 3.14
+    },
+    {
+      "file": "L37_naruto_hair.png",
+      "parallax": 0.314,
+      "breath": 0.005,
+      "phase": 3.69
+    },
+    {
+      "file": "L34_naruto_arm_front.png",
+      "parallax": 0.312,
+      "breath": 0.004,
+      "phase": 3.14
+    },
+    {
+      "file": "L34b_fist.png",
+      "parallax": 0.316,
+      "breath": 0.004,
+      "phase": 3.14
+    },
+    {
+      "file": "L50_fx_water_left.png",
+      "parallax": 0.34,
+      "breath": 0.006,
+      "phase": 0.4,
+      "opacity": 0.95
+    },
+    {
+      "file": "L51_fx_water_right.png",
+      "parallax": 0.34,
+      "breath": 0.006,
+      "phase": 3.54,
+      "opacity": 0.95
+    },
+    {
+      "file": "L63_glow_rim_left.png",
+      "parallax": 0.325,
+      "blend": "add",
+      "opacity": 0.5,
+      "breath": 0.006,
+      "phase": 0.0
+    },
+    {
+      "file": "L64_glow_rim_right.png",
+      "parallax": 0.325,
+      "blend": "add",
+      "opacity": 0.5,
+      "breath": 0.006,
+      "phase": 3.14
+    },
+    {
+      "file": "L60_glow_sasuke_aura_a.png",
+      "parallax": 0.32,
+      "blend": "add",
+      "opacity": 0.68,
+      "breath": 0.01,
+      "phase": 0.0
+    },
+    {
+      "file": "L61_glow_naruto_aura_a.png",
+      "parallax": 0.32,
+      "blend": "add",
+      "opacity": 0.68,
+      "breath": 0.01,
+      "phase": 3.14
+    },
+    {
+      "file": "L62_glow_clash_core.png",
+      "parallax": 0.325,
+      "blend": "add",
+      "opacity": 0.82,
+      "breath": 0.014,
+      "phase": 1.57
+    }
+  ]
+}

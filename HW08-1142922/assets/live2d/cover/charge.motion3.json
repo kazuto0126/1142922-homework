@@ -1,0 +1,72 @@
+{
+  "Version": 3,
+  "Meta": {
+    "Duration": 1.2,
+    "Fps": 60.0,
+    "Loop": false,
+    "AreBeziersRestricted": true,
+    "CurveCount": 4,
+    "TotalSegmentCount": 8,
+    "TotalPointCount": 12,
+    "UserDataCount": 0,
+    "TotalUserDataSize": 0
+  },
+  "Curves": [
+    {
+      "Target": "Parameter",
+      "Id": "ParamFistGlow",
+      "Segments": [
+        0.0,
+        0.4,
+        0,
+        0.5,
+        1.0,
+        0,
+        1.2,
+        1.0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamBodyAngleX",
+      "Segments": [
+        0.0,
+        0.0,
+        0,
+        0.45,
+        -4.5,
+        0,
+        1.2,
+        -3.8
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamSharingan",
+      "Segments": [
+        0.0,
+        0.0,
+        0,
+        0.35,
+        1.0,
+        0,
+        1.2,
+        1.0
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Id": "ParamSageMode",
+      "Segments": [
+        0.0,
+        0.0,
+        0,
+        0.35,
+        1.0,
+        0,
+        1.2,
+        1.0
+      ]
+    }
+  ]
+}
