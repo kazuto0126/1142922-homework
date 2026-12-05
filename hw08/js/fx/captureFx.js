@@ -7,10 +7,56 @@ import { BOARD_Y } from '../stage/board.js';
 import { tween, ease, wait } from '../stage/tween.js';
 
 import { captureTier } from '../core/staging.js';
+import { loadModel } from '../stage/models.js';
 export { captureTier };
 
 export function createCaptureFx({ stage, board, particles, placeFx, phantoms, valley }) {
   const group = new THREE.Group(); stage.scene.add(group);
+
+  // ---- 三階碎岩（美術交付 debris_rocks.glb：rock_0～rock_5；沒有就不出現） ----
+  let rockProtos = null;
+  loadModel('debris_rocks').then((g) => {
+    if (!g) return;
+    rockProtos = [];
+    g.scene.traverse((o) => { if (o.isMesh && /^rock_/.test(o.name)) rockProtos.push(o); });
+  });
+  const flying = new Set();
+  stage.onFrame((dt) => {
+    for (const r of flying) {
+      r.t += dt;
+      r.v.y -= 9.8 * dt;
+      r.m.position.addScaledVector(r.v, dt);
+      r.m.rotation.x += r.spin.x * dt; r.m.rotation.y += r.spin.y * dt; r.m.rotation.z += r.spin.z * dt;
+      const floor = BOARD_Y + r.radius;
+      if (r.m.position.y < floor && Math.abs(r.m.position.x) < board.half * 1.6 && Math.abs(r.m.position.z) < board.half * 1.6) {
+        r.m.position.y = floor;
+        if (r.v.y < -1) { r.v.y *= -0.35; r.v.x *= 0.6; r.v.z *= 0.6; r.spin.multiplyScalar(0.6); }
+        else { r.v.set(r.v.x * 0.9, 0, r.v.z * 0.9); r.spin.multiplyScalar(0.9); }
+      }
+      // 1.8 秒後縮小沉入光中
+      const k = Math.max(0, (r.t - 1.8) / 0.5);
+      r.m.scale.setScalar(r.s * (1 - k));
+      if (k >= 1 || r.m.position.y < -20) { group.remove(r.m); flying.delete(r); }
+    }
+  });
+  function debris(c) {
+    if (!rockProtos?.length) return;
+    for (let i = 0; i < 9; i++) {
+      const proto = rockProtos[i % rockProtos.length];
+      const m = new THREE.Mesh(proto.geometry, proto.material);
+      m.castShadow = true; m.receiveShadow = true;
+      if (!proto.geometry.boundingSphere) proto.geometry.computeBoundingSphere();
+      const s = (board.cell * (0.28 + Math.random() * 0.22)) / proto.geometry.boundingSphere.radius;
+      m.scale.setScalar(s);
+      const a = (i / 9) * Math.PI * 2 + Math.random() * 0.5, sp = 2.2 + Math.random() * 2.4;
+      m.position.copy(c).setY(BOARD_Y + 0.3).add(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(board.cell * 0.4));
+      m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      group.add(m);
+      flying.add({ m, s, t: 0, radius: proto.geometry.boundingSphere.radius * s * 0.7,
+        v: new THREE.Vector3(Math.cos(a) * sp, 3.5 + Math.random() * 3, Math.sin(a) * sp),
+        spin: new THREE.Vector3((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12) });
+    }
+  }
 
   function centroid(points) {
     const c = new THREE.Vector3();
@@ -107,6 +153,7 @@ export function createCaptureFx({ stage, board, particles, placeFx, phantoms, va
     placeFx.shockRing(c, board.half * 2.4, 900, side === BLACK ? 0xe8f1ff : 0xfff3c4, side === BLACK ? 0x8f7cff : 0xff8a1f, side === BLACK ? 0 : 14);
     board.pulse(1.5);
     shatter(points, side);
+    debris(c);
     await Promise.all([slow, cam, ph]);
     tween(500, (k) => { stage.grade.uniforms.uChroma.value = 1 - k; });
   }
@@ -131,5 +178,5 @@ export function createCaptureFx({ stage, board, particles, placeFx, phantoms, va
     if (tier === 3) { await tier3(points, side); return tier; }
     return 0;
   }
-  return { play };
+  return { play, /** 開發用 */ get debrisCount() { return flying.size; }, get debrisReady() { return !!rockProtos?.length; } };
 }
