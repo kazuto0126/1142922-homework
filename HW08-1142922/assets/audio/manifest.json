@@ -1,6 +1,27 @@
 {
   "files": [
-    "bgm/silhouette_inst"
+    "bgm/silhouette_inst",
+    "bgm/valley_ambience",
+    "voice/battle_start",
+    "voice/itachi_spirit",
+    "voice/jiraiya_spirit",
+    "voice/naruto_kagebunshin",
+    "voice/naruto_nindo",
+    "voice/naruto_oodama",
+    "voice/naruto_rasengan",
+    "voice/naruto_rasenshuriken",
+    "voice/naruto_sasuke",
+    "voice/sasuke_chidori",
+    "voice/sasuke_chidorinagashi",
+    "voice/sasuke_kirin",
+    "voice/sasuke_naruto",
+    "voice/sasuke_sharingan",
+    "voice/sasuke_victory"
   ],
-  "loops": {}
+  "loops": {
+    "bgm/valley_ambience": {
+      "start": 0.03,
+      "end": 60.95
+    }
+  }
 }
