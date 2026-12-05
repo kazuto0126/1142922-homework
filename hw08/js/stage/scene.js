@@ -170,9 +170,9 @@ function makeEnvironment(renderer) {
     sunP.position.copy(sunDir).multiplyScalar(40).setY(Math.max(1, sunDir.y * 40 + 3)); sunP.lookAt(0, 0, 0);
     const after = Math.max(0, Math.min(1, (sunDir.y + 0.3) / 0.3));   // 太陽沉下後地平線的殘照
     sunP.material.color.setRGB(1.0, 0.66 - 0.25 * (1 - keySun), 0.38 - 0.24 * (1 - keySun)).multiplyScalar(3.0 * keySun + 1.1 * after * (1 - keySun));
-    const sideK = 1.6 * (1 - 0.45 * night);
-    leftP.material.color.set(0x8f7cff).multiplyScalar(sideK);
-    rightP.material.color.set(0xff8a1f).multiplyScalar(sideK);
+    const sideK = 0.35 * (1 - 0.45 * night);
+    leftP.material.color.set(0x8f7cff).lerp(c.set(0x9aa0b8), 0.5).multiplyScalar(sideK);
+    rightP.material.color.set(0xff8a1f).lerp(c.set(0xb8aa9a), 0.5).multiplyScalar(sideK);
     topP.material.color.copy(c.set(0xdde4ff).lerp(new THREE.Color(0x6f82b8), night)).multiplyScalar(1.0 - 0.65 * night + 0.25 * moon);
     moonP.material.color.setRGB(0.75, 0.84, 1.0).multiplyScalar(2.6 * moon * (1 - storm * 0.8));
     const next = pmrem.fromScene(env, 0.04);
@@ -192,12 +192,13 @@ const GRADE = {
       vec3 c;
       if (uChroma > 0.0) { vec2 o = q * uChroma * 0.012; c = vec3(texture2D(tDiffuse, vUv + o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - o).b); }
       else c = texture2D(tDiffuse, vUv).rgb;
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.38);
+      // 電影感調色：柔和的 S 曲線、暗部偏青、亮部偏暖、整體飽和度收斂（高光更收），黑位留一點空氣感
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.24);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c *= mix(vec3(0.9, 0.96, 1.08), vec3(1.06, 1.0, 0.92), smoothstep(0.12, 0.7, l));
+      c *= mix(vec3(0.93, 0.99, 1.04), vec3(1.04, 1.0, 0.95), smoothstep(0.08, 0.65, l));
       float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(vec3(l2), c, 1.14 - 0.22 * smoothstep(0.7, 1.0, l2));
-      c = c * 0.965 + vec3(0.008, 0.01, 0.02);
+      c = mix(vec3(l2), c, 0.9 - 0.25 * smoothstep(0.6, 1.0, l2));
+      c = c * 0.97 + vec3(0.006, 0.008, 0.012);
       c *= 1.0 - uVignette * smoothstep(0.32, 0.85, length(q * vec2(1.0, 0.85)) * 1.15);
       c += (hash(vUv * 913.0 + fract(uTime) * 61.0) - 0.5) * uGrain;
       if (uImpact > 0.0) {
@@ -229,9 +230,9 @@ function makeRain() {
         vec3 p = position;
         float fall = mod(p.y - uTime * (22.0 + aSeed * 8.0), 30.0) - 6.0;
         p.y = fall + aEnd * 0.9;
+        p.xz += floor((uCam.xz - position.xz) / 60.0 + 0.5) * 60.0;   // 用雨滴本身的位置決定繞回（兩端一起，不會拉出橫線）
         p.x += aEnd * 0.18;
-        p.xz += floor((uCam.xz - p.xz) / 60.0 + 0.5) * 60.0;
-        vA = step(aSeed, uAmount) * (0.25 + aEnd * 0.35);
+        vA = step(aSeed, uAmount) * (0.1 + aEnd * 0.2);
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: 'uniform vec3 uTint; varying float vA; void main(){ if (vA <= 0.0) discard; gl_FragColor = vec4(uTint * vA, 1.0); }',
@@ -278,8 +279,9 @@ export function createScene(canvas) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun); scene.add(sun.target);
   const fill = new THREE.DirectionalLight(0xc8d4ff, 0.55); fill.position.set(-3, 12, 14); scene.add(fill);
-  const rimL = new THREE.PointLight(0x8f7cff, 55, 26, 1.6); rimL.position.set(-9, 4, -2); scene.add(rimL);
-  const rimR = new THREE.PointLight(0xff8a1f, 55, 26, 1.6); rimR.position.set(9, 4, -2); scene.add(rimR);
+  // 陣營光：只當邊緣光用（從後方斜打，勾出棋子、石像的輪廓，不把盤面染色）
+  const rimL = new THREE.PointLight(0x8f7cff, 5, 22, 1.8); rimL.position.set(-8, 3.2, -9); scene.add(rimL);
+  const rimR = new THREE.PointLight(0xff8a1f, 5, 22, 1.8); rimR.position.set(8, 3.2, -9); scene.add(rimR);
   const boltLight = new THREE.DirectionalLight(0xbcd0ff, 0); boltLight.position.set(-10, 30, -20); scene.add(boltLight);
   // 天光：太陽下山後，天空最亮的是瀑布後方的殘照，再來是雲後的月光。從那個方向打一盞不投影的柔光。
   // 這個場景的岩石主要靠逆光的光澤顯出質感，所以光要從後方來（從正面打幾乎沒有效果）。
@@ -297,7 +299,7 @@ export function createScene(canvas) {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.5, 0.82);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.12, 1.3);   // 只讓真正的高光（電流、月亮、閃電）發光，不要整片霧化
   let bloomScale = 1;
   const bloomSetSize = bloom.setSize.bind(bloom);
   bloom.setSize = (w, h) => bloomSetSize(Math.max(2, Math.round(w * bloomScale)), Math.max(2, Math.round(h * bloomScale)));
@@ -400,7 +402,7 @@ export function createScene(canvas) {
     skyKey.intensity = (2.6 * t1 * (1 - key.sun) * (1 - 0.55 * t2) + 0.7 * t2 + 0.5 * moon) * (1 - 0.5 * s);
     fill.color.copy(LC.fillDusk).lerp(LC.fillNight, night);
     fill.intensity = 0.55 - 0.12 * night;
-    rimL.intensity = rimR.intensity = 55 + 20 * night;
+    rimL.intensity = rimR.intensity = 5 + 3 * night;
     scene.environmentIntensity = 0.7 - 0.25 * t2 + 0.1 * moon;
     boltLight.intensity = flick * (3.2 + 1.5 * night);
     tmpA.copy(fogDusk).lerp(FOG.tw, t1).lerp(tmpB.copy(FOG.night).lerp(FOG.moonlit, moon), t2);

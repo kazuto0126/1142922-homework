@@ -6,45 +6,74 @@ export const BOARD_Y = 0.36;          // 盤面高度（棋子底部）
 
 export function cellSize(n) { return n === 9 ? 0.74 : 0.6; }
 
-function gridTexture(n, px = 2048) {
+/** 格線圖：glow 模式黑底白線（發光鑲嵌）；groove 模式白底、線條處是柔和的凹槽（凹凸貼圖，看起來是刻進石頭裡） */
+function gridTexture(n, px = 2048, mode = 'glow') {
   const c = document.createElement('canvas'); c.width = c.height = px;
   const x = c.getContext('2d');
-  x.fillStyle = '#000'; x.fillRect(0, 0, px, px);
+  const groove = mode === 'groove';
+  x.fillStyle = groove ? '#fff' : '#000'; x.fillRect(0, 0, px, px);
+  if (groove) x.filter = `blur(${px / 1100}px)`;
   const margin = px * (0.6 / (n - 1 + 1.2)), step = (px - 2 * margin) / (n - 1);
-  x.strokeStyle = '#fff'; x.lineCap = 'square';
+  x.strokeStyle = groove ? '#000' : '#fff'; x.lineCap = 'square';
   for (let k = 0; k < n; k++) {
-    const w = k === 0 || k === n - 1 ? px / 420 : px / 700;
+    const w = (k === 0 || k === n - 1 ? px / 420 : px / 700) * (groove ? 2.2 : 1);
     x.lineWidth = w;
     x.beginPath(); x.moveTo(margin, margin + k * step); x.lineTo(px - margin, margin + k * step); x.stroke();
     x.beginPath(); x.moveTo(margin + k * step, margin); x.lineTo(margin + k * step, px - margin); x.stroke();
   }
   const stars = n === 9 ? [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]] : [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]];
-  x.fillStyle = '#fff';
-  for (const [a, b] of stars) { x.beginPath(); x.arc(margin + a * step, margin + b * step, px / 160, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = groove ? '#000' : '#fff';
+  for (const [a, b] of stars) { x.beginPath(); x.arc(margin + a * step, margin + b * step, px / (groove ? 120 : 160), 0, Math.PI * 2); x.fill(); }
   // 外框的查克拉刻線
   x.lineWidth = px / 900; x.globalAlpha = 0.6;
   x.strokeRect(margin * 0.45, margin * 0.45, px - margin * 0.9, px - margin * 0.9);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const t = new THREE.CanvasTexture(c); if (!groove) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   return t;
+}
+
+/** 圓角倒角的石板（ExtrudeGeometry），上表面在 y = 0 */
+function slabGeometry(w, d, h, r = 0.14, bevel = 0.05) {
+  const s = new THREE.Shape(), x0 = -w / 2 + bevel, z0 = -d / 2 + bevel, x1 = w / 2 - bevel, z1 = d / 2 - bevel, rr = Math.max(0.01, r - bevel);
+  s.moveTo(x0 + rr, z0); s.lineTo(x1 - rr, z0); s.quadraticCurveTo(x1, z0, x1, z0 + rr); s.lineTo(x1, z1 - rr); s.quadraticCurveTo(x1, z1, x1 - rr, z1);
+  s.lineTo(x0 + rr, z1); s.quadraticCurveTo(x0, z1, x0, z1 - rr); s.lineTo(x0, z0 + rr); s.quadraticCurveTo(x0, z0, x0 + rr, z0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: h - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 6 });
+  g.rotateX(Math.PI / 2); g.translate(0, -bevel, 0);
+  // 用世界座標當 UV（各面紋理比例一致）
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + p.getY(i) * 0.7) * 0.16, (p.getZ(i) - p.getY(i) * 0.7) * 0.16);
+  g.computeVertexNormals();
+  return g;
 }
 
 export function createBoard(stage) {
   const root = new THREE.Group();
   stage.scene.add(root);
-  const stone = graniteTextures({ seed: 51, tint: 0x4d4a55, repeat: 2, moss: 0.0 });
-  const slabMat = new THREE.MeshStandardMaterial({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.6, roughnessMap: stone.rough, roughness: 0.9, metalness: 0.05, color: 0xb8b4c4 });
-  const gridMat = new THREE.MeshStandardMaterial({ color: 0x15161f, roughness: 0.55, metalness: 0.1, emissive: 0xc9d6ff, emissiveIntensity: 0.55, transparent: false });
-  let slab = null, face = null, barrier = null, n = 9, cell = cellSize(9), half = 0;
+  // 盤身：深色玄武岩，打磨過、帶一層薄薄的亮面（反射天色）；盤面同一塊石頭，格線是刻進去再嵌入微光
+  const stone = graniteTextures({ seed: 51, tint: 0x3b3940, repeat: 1, moss: 0.0 });
+  const slabMat = new THREE.MeshPhysicalMaterial({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.25, roughnessMap: stone.rough, roughness: 0.62, metalness: 0.0,
+    color: 0x5e5b63, clearcoat: 0.55, clearcoatRoughness: 0.3 });
+  const faceStone = graniteTextures({ seed: 53, tint: 0x45424b, repeat: 1, moss: 0.0 });
+  const gridMat = new THREE.MeshPhysicalMaterial({ map: faceStone.map, roughnessMap: faceStone.rough, roughness: 0.5, metalness: 0.0, color: 0x6a6670,
+    clearcoat: 0.5, clearcoatRoughness: 0.38, bumpScale: 2.2, emissive: 0xd8c8a0, emissiveIntensity: 0.2 });
+  const bronze = new THREE.MeshStandardMaterial({ color: 0xb08a55, metalness: 1, roughness: 0.34 });
+  let slab = null, face = null, barrier = null, frame = null, n = 9, cell = cellSize(9), half = 0;
 
   function build(size) {
     n = size; cell = cellSize(n); half = (cell * (n - 1 + 1.2)) / 2;
-    if (slab) { root.remove(slab, face, barrier); slab.geometry.dispose(); face.geometry.dispose(); barrier.geometry.dispose(); gridMat.emissiveMap?.dispose(); }
-    slab = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 0.3, 0.34, half * 2 + 0.3), slabMat);
-    slab.position.y = BOARD_Y - 0.19; slab.castShadow = true; slab.receiveShadow = true;
-    const grid = gridTexture(n);
-    gridMat.emissiveMap = grid; gridMat.map = null; gridMat.needsUpdate = true;
+    if (slab) { root.remove(slab, face, barrier, frame); slab.geometry.dispose(); face.geometry.dispose(); barrier.geometry.dispose(); frame.traverse((o) => o.geometry?.dispose()); gridMat.emissiveMap?.dispose(); gridMat.bumpMap?.dispose(); }
+    const W = half * 2 + 0.3;
+    slab = new THREE.Mesh(slabGeometry(W, W, 0.36), slabMat);
+    slab.position.y = BOARD_Y - 0.008; slab.castShadow = true; slab.receiveShadow = true;
+    gridMat.emissiveMap = gridTexture(n); gridMat.bumpMap = gridTexture(n, 2048, 'groove'); gridMat.needsUpdate = true;
+    // 盤面外圈的青銅鑲邊
+    frame = new THREE.Group();
+    const fw = 0.035, fh = 0.012, fo = half + 0.07;
+    for (const [sx, sz, lx, lz] of [[0, -fo, fo * 2 + fw, fw], [0, fo, fo * 2 + fw, fw], [-fo, 0, fw, fo * 2 - fw], [fo, 0, fw, fo * 2 - fw]]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(lx, fh, lz), bronze);
+      b.position.set(sx, BOARD_Y - 0.01, sz); b.receiveShadow = true; frame.add(b);
+    }
     face = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), gridMat);
-    face.rotation.x = -Math.PI / 2; face.position.y = BOARD_Y - 0.015; face.receiveShadow = true;
+    face.rotation.x = -Math.PI / 2; face.position.y = BOARD_Y - 0.006; face.receiveShadow = true;
     // 結界光幕：盤面四周半透明的 Fresnel 光牆
     const R = (half + 0.2) * Math.SQRT2, bgeo = new THREE.CylinderGeometry(R, R, 0.7, 4, 1, true);
     bgeo.rotateY(Math.PI / 4);
@@ -61,7 +90,7 @@ export function createBoard(stage) {
         }`,
     }));
     barrier.position.y = BOARD_Y + 0.15;
-    root.add(slab, face, barrier);
+    root.add(slab, face, barrier, frame);
   }
   build(9);
 

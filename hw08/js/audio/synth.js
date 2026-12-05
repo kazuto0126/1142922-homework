@@ -231,12 +231,82 @@ export function waterfall(dest) {
   return { src: s, g };
 }
 
-/** 雨聲（隨暴風強度）：回傳 setLevel(k) */
+/**
+ * 雨聲（隨暴風強度）：回傳 setLevel(k)。
+ * 不再用高通白噪音（那會蓋掉落子聲）。改成預先合成一段 6 秒、可無縫循環的立體聲雨：
+ *  - 雨幕：粉紅噪音，只留 250 Hz～4.5 kHz，帶慢速起伏（像一陣一陣的雨）
+ *  - 雨滴：上千顆落在水面的「啵」（短促上滑的正弦）與落在石頭上的細碎「嗒」，隨機左右
+ * 再分成「近處雨滴」與「遠處雨幕」兩層，暴風越強遠處那層越厚；整體留在中低頻，
+ * 2.5 kHz 以上刻意壓低，讓落子的電流聲、劈啪聲永遠浮在雨上面。
+ */
+let rainBuf = null;
+function rainBuffer(ctx) {
+  if (rainBuf) return rainBuf;
+  const sr = ctx.sampleRate, len = Math.floor(sr * 6), fade = Math.floor(sr * 0.4);
+  const buf = ctx.createBuffer(2, len + fade, sr);
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  let seed = 12345; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  // 雨幕：Paul Kellet 粉紅噪音 → 一階高通 250 Hz、低通 4.5 kHz，兩聲道獨立
+  for (const ch of [L, R]) {
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, hp = 0, prev = 0, lp = 0;
+    const aH = Math.exp(-2 * Math.PI * 250 / sr), aL = 1 - Math.exp(-2 * Math.PI * 4500 / sr);
+    for (let i = 0; i < ch.length; i++) {
+      const w = rnd() * 2 - 1;
+      b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+      b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+      hp = aH * (hp + pink - prev); prev = pink;
+      lp += aL * (hp - lp);
+      const swell = 0.8 + 0.2 * Math.sin((i / len) * Math.PI * 2 * 3 + (ch === R ? 1.3 : 0));
+      ch[i] = lp * 0.55 * swell;
+    }
+  }
+  // 雨滴：水面的「啵」（共振上滑）＋石面的「嗒」（極短的帶通噪音）
+  const drops = 6 * 260;
+  for (let d = 0; d < drops; d++) {
+    const at = Math.floor(rnd() * len), pan = rnd(), near = rnd() < 0.18;
+    const amp = (near ? 0.16 : 0.05) * (0.4 + rnd() * 0.6);
+    const gl = Math.cos(pan * Math.PI / 2) * amp, gr = Math.sin(pan * Math.PI / 2) * amp;
+    if (rnd() < 0.55) {
+      const f0 = 900 + rnd() * 1600, f1 = f0 * (1.4 + rnd() * 0.8), dur = Math.floor(sr * (0.008 + rnd() * 0.02));
+      let ph = 0;
+      for (let k = 0; k < dur; k++) {
+        const u = k / dur, f = f0 + (f1 - f0) * u; ph += 2 * Math.PI * f / sr;
+        const v = Math.sin(ph) * Math.exp(-u * 5) * Math.min(1, k / 24);
+        const j = (at + k) % len; L[j] += v * gl; R[j] += v * gr;
+      }
+    } else {
+      const dur = Math.floor(sr * (0.002 + rnd() * 0.004)); let z = 0;
+      for (let k = 0; k < dur; k++) {
+        const w = rnd() * 2 - 1; z = z * 0.55 + w * 0.45;   // 去掉最尖的高頻
+        const v = z * Math.exp(-k / dur * 4) * 0.7;
+        const j = (at + k) % len; L[j] += v * gl; R[j] += v * gr;
+      }
+    }
+  }
+  // 無縫循環：尾端多算的 fade 長度淡入到開頭
+  for (const ch of [L, R]) for (let k = 0; k < fade; k++) { const u = k / fade; ch[k] = ch[k] * u + ch[len + k] * (1 - u); }
+  const out = ctx.createBuffer(2, len, sr);
+  out.copyToChannel(L.subarray(0, len), 0); out.copyToChannel(R.subarray(0, len), 1);
+  rainBuf = out;
+  return out;
+}
+
 export function rain(dest) {
   const ctx = getCtx(); if (!ctx) return () => {};
-  const s = ctx.createBufferSource(); s.buffer = noise(ctx); s.loop = true; s.playbackRate.value = 1.3;
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
-  const g = ctx.createGain(); g.gain.value = 0;
-  s.connect(hp).connect(g).connect(dest); s.start();
-  return (k) => g.gain.setTargetAtTime(0.35 * k, ctx.currentTime, 1);
+  const buf = rainBuffer(ctx);
+  // 近處：原速，壓掉 2.5 kHz 以上（落子聲的頻段讓出來）
+  const near = ctx.createBufferSource(); near.buffer = buf; near.loop = true;
+  const shelf = ctx.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 2500; shelf.gain.value = -9;
+  const gNear = ctx.createGain(); gNear.gain.value = 0;
+  near.connect(shelf).connect(gNear).connect(dest); near.start(0, 0);
+  // 遠處：降速、低通，變成厚重的「嘩——」
+  const far = ctx.createBufferSource(); far.buffer = buf; far.loop = true; far.playbackRate.value = 0.62;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.5;
+  const gFar = ctx.createGain(); gFar.gain.value = 0;
+  far.connect(lp).connect(gFar).connect(dest); far.start(0, 2.7);
+  return (k) => {
+    gNear.gain.setTargetAtTime(0.45 * Math.min(1, k * 1.4), ctx.currentTime, 1.2);
+    gFar.gain.setTargetAtTime(0.6 * k * k, ctx.currentTime, 1.5);
+  };
 }

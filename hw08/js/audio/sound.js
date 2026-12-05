@@ -11,6 +11,7 @@ const SFX = {
 };
 
 async function either(key, synthFn, opts) {
+  A.duckAmbience(key === 'thunder' || key === 'moonrise' ? 0.8 : 0.4, key.startsWith('cap') ? 0.9 : 0.35);
   if (await A.playFile(SFX[key], opts)) return;
   synthFn();
 }
@@ -95,7 +96,7 @@ export const sound = {
   /** 暴風強度 0..1：雨聲、環境音 */
   storm(k) {
     rainLevel?.(Math.max(0, (k - 0.2) / 0.8));
-    A.setAmbienceLevel(1 + k * 0.4);
+    A.setAmbienceLevel(1 + k * 0.1);
   },
 
   stopMusic: A.stopMusic,
