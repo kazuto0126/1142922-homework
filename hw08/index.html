@@ -24,19 +24,8 @@
     <canvas id="coverFx" aria-hidden="true"></canvas>
     <h1 class="cover-logo"><img src="assets/cover/web/title_logo.webp" alt="終結谷之弈：宿命對決（FINAL VALLEY GO · FATEFUL CLASH）" width="1454" height="454"></h1>
     <div class="cover-content">
-      <div class="cover-sides">
-        <span class="side side-black"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L19.5 6.8V13.2L12 21.5L4.5 13.2V6.8L12 2.5Z"/><path d="M13.2 5.5L8.8 12.2H12.8L10.8 18.5L15.4 11.6H11.4L13.2 5.5Z"/><path d="M6.8 9.2L8.6 10.4M17.2 9.2L15.4 10.4"/></svg>玩家 · 黑 · 先手</span>
-        <span class="vs">VS</span>
-        <span class="side side-white"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6"/><path d="M12 9.4C12 6.2 14.8 3.8 18.2 4.6C16.6 6.4 16.4 8.8 14.3 10.7"/><path d="M14.25 13.3C17.0 14.9 17.7 18.5 15.3 21.0C14.5 18.7 12.6 17.3 11.9 14.6"/><path d="M9.75 13.3C7.0 14.9 3.5 13.7 2.5 10.4C4.9 10.9 7.0 9.9 9.7 10.7"/><path d="M12 2.5A9.5 9.5 0 0 1 20.6 7.8M20.2 16.8A9.5 9.5 0 0 1 11.2 21.5M4.2 17.4A9.5 9.5 0 0 1 4.8 5.8"/></svg>電腦 · 白 · 後手</span>
-      </div>
-      <div class="size-pick" role="radiogroup" aria-label="棋盤路數">
-        <button class="size-btn active" data-size="9" role="radio" aria-checked="true">9 路</button>
-        <button class="size-btn" data-size="13" role="radio" aria-checked="false">13 路</button>
-      </div>
       <button id="startBtn" class="start-btn framed" disabled><svg class="frame" preserveAspectRatio="none" viewBox="0 0 260 56" aria-hidden="true"><path d="M14 4H246L256 14V42L246 52H14L4 42V14L14 4Z"/><path d="M18 9H72M188 9H242M18 47H72M188 47H242" opacity="0.55"/><path d="M10 28L17 22V34L10 28ZM250 28L243 22V34L250 28Z"/></svg><span>載入中</span></button>
-      <p class="cover-note" id="coverNote">AI 引擎載入中</p>
     </div>
-    <p class="cover-foot">1142922 · HW08 · 非營利課堂習作</p>
   </section>
 
   <!-- 對局 HUD -->
@@ -55,6 +44,10 @@
         <span class="hud-cap">提子 <b id="capW">0</b></span>
         <span class="hud-role">白 · 後手</span><span class="hud-name">電腦</span>
       </div>
+    </div>
+    <div class="hud-size" role="radiogroup" aria-label="棋盤路數（切換會重新開局）">
+      <button class="size-btn active" data-size="9" role="radio" aria-checked="true">9 路</button>
+      <button class="size-btn" data-size="13" role="radio" aria-checked="false">13 路</button>
     </div>
     <div class="hud-toast" id="toast" aria-live="polite"></div>
     <div class="hud-bottom">

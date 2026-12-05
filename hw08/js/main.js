@@ -82,9 +82,10 @@ const panOf = (i) => Math.max(-0.8, Math.min(0.8, board.pos(i).x / (board.half |
 
 // ---------- AI ----------
 const ai = new AiClient();
+let aiMode = 'nn';
 ai.ready.then((r) => {
+  aiMode = r.mode;
   $('startBtn').disabled = false; $('startBtn').querySelector('span').textContent = '開始對決';
-  $('coverNote').textContent = r.mode === 'fallback' ? '神經網路無法載入，改用後備引擎' : '電腦：KataGo 神經網路引擎已就緒';
 });
 
 // ---------- 封面：鏡頭在峽谷中緩慢環繞 ----------
@@ -110,8 +111,22 @@ stage.onFrame((dt, t) => {
   stage.camera.lookAt(stage.controls.target);
 });
 
-document.querySelectorAll('.size-btn').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('.size-btn').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-checked', x === b); });
+// 路數切換（對局右上角）：換路數就重新開一局；已經下過棋時要按兩次確認
+let sizeArmed = 0;
+function markSize(size) {
+  document.querySelectorAll('.size-btn').forEach((x) => { const on = Number(x.dataset.size) === size; x.classList.toggle('active', on); x.setAttribute('aria-checked', on); });
+}
+document.querySelectorAll('.size-btn').forEach((b) => b.addEventListener('click', async () => {
+  const size = Number(b.dataset.size);
+  if (!game || size === game.n) return;
+  if (busy || aiThinking) { toast('等電腦下完這一手再切換', '', 1800); return; }
+  if (game.moves.length && !game.over && Date.now() - sizeArmed > 3000) { sizeArmed = Date.now(); toast(`再按一次切換成 ${size} 路（會重新開局）`, 'warn', 3000); return; }
+  sizeArmed = 0; sound.ui(); ai.stop();
+  $('result').classList.add('hidden');
+  markSize(size);
+  await startGame();
+  stage.resetView(); updateHud(); ai.ponder(game);
+  toast(`${size} 路新局：你執黑先下`, '', 2400);
 }));
 
 // ---------- 對局狀態 ----------
@@ -296,7 +311,7 @@ $('startBtn').onclick = async () => {
   $('hud').classList.remove('hidden');
   updateHud();
   ai.ponder(game);
-  toast('你執黑先下，點擊棋盤交叉點落子', '', 3000);
+  toast(aiMode === 'fallback' ? '神經網路無法載入，電腦改用後備引擎。你執黑先下' : '你執黑先下，點擊棋盤交叉點落子', '', 3000);
 };
 
 async function endGame() {
