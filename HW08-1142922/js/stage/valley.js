@@ -10,7 +10,7 @@ export const STATUE_X = 17, STATUE_Z = -33, STATUE_BASE_Y = 9;
 
 function stoneMaterial(opts = {}) {
   const t = graniteTextures(opts);
-  return new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.6, roughnessMap: t.rough, roughness: 1, metalness: 0.02 });
+  return new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.0, roughnessMap: t.rough, roughness: 1, metalness: 0.02 });
 }
 
 /** 兩側崖壁＋瀑布所在的背壁：帶雜訊起伏的盒狀地形 */
@@ -41,47 +41,119 @@ function makeCliffs() {
   return g;
 }
 
+/**
+ * 平面鏡反射（同 three.js Reflector 的做法）：每幀從河面對稱的位置再拍一次場景，
+ * 解析度只用畫面的 scale 倍；用斜切近裁面把水面以下的東西切掉。
+ */
+function makeMirror(mesh, scale = 0.5) {
+  const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 0 });
+  const cam = new THREE.PerspectiveCamera();
+  const N = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), C = new THREE.Vector3(), rot = new THREE.Matrix4(), look = new THREE.Vector3();
+  const view = new THREE.Vector3(), target = new THREE.Vector3(), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4();
+  const texMat = new THREE.Matrix4(), size = new THREE.Vector2();
+  const state = { enabled: true, scale };
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    if (!state.enabled || camera.isOrthographicCamera || camera.userData.isMirror) return;
+    P.setFromMatrixPosition(mesh.matrixWorld); C.setFromMatrixPosition(camera.matrixWorld);
+    view.subVectors(P, C); if (view.dot(N) > 0) return;
+    view.reflect(N).negate().add(P);
+    rot.extractRotation(camera.matrixWorld);
+    look.set(0, 0, -1).applyMatrix4(rot).add(C);
+    target.subVectors(P, look).reflect(N).negate().add(P);
+    cam.position.copy(view); cam.up.set(0, 1, 0).applyMatrix4(rot).reflect(N); cam.lookAt(target);
+    cam.far = camera.far; cam.updateMatrixWorld(); cam.projectionMatrix.copy(camera.projectionMatrix);
+    cam.userData.isMirror = true;
+    texMat.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(mesh.matrixWorld);
+    plane.setFromNormalAndCoplanarPoint(N, P).applyMatrix4(cam.matrixWorldInverse);
+    clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+    const e = cam.projectionMatrix.elements;
+    q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+    clip.multiplyScalar(2 / clip.dot(q));
+    e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1 - 0.003; e[14] = clip.w;
+    renderer.getDrawingBufferSize(size);
+    const w = Math.max(2, Math.round(size.x * state.scale)), h = Math.max(2, Math.round(size.y * state.scale));
+    if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+    const u = mesh.material.uniforms; u.uTexMat.value.copy(texMat);
+    mesh.visible = false;
+    const prevRT = renderer.getRenderTarget(), prevShadow = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(rt); renderer.state.buffers.depth.setMask(true);
+    if (renderer.autoClear === false) renderer.clear();
+    renderer.render(scene, cam);
+    renderer.shadowMap.autoUpdate = prevShadow;
+    renderer.setRenderTarget(prevRT);
+    mesh.visible = true;
+  };
+  return { texture: rt.texture, state };
+}
+
 function makeRiver() {
   const geo = new THREE.PlaneGeometry(26, 110, 1, 1); geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uStorm: { value: 0 }, uBolt: { value: 0 }, uNight: { value: 0 },
-      uSkyRef: { value: new THREE.Color(0.95, 0.55, 0.32) }, uKeyDir: { value: new THREE.Vector3(0.18, 0.07, -1).normalize() }, uKeyCol: { value: new THREE.Color(1, 0.7, 0.4) } }]),
-    vertexShader: `varying vec3 vPos; varying vec2 vUv;
+      uSkyRef: { value: new THREE.Color(0.95, 0.55, 0.32) }, uKeyDir: { value: new THREE.Vector3(0.18, 0.07, -1).normalize() }, uKeyCol: { value: new THREE.Color(1, 0.7, 0.4) },
+      tReflect: { value: null }, uTexMat: { value: new THREE.Matrix4() }, uHasRef: { value: 0 }, uAmb: { value: new THREE.Color(0.3, 0.25, 0.3) } }]),
+    vertexShader: `uniform mat4 uTexMat; varying vec3 vPos; varying vec4 vRef;
       #include <fog_pars_vertex>
-      void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position,1.0); vPos = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+      void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vPos = wp.xyz; vRef = uTexMat * vec4(position, 1.0);
+      vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform float uTime, uStorm, uBolt, uNight; uniform vec3 uSkyRef, uKeyDir, uKeyCol; varying vec3 vPos; varying vec2 vUv;
+    fragmentShader: `uniform float uTime, uStorm, uBolt, uNight, uHasRef; uniform vec3 uSkyRef, uKeyDir, uKeyCol, uAmb; uniform sampler2D tReflect;
+      varying vec3 vPos; varying vec4 vRef;
       #include <fog_pars_fragment>
-      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+      float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y); }
+      // 水面高度：河水由瀑布往鏡頭方向（+z）流，越細的波流得越快；暴雨時更碎
+      float height(vec2 p){
+        float t = uTime, s = 1.0 + uStorm * 0.8;
+        float h = noise(p * vec2(0.55, 0.22) - vec2(0.0, t * 0.9)) * 0.5;
+        h += noise(p * vec2(1.3, 0.62) + vec2(t * 0.15, -t * 1.7)) * 0.25;
+        h += noise(p * vec2(3.1, 1.9) + vec2(-t * 0.3, -t * 2.6)) * 0.13 * s;
+        h += noise(p * vec2(7.3, 5.1) + vec2(t * 0.5, -t * 3.6)) * 0.07 * s;
+        return h;
+      }
       void main(){
         vec3 V = normalize(cameraPosition - vPos);
-        vec2 q = vPos.xz * vec2(0.8, 0.35) + vec2(0.0, uTime * 2.2);
-        vec2 q2 = vPos.xz * vec2(1.7, 0.9) + vec2(uTime * 0.3, uTime * 3.1);
-        vec2 rip = vec2(noise(q) + noise(q2) - 1.0, noise(q + 5.1) + noise(q2 + 2.7) - 1.0);
-        vec3 N = normalize(vec3(rip.x * 0.35, 1.0, rip.y * 0.35));
-        float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-        vec3 deep = mix(mix(vec3(0.03, 0.12, 0.16), vec3(0.008, 0.025, 0.04), uNight), vec3(0.02, 0.05, 0.08) * (1.0 - 0.6 * uNight), uStorm);
-        vec3 col = mix(deep, uSkyRef, fres * 0.45);
-        // 主光（夕陽或月亮）在水面上的反光：細碎的高光拉成一條光路
-        vec3 R = reflect(-V, N);
-        float rk = max(dot(R, uKeyDir), 0.0);
-        float spec = pow(rk, mix(120.0, 420.0, uNight));
-        float glint = pow(rk, 60.0) * smoothstep(0.83, 0.93, noise(vPos.xz * 6.0 + vec2(uTime * 1.7, uTime * 2.9)));   // 月光碎成一條細碎的光路
-        col += uKeyCol * (spec * mix(1.2, 0.5, uNight) + glint * mix(0.4, 1.6, uNight));
-        // 瀑布下方與河道上的白色湍流（夜裡變成暗銀色）
-        float foamBase = smoothstep(-28.0, -40.0, vPos.z) * 0.8;
-        float streak = smoothstep(0.62, 0.9, noise(vec2(vPos.x * 1.2, vPos.z * 0.25 + uTime * 2.5)));
-        col += vec3(0.75, 0.85, 0.9) * (1.0 - 0.72 * uNight) * (foamBase * noise(q2 * 2.0) + streak * 0.08);
-        col += vec3(0.5, 0.6, 0.85) * uBolt * 0.25;
+        float dist = length(cameraPosition - vPos);
+        float e = 0.04;
+        vec2 p = vPos.xz;
+        float h0 = height(p), hx = height(p + vec2(e, 0.0)), hz = height(p + vec2(0.0, e));
+        float amp = mix(0.55, 0.85, uStorm) / (1.0 + dist * 0.015);       // 遠處的細波看不清，法線收平（不會閃）
+        vec3 N = normalize(vec3(-(hx - h0) / e * amp, 1.0, -(hz - h0) / e * amp));
+        float NV = max(dot(N, V), 0.0);
+        float F = 0.025 + 0.975 * pow(1.0 - NV, 5.0);
+        // 反射：真的鏡像（崖壁、石像、天空、月亮），依法線擾動
+        vec2 ruv = vRef.xy / vRef.w + N.xz * 0.06;
+        vec3 refl = uHasRef > 0.5 ? texture2D(tReflect, ruv).rgb : uSkyRef;
+        // 水體：深處吸收；淺淺透出一點環境色
+        vec3 deep = mix(mix(vec3(0.012, 0.05, 0.06), vec3(0.004, 0.01, 0.018), uNight), vec3(0.012, 0.022, 0.03), uStorm);
+        vec3 body = deep + uAmb * 0.05 * (0.5 + h0);
+        vec3 col = mix(body, refl, clamp(F * 1.35 + 0.05, 0.0, 1.0));
+        // 主光（夕陽或月亮）的反光：GGX 式的窄高光＋細碎光點
+        vec3 H = normalize(V + uKeyDir);
+        float NH = max(dot(N, H), 0.0), rough = mix(0.06, 0.03, uNight);
+        float a2 = rough * rough, dd = NH * NH * (a2 - 1.0) + 1.0;
+        float spec = a2 / (3.14159 * dd * dd) * F;
+        col += uKeyCol * min(spec, 40.0) * 0.08;
+        // 瀑布下方的白色湍流與河面的泡沫條紋（夜裡變成暗銀色）
+        float foamZone = smoothstep(-28.0, -39.0, vPos.z);
+        float churn = noise(p * vec2(1.6, 1.1) - vec2(0.0, uTime * 3.2)) * noise(p * 3.7 - vec2(uTime * 0.4, uTime * 4.1));
+        float streak = smoothstep(0.7, 0.95, noise(vec2(p.x * 1.4, p.y * 0.22 - uTime * 1.2))) * smoothstep(0.55, 0.75, h0);
+        float foam = clamp(foamZone * smoothstep(0.12, 0.45, churn) + streak * 0.22, 0.0, 1.0);
+        vec3 foamCol = uAmb * 0.9 + uKeyCol * 0.12;
+        col = mix(col, foamCol, foam * 0.75);
+        col += vec3(0.5, 0.6, 0.85) * uBolt * 0.2 * (F + 0.2);
         gl_FragColor = vec4(col, 1.0);
         #include <fog_fragment>
       }`,
   });
   const m = new THREE.Mesh(geo, mat);
   m.position.set(0, RIVER_Y, -5);
+  m.userData.mirror = makeMirror(m, 0.5);
+  mat.uniforms.tReflect.value = m.userData.mirror.texture;
+  mat.uniforms.uHasRef.value = 1;
   return m;
 }
 
@@ -235,20 +307,27 @@ function makePlatform() {
   return g;
 }
 
-/** 碎岩散落在河中 */
+/** 河中的岩石：被水磨圓的大石頭，一半泡在水裡（水線以下由河面遮住），濕的表面帶一點光澤 */
 function makeBoulders() {
   const g = new THREE.Group();
-  const mat = stoneMaterial({ seed: 41, tint: 0x5c584f, repeat: 1, moss: 0.5 });
+  const t = graniteTextures({ seed: 41, tint: 0x4a4740, repeat: 1, moss: 0.55 });
+  const mat = new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughnessMap: t.rough, roughness: 0.62, metalness: 0.0, color: 0x9a968e });
   let s = 9; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const lump = (x, y, z, k) => Math.sin(x * 1.7 + k) * Math.sin(y * 2.1 + k * 2) * Math.sin(z * 1.9 + k * 3) * 0.5
+    + Math.sin(x * 4.3 + y * 3.1 + k) * 0.12 + Math.sin(z * 5.7 - x * 2.3 + k * 1.7) * 0.08;
   for (let i = 0; i < 26; i++) {
-    const geo = new THREE.IcosahedronGeometry(0.6 + r() * 1.8, 1);
-    const p = geo.attributes.position;
-    for (let k = 0; k < p.count; k++) p.setXYZ(k, p.getX(k) * (0.8 + r() * 0.4), p.getY(k) * (0.5 + r() * 0.3), p.getZ(k) * (0.8 + r() * 0.4));
+    const R = 0.7 + r() * 1.9, k = r() * 10;
+    const geo = new THREE.IcosahedronGeometry(1, 4);
+    const p = geo.attributes.position, sx = 0.85 + r() * 0.5, sy = 0.45 + r() * 0.3, sz = 0.85 + r() * 0.5;
+    for (let v = 0; v < p.count; v++) {
+      const x = p.getX(v), y = p.getY(v), z = p.getZ(v), d = 1 + lump(x, y, z, k) * 0.35;
+      p.setXYZ(v, x * d * sx * R, Math.max(y, -0.35) * d * sy * R, z * d * sz * R);
+    }
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mat);
     const x = (r() - 0.5) * 22, z = -36 + r() * 60;
     if (Math.abs(x) < 8 && z > -9 && z < 9) continue;
-    m.position.set(x, RIVER_Y + 0.1, z); m.rotation.set(r() * 3, r() * 3, r() * 3);
+    m.position.set(x, RIVER_Y - R * sy * 0.25, z); m.rotation.y = r() * 6.28;
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   }
@@ -304,6 +383,9 @@ export function createValley(stage) {
     ru.uSkyRef.value.copy(c1).lerp(c2.copy(skyStorm).multiplyScalar(1 - 0.7 * t2), storm);
     ru.uKeyDir.value.copy(stage.lights.sun.position).sub(stage.lights.sun.target.position).normalize();
     ru.uKeyCol.value.copy(stage.lights.sun.color).multiplyScalar(stage.lights.sun.intensity / 2.2);
+    ru.uAmb.value.copy(stage.lights.hemi.color).multiplyScalar(stage.lights.hemi.intensity);
+    const q = stage.getQuality?.();
+    river.userData.mirror.state.scale = q && q.shadows === false ? 0.35 : 0.5;   // 最低畫質時反射解析度再降一點
     fall.material.uniforms.uTime.value = t; fall.material.uniforms.uStorm.value = storm;
     // 瀑布與水霧：黃昏暖白 → 夜裡冷藍（月出後轉成銀藍）
     fall.material.uniforms.uLight.value.copy(white).lerp(twFall, t1).lerp(c2.copy(nightFall).lerp(moonFall, moon), t2);

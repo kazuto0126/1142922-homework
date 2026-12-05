@@ -11,6 +11,7 @@ const bus = {};
 const vol = { music: 1, sfx: 1, voice: 1, muted: false };
 let manifest = { files: [], loops: {} };
 const buffers = new Map();
+let ambDuck = null;
 let musicSrc = null, ambienceSrc = null, voiceSrc = null;
 const lastVoice = new Map();
 
@@ -30,6 +31,8 @@ export function prepare() {
   comp.threshold.value = -10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
   master = ctx.createGain(); master.connect(comp).connect(ctx.destination);
   for (const k of Object.keys(LEVELS)) { bus[k] = ctx.createGain(); bus[k].connect(master); }
+  // 環境音（雨、瀑布）多一級閃避用的增益：每次有音效時短暫讓開
+  ambDuck = ctx.createGain(); bus.ambience.disconnect(); bus.ambience.connect(ambDuck).connect(master);
   applyVolumes();
   fetch(new URL('manifest.json', AUDIO_BASE)).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) manifest = m; }).catch(() => {});
   return ctx;
@@ -110,6 +113,15 @@ export async function voiceChain(names, { delay = 0.15, gap = 0.12 } = {}) {
     await new Promise((r) => setTimeout(r, (d + gap) * 1000));
     d0 = 0;
   }
+}
+
+/** 音效出聲時讓環境音（雨、瀑布）短暫退開：to 是退到幾成、hold 秒後回來 */
+export function duckAmbience(to = 0.45, hold = 0.35) {
+  if (!ctx || !ambDuck) return;
+  const g = ambDuck.gain, now = ctx.currentTime;
+  g.cancelScheduledValues(now);
+  g.setTargetAtTime(to, now, 0.015);
+  g.setTargetAtTime(1, now + hold, 0.35);
 }
 
 /** 暫時壓低音樂 */
