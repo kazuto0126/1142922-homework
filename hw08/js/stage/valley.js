@@ -45,13 +45,14 @@ function makeRiver() {
   const geo = new THREE.PlaneGeometry(26, 110, 1, 1); geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uStorm: { value: 0 }, uBolt: { value: 0 } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uStorm: { value: 0 }, uBolt: { value: 0 }, uNight: { value: 0 },
+      uSkyRef: { value: new THREE.Color(0.95, 0.55, 0.32) }, uKeyDir: { value: new THREE.Vector3(0.18, 0.07, -1).normalize() }, uKeyCol: { value: new THREE.Color(1, 0.7, 0.4) } }]),
     vertexShader: `varying vec3 vPos; varying vec2 vUv;
       #include <fog_pars_vertex>
       void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position,1.0); vPos = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform float uTime, uStorm, uBolt; varying vec3 vPos; varying vec2 vUv;
+    fragmentShader: `uniform float uTime, uStorm, uBolt, uNight; uniform vec3 uSkyRef, uKeyDir, uKeyCol; varying vec3 vPos; varying vec2 vUv;
       #include <fog_pars_fragment>
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
@@ -62,16 +63,18 @@ function makeRiver() {
         vec2 rip = vec2(noise(q) + noise(q2) - 1.0, noise(q + 5.1) + noise(q2 + 2.7) - 1.0);
         vec3 N = normalize(vec3(rip.x * 0.35, 1.0, rip.y * 0.35));
         float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-        vec3 deep = mix(vec3(0.03, 0.12, 0.16), vec3(0.02, 0.05, 0.08), uStorm);
-        vec3 skyRef = mix(vec3(0.95, 0.55, 0.32), vec3(0.18, 0.22, 0.3), uStorm);
-        vec3 col = mix(deep, skyRef, fres * 0.45);
-        vec3 sun = normalize(vec3(0.18, 0.07, -1.0));
-        float spec = pow(max(dot(reflect(-V, N), sun), 0.0), 120.0);
-        col += vec3(1.0, 0.7, 0.4) * spec * 1.2 * (1.0 - uStorm);
-        // 瀑布下方與河道上的白色湍流
+        vec3 deep = mix(mix(vec3(0.03, 0.12, 0.16), vec3(0.008, 0.025, 0.04), uNight), vec3(0.02, 0.05, 0.08) * (1.0 - 0.6 * uNight), uStorm);
+        vec3 col = mix(deep, uSkyRef, fres * 0.45);
+        // 主光（夕陽或月亮）在水面上的反光：細碎的高光拉成一條光路
+        vec3 R = reflect(-V, N);
+        float rk = max(dot(R, uKeyDir), 0.0);
+        float spec = pow(rk, mix(120.0, 420.0, uNight));
+        float glint = pow(rk, 60.0) * smoothstep(0.83, 0.93, noise(vPos.xz * 6.0 + vec2(uTime * 1.7, uTime * 2.9)));   // 月光碎成一條細碎的光路
+        col += uKeyCol * (spec * mix(1.2, 0.5, uNight) + glint * mix(0.4, 1.6, uNight));
+        // 瀑布下方與河道上的白色湍流（夜裡變成暗銀色）
         float foamBase = smoothstep(-28.0, -40.0, vPos.z) * 0.8;
         float streak = smoothstep(0.62, 0.9, noise(vec2(vPos.x * 1.2, vPos.z * 0.25 + uTime * 2.5)));
-        col += vec3(0.75, 0.85, 0.9) * (foamBase * noise(q2 * 2.0) + streak * 0.08);
+        col += vec3(0.75, 0.85, 0.9) * (1.0 - 0.72 * uNight) * (foamBase * noise(q2 * 2.0) + streak * 0.08);
         col += vec3(0.5, 0.6, 0.85) * uBolt * 0.25;
         gl_FragColor = vec4(col, 1.0);
         #include <fog_fragment>
@@ -83,20 +86,20 @@ function makeRiver() {
 }
 
 function makeWaterfall() {
-  const H = 17, W = 11;
+  const H = 11.6, W = 11;   // 從背壁缺口的岩唇（y≈4.5）落到河面
   const geo = new THREE.PlaneGeometry(W, H, 24, 24);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, Math.pow((H / 2 - y) / H, 2) * 2.2); } // 上方往前凸出、往下垂落
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uStorm: { value: 0 } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uStorm: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) } }]),
     vertexShader: `varying vec2 vUv;
       #include <fog_pars_vertex>
       void main(){ vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform float uTime, uStorm; varying vec2 vUv;
+    fragmentShader: `uniform float uTime, uStorm; uniform vec3 uLight; varying vec2 vUv;
       #include <fog_pars_fragment>
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
@@ -109,12 +112,13 @@ function makeWaterfall() {
         vec3 col = mix(vec3(0.7, 0.85, 0.92), vec3(1.0), smoothstep(0.55, 0.9, flow));
         col = mix(col, col * vec3(0.45, 0.5, 0.6), uStorm * 0.6);
         col *= mix(1.0, 1.25, smoothstep(0.3, 0.0, uv.y)); // 底部水霧較亮
+        col *= uLight;
         gl_FragColor = vec4(col, a * 0.92);
         #include <fog_fragment>
       }`,
   });
   const m = new THREE.Mesh(geo, mat);
-  m.position.set(0, RIVER_Y + H / 2 - 0.3, FALL_Z + 0.5);
+  m.position.set(0, RIVER_Y + H / 2 - 0.3, FALL_Z - 1.6);   // 頂端貼著岩唇
   return m;
 }
 
@@ -285,13 +289,28 @@ export function createValley(stage) {
   stage.scene.add(root);
 
   let eyeGlow = { left: 0, right: 0 };
-  stage.onFrame((dt, t, storm) => {
-    river.material.uniforms.uTime.value = t; river.material.uniforms.uStorm.value = storm;
-    river.material.uniforms.uBolt.value = stage.sky.material.uniforms.uBolt.value;
+  const dusk = new THREE.Color(1, 0.8, 0.65), nightTint = new THREE.Color(0.2, 0.25, 0.38), moonTint = new THREE.Color(0.46, 0.55, 0.78);
+  const skyDusk = new THREE.Color(0.95, 0.55, 0.32), skyTw = new THREE.Color(0.38, 0.26, 0.4), skyNight = new THREE.Color(0.05, 0.08, 0.14), skyMoon = new THREE.Color(0.12, 0.17, 0.28), skyStorm = new THREE.Color(0.18, 0.22, 0.3);
+  const c1 = new THREE.Color(), c2 = new THREE.Color(), white = new THREE.Color(1, 1, 1);
+  const twFall = new THREE.Color(0.74, 0.68, 0.82), nightFall = new THREE.Color(0.3, 0.36, 0.52), moonFall = new THREE.Color(0.62, 0.7, 0.95), twMist = new THREE.Color(0.6, 0.5, 0.62);
+  stage.onFrame((dt, t, storm, w) => {
+    const night = w?.night ?? 0, moon = w?.moon ?? 0;
+    const t1 = Math.min(1, night / 0.55), t2 = Math.max(0, Math.min(1, (night - 0.45) / 0.55));
+    const ru = river.material.uniforms;
+    ru.uTime.value = t; ru.uStorm.value = storm; ru.uNight.value = night;
+    ru.uBolt.value = stage.sky.material.uniforms.uBolt.value;
+    c1.copy(skyDusk).lerp(skyTw, t1).lerp(c2.copy(skyNight).lerp(skyMoon, moon), t2);
+    ru.uSkyRef.value.copy(c1).lerp(c2.copy(skyStorm).multiplyScalar(1 - 0.7 * t2), storm);
+    ru.uKeyDir.value.copy(stage.lights.sun.position).sub(stage.lights.sun.target.position).normalize();
+    ru.uKeyCol.value.copy(stage.lights.sun.color).multiplyScalar(stage.lights.sun.intensity / 2.2);
     fall.material.uniforms.uTime.value = t; fall.material.uniforms.uStorm.value = storm;
+    // 瀑布與水霧：黃昏暖白 → 夜裡冷藍（月出後轉成銀藍）
+    fall.material.uniforms.uLight.value.copy(white).lerp(twFall, t1).lerp(c2.copy(nightFall).lerp(moonFall, moon), t2);
     mist.material.uniforms.uTime.value = t;
-    mist.material.uniforms.uTint.value.setRGB(1 - storm * 0.45, 0.8 - storm * 0.2, 0.65 + storm * 0.05);
-    platform.userData.runes.material.opacity = 0.5 + Math.sin(t * 1.3) * 0.12;
+    c1.copy(dusk).lerp(twMist, t1).lerp(c2.copy(nightTint).lerp(moonTint, moon), t2);
+    mist.material.uniforms.uTint.value.copy(c1).lerp(c2.setRGB(0.55, 0.6, 0.7).multiplyScalar(1 - 0.6 * t2), storm);
+    // 查克拉刻紋：天越黑越亮
+    platform.userData.runes.material.opacity = (0.5 + Math.sin(t * 1.3) * 0.12) * (1 + 0.55 * night);
     for (const k of ['left', 'right']) {
       const e = statues[k].eyes;
       if (!e) continue;

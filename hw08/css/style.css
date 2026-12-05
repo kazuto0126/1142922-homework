@@ -21,20 +21,21 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 
 /* ---------- 封面 ---------- */
 .screen { position: fixed; inset: 0; display: grid; place-items: center; }
-#cover { background: radial-gradient(ellipse at 50% 46%, rgba(11, 14, 22, 0) 0%, rgba(11, 14, 22, .55) 70%, rgba(11, 14, 22, .9) 100%); transition: opacity .9s ease; }
+#cover { transition: opacity .9s ease; grid-template-rows: auto 1fr auto; place-items: initial; }
+/* 美術分層上：上方暗一點襯標題，下方暗一點襯按鈕，中間留給角色 */
+#cover::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 10, 18, .5) 0%, rgba(8, 10, 18, 0) 26%, rgba(8, 10, 18, 0) 58%, rgba(8, 10, 18, .78) 100%); }
 #cover.leaving { opacity: 0; pointer-events: none; }
 #coverFx { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cover-content { position: relative; text-align: center; padding: 0 16px; margin-top: 18vh; }
-.cover-kicker { font: 600 13px/1 var(--num); letter-spacing: .5em; color: var(--dim); margin: 0 0 18px; }
-.cover-title { font: 900 clamp(44px, 9vw, 108px)/1 var(--serif); margin: 0; letter-spacing: .12em;
-  background: linear-gradient(90deg, #b9adff 0%, #f4f1ff 46%, #fff6e0 54%, #ffb066 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 4px 24px rgba(0, 0, 0, .6)); }
-.cover-sub { font: 700 clamp(16px, 2.2vw, 24px)/1 var(--serif); letter-spacing: .9em; margin: 16px 0 28px; color: #dfe3f0; padding-left: .9em; }
-.cover-sides { display: flex; gap: 18px; align-items: center; justify-content: center; font-size: 14px; color: var(--dim); margin-bottom: 26px; flex-wrap: wrap; }
+.cover-logo { position: relative; z-index: 1; margin: max(10px, 2.2vh) auto 0; width: min(58vw, 760px, 66vh); line-height: 0; }
+.cover-logo img { width: 100%; height: auto; filter: drop-shadow(0 6px 30px rgba(0, 0, 0, .55)); animation: logoIn 1.4s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes logoIn { from { opacity: 0; transform: translateY(-10px) scale(.97); filter: blur(6px) drop-shadow(0 6px 30px rgba(0, 0, 0, .55)); } }
+.cover-content { position: relative; z-index: 1; grid-row: 3; text-align: center; padding: 0 16px max(40px, 6vh); }
+.cover-sides { display: flex; gap: 18px; align-items: center; justify-content: center; font-size: 14px; color: #c9cfe0; margin-bottom: 16px; flex-wrap: wrap; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
 .side { display: inline-flex; gap: 8px; align-items: center; }
-.side i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-.side-black i { background: radial-gradient(circle at 35% 35%, #4a4f6e, #0d0f1c); box-shadow: 0 0 10px var(--black); }
-.side-white i { background: radial-gradient(circle at 35% 35%, #fff, #bfe8ff); box-shadow: 0 0 10px var(--white); }
+.side svg { width: 20px; height: 20px; }
+.side-black svg { color: #b3a6ff; filter: drop-shadow(0 0 6px var(--black)); }
+.side-white svg { color: #ffb066; filter: drop-shadow(0 0 6px var(--white)); }
 .vs { font: 600 15px var(--num); letter-spacing: .3em; color: #e9ecf4; }
 .size-pick { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: 22px; background: rgba(11, 14, 22, .5); }
 .size-btn { background: none; border: 0; padding: 7px 20px; border-radius: 999px; color: var(--dim); }
@@ -44,9 +45,16 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   transition: transform .2s ease, box-shadow .3s ease, border-color .3s; }
 .start-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 28px rgba(143, 124, 255, .35), 0 0 28px rgba(255, 138, 31, .35); border-color: #fff; }
 .start-btn:disabled { opacity: .5; cursor: default; }
+/* 交付的切角框：取代圓角邊框 */
+.start-btn.framed { position: relative; width: 260px; height: 56px; padding: 0 0 0 .5em; border: 0; border-radius: 0; color: #f3f5fb;
+  background: linear-gradient(90deg, rgba(143, 124, 255, .32), rgba(255, 255, 255, .06) 50%, rgba(255, 138, 31, .32));
+  clip-path: polygon(14px 4px, 246px 4px, 256px 14px, 256px 42px, 246px 52px, 14px 52px, 4px 42px, 4px 14px); }
+.start-btn.framed .frame { position: absolute; inset: 0; width: 100%; height: 100%; color: rgba(255, 255, 255, .85); }
+.start-btn.framed span { position: relative; }
+.start-btn.framed:hover:not(:disabled) { box-shadow: none; filter: drop-shadow(0 0 14px rgba(143, 124, 255, .55)) drop-shadow(0 0 14px rgba(255, 138, 31, .55)); }
 .ghost-btn { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 12px 24px; color: var(--dim); }
-.cover-note { font-size: 12px; color: var(--dim); margin-top: 14px; min-height: 18px; }
-.cover-foot { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 11px; color: rgba(154, 162, 184, .7); letter-spacing: .1em; }
+.cover-note { font-size: 12px; color: #aab2c8; margin-top: 12px; min-height: 18px; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.cover-foot { position: absolute; z-index: 1; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 11px; color: rgba(154, 162, 184, .7); letter-spacing: .1em; }
 
 /* ---------- HUD ---------- */
 #hud { position: fixed; inset: 0; pointer-events: none; }
@@ -102,9 +110,13 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 #hud:not(.hidden) ~ .audio-ui .audio-panel { order: -1; }
 .audio-btn { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; background: rgba(11, 14, 22, .62); border: 1px solid var(--line); border-radius: 50%; backdrop-filter: blur(6px); color: var(--text); }
 .audio-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.audio-btn .mute { display: none; }
-.audio-ui.muted .audio-btn .mute { display: inline; } .audio-ui.muted .audio-btn .wave { display: none; }
+.audio-btn .ic-mute { display: none; }
+.audio-ui.muted .audio-btn .ic-mute { display: inline; } .audio-ui.muted .audio-btn .ic-vol { display: none; }
 .audio-panel { display: grid; gap: 10px; padding: 14px 16px; min-width: 200px; background: rgba(11, 14, 22, .85); border: 1px solid var(--line); border-radius: 6px; backdrop-filter: blur(8px); font-size: 13px; }
 .audio-panel label { display: grid; grid-template-columns: 3em 1fr; align-items: center; gap: 8px; color: var(--dim); }
 .audio-panel input { accent-color: var(--white); width: 100%; }
 .audio-panel .ghost-btn { padding: 6px 12px; }
+@media (max-width: 720px) {
+  .cover-logo { width: 88vw; }
+  .start-btn.framed { width: 230px; }
+}

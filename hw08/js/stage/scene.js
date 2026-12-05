@@ -7,48 +7,135 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { updateTweens, tween, ease } from './tween.js';
+import { sunElevation, keyLightMix } from '../core/staging.js';
 
 export const HOME = new THREE.Vector3(0, 11.5, 12.5);
 export const HOME_TARGET = new THREE.Vector3(0, 0, -0.6);
 export const SUN_DIR = new THREE.Vector3(0.18, 0.07, -1).normalize(); // 夕陽在瀑布正後方偏右、貼近地平線（逆光）
 
+// 月亮：在瀑布缺口正上方、左右兩尊守護石像之間（仰角約 15°）
+export const MOON_DIR = new THREE.Vector3(-0.1, 0.27, -1).normalize();
+
 function makeSky() {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, toneMapped: false, fog: false,
-    uniforms: { uTime: { value: 0 }, uStorm: { value: 0 }, uSun: { value: SUN_DIR.clone() }, uBolt: { value: 0 },
+    uniforms: { uTime: { value: 0 }, uStorm: { value: 0 }, uNight: { value: 0 }, uMoon: { value: 0 },
+      uSun: { value: SUN_DIR.clone() }, uMoonDir: { value: MOON_DIR.clone() }, uBolt: { value: 0 },
       uBoltDir: { value: new THREE.Vector3(-0.4, 0.5, -0.8).normalize() }, uFlash: { value: new THREE.Vector3() }, uDark: { value: 0 } },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `
-      varying vec3 vDir; uniform float uTime, uStorm, uBolt, uDark; uniform vec3 uSun, uBoltDir, uFlash;
+      varying vec3 vDir;
+      uniform float uTime, uStorm, uBolt, uDark, uNight, uMoon;
+      uniform vec3 uSun, uMoonDir, uBoltDir, uFlash;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      vec3 hash3(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
       float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
       float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=.5; } return v; }
+
+      // 星：方向乘上尺度後落在 3D 格子裡，每格最多一顆；星點離球面越遠越暗（自然的亮度分布）。
+      // 用螢幕導數決定最小星點大小，鏡頭移動時不會閃爍。
+      vec3 stars(vec3 d, float scale, float density, float size){
+        vec3 p = d * scale, c = floor(p), h = hash3(c);
+        if (h.x > density) return vec3(0.0);
+        vec3 sp = c + 0.25 + 0.5 * hash3(c + 17.31);
+        float dist = length(p - sp);
+        float px = max(length(fwidth(p)) * 0.7, 1e-4);
+        float r = max(size * (0.4 + h.y), px);
+        float b = exp(-dist * dist / (r * r)) * (size * size) / (r * r) * (0.25 + 1.6 * h.z * h.z);
+        float tw = 0.72 + 0.28 * sin(uTime * (1.5 + h.y * 5.0) + h.z * 60.0);
+        vec3 tint = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.68), h.y);
+        return tint * b * tw;
+      }
+
       void main(){
         vec3 d = normalize(vDir);
         float h = clamp(d.y, -0.2, 1.0), s = uStorm;
-        // 黃昏：地平線金橘 → 玫瑰紫 → 高空深靛；暴雨：灰藍 → 深藍黑
+        float t1 = smoothstep(0.0, 0.55, uNight);        // 黃昏 → 藍調時刻
+        float t2 = smoothstep(0.45, 1.0, uNight);        // 藍調時刻 → 深夜
+        float sunEl = uSun.y;
+        vec2 dh = normalize(d.xz + 1e-5), sh = normalize(uSun.xz + 1e-5);
+        float sunward = pow(dot(dh, sh) * 0.5 + 0.5, 3.0);  // 太陽那一側的地平線
+        float md = dot(d, uMoonDir);
+        float moonSky = uMoon * (1.0 - s * 0.7);
+
+        // ---- 天空漸層：黃昏、藍調時刻（日落側殘紅、對側紫藍）、深夜（月光下帶藍） ----
         vec3 duskHor = vec3(1.0, 0.52, 0.2), duskMid = vec3(0.56, 0.22, 0.32), duskTop = vec3(0.1, 0.07, 0.2);
-        vec3 stormHor = vec3(0.16, 0.19, 0.25), stormMid = vec3(0.08, 0.1, 0.15), stormTop = vec3(0.02, 0.025, 0.04);
-        vec3 hor = mix(duskHor, stormHor, s), mid = mix(duskMid, stormMid, s), top = mix(duskTop, stormTop, s);
+        vec3 twHor = mix(vec3(0.22, 0.2, 0.36), vec3(0.92, 0.36, 0.14), sunward), twMid = mix(vec3(0.13, 0.12, 0.27), vec3(0.34, 0.16, 0.26), sunward), twTop = vec3(0.035, 0.045, 0.13);
+        vec3 ntHor = mix(vec3(0.03, 0.045, 0.085), vec3(0.05, 0.078, 0.14), moonSky), ntMid = mix(vec3(0.014, 0.022, 0.048), vec3(0.022, 0.036, 0.075), moonSky), ntTop = mix(vec3(0.004, 0.007, 0.02), vec3(0.006, 0.011, 0.03), moonSky);
+        vec3 hor = mix(mix(duskHor, twHor, t1), ntHor, t2);
+        vec3 mid = mix(mix(duskMid, twMid, t1), ntMid, t2);
+        vec3 top = mix(mix(duskTop, twTop, t1), ntTop, t2);
+        vec3 stormHor = mix(vec3(0.16, 0.19, 0.25), vec3(0.035, 0.045, 0.065), t2), stormMid = mix(vec3(0.08, 0.1, 0.15), vec3(0.02, 0.026, 0.04), t2), stormTop = mix(vec3(0.02, 0.025, 0.04), vec3(0.006, 0.008, 0.014), t2);
+        hor = mix(hor, stormHor, s); mid = mix(mid, stormMid, s); top = mix(top, stormTop, s);
         vec3 col = mix(hor, mid, smoothstep(0.0, 0.22, h));
         col = mix(col, top, smoothstep(0.18, 0.75, h));
-        // 夕陽與逆光光暈（暴雨時被雲吃掉）
-        float sd = max(dot(d, uSun), 0.0), sunK = 1.0 - smoothstep(0.2, 0.75, s);
-        col += vec3(1.0, 0.68, 0.32) * (smoothstep(0.9994, 0.9997, sd) * 7.0 + pow(sd, 90.0) * 1.3 + pow(sd, 14.0) * 0.32 + pow(sd, 3.0) * 0.12) * sunK;
-        // 雲：黃昏是被夕陽鑲金邊的層雲，暴雨是壓低的厚雷雲
+        // 地平線下的殘照：太陽剛沉時日落側地平線那一圈最亮，越沉越窄越暗
+        float after = smoothstep(-0.3, -0.01, sunEl) * smoothstep(0.1, -0.02, sunEl);
+        col += vec3(1.0, 0.38, 0.12) * after * sunward * exp(-max(d.y, 0.0) * 14.0) * 0.55 * (1.0 - s);
+
+        // ---- 星空與銀河（雲、暴雨、月光都會遮掉一些） ----
+        float starK = smoothstep(0.4, 0.85, uNight) * (1.0 - s) * smoothstep(-0.02, 0.25, d.y);
+        vec3 starCol = vec3(0.0);
+        if (starK > 0.0) {   // 黃昏與暴雨時整段跳過
+        vec3 mwN = normalize(vec3(0.42, 0.5, 0.76));
+        float band = dot(d, mwN);
+        vec2 mwUv = vec2(atan(d.z, d.x) * 2.2, band * 9.0);
+        float mw = exp(-band * band / 0.03) * (0.45 + 0.55 * fbm(mwUv * 1.6)) * (1.0 - 0.75 * smoothstep(0.45, 0.75, fbm(mwUv * 3.1 + 7.0)));
+        starCol = stars(d, 230.0, 0.06, 0.09) * 1.3 + stars(d, 520.0, 0.11 + mw * 0.25, 0.07) * 0.55;
+        starCol += vec3(0.5, 0.56, 0.72) * mw * 0.06;
+        starCol *= 1.0 - uMoon * (0.15 + 0.8 * pow(max(md, 0.0), 10.0));
+        }
+
+        // ---- 夕陽本體與逆光光暈（沉到地平線下就看不到本體） ----
+        float sd = max(dot(d, uSun), 0.0), sunK = (1.0 - smoothstep(0.2, 0.75, s)) * smoothstep(-0.2, 0.02, sunEl);
+        vec3 sunTint = mix(vec3(1.0, 0.68, 0.32), vec3(1.0, 0.42, 0.16), smoothstep(0.07, -0.04, sunEl));
+        float disc = smoothstep(0.9994, 0.9997, sd) * smoothstep(-0.005, 0.012, d.y);
+        col += sunTint * (disc * 7.0 + pow(sd, 90.0) * 1.3 + pow(sd, 14.0) * 0.32 + pow(sd, 3.0) * 0.12) * sunK;
+
+        // ---- 月亮：有月海、坑洞、明暗交界與邊緣變暗的盈凸月，外圈冷色光暈 ----
+        vec3 T = normalize(cross(uMoonDir, vec3(0.0, 1.0, 0.0))), B = cross(T, uMoonDir);
+        const float MR = 0.032;
+        vec2 mu = vec2(dot(d, T), dot(d, B)) / MR;
+        float mr = length(mu);
+        float edgeW = max(fwidth(mr) * 1.2, 0.01);
+        float disk = step(0.0, md) * (1.0 - smoothstep(1.0 - edgeW, 1.0 + edgeW, mr));
+        vec3 moonBody = vec3(0.0);
+        if (disk > 0.0 && uMoon > 0.0) {   // 只有月面上的像素才算月海與坑洞（省效能）
+          vec3 mn = vec3(mu, sqrt(max(0.0, 1.0 - mr * mr)));
+          float maria = smoothstep(0.4, 0.62, fbm(mu * 1.5 + vec2(3.7, 1.3)));
+          float crater = fbm(mu * 7.0 + 11.0);
+          float albedo = 0.95 - maria * 0.45 - (crater - 0.5) * 0.22;
+          float lit = smoothstep(-0.06, 0.28, dot(mn, normalize(vec3(-0.42, 0.22, 0.88))));
+          float limb = 0.62 + 0.38 * mn.z;
+          moonBody = (vec3(1.0, 0.96, 0.88) * albedo * lit * limb * 1.05 + vec3(0.03, 0.04, 0.06) * albedo * (1.0 - lit)) * disk;
+        }
+        float mdc = max(md, 0.0);
+        vec3 moonGlow = vec3(0.7, 0.8, 1.0) * (pow(mdc, 3000.0) * 0.35 * (1.0 - disk) + pow(mdc, 400.0) * 0.26 + pow(mdc, 40.0) * 0.06 + pow(mdc, 6.0) * 0.02);
+        col = mix(col, vec3(0.0), disk * uMoon);            // 月面擋住後面的星
+        col += starCol * starK * (1.0 - disk * uMoon);
+        col += moonBody * uMoon + moonGlow * max(uMoon, 0.14 * t2) * (1.0 - s * 0.6);
+
+        // ---- 雲：黃昏金邊層雲 → 藍調時刻的暗剪影（底部殘紅）→ 夜裡被月光鑲銀邊；暴雨是厚雷雲 ----
         vec2 uv = d.xz / max(d.y + 0.25, 0.07) * 1.25 + vec2(uTime * 0.01, uTime * 0.004 + uTime * 0.02 * s);
         float n = fbm(uv), n2 = fbm(uv * 2.3 + 4.0);
-        float cover = mix(0.6, 0.3, s);
+        float cover = mix(mix(0.6, 0.56, t2), 0.3, s);
+        cover += uMoon * 0.4 * smoothstep(0.93, 0.995, md);   // 月出時月亮周圍雲散開
         float cloud = smoothstep(cover, cover + 0.3, n) * smoothstep(-0.03, 0.28, d.y);
+        float rim = smoothstep(cover, cover + 0.1, n) * (1.0 - smoothstep(cover + 0.1, cover + 0.32, n));
         vec3 cDusk = mix(vec3(0.32, 0.14, 0.2), vec3(1.0, 0.55, 0.26), pow(sd, 4.0) * (1.0 - n2 * 0.6));
-        vec3 cStorm = vec3(0.05, 0.06, 0.09) + vec3(0.12, 0.14, 0.2) * n2;
-        col = mix(col, mix(cDusk, cStorm, s), cloud * mix(0.75, 0.96, s));
-        // 閃電照亮雲層
+        vec3 cTw = mix(vec3(0.1, 0.08, 0.15), vec3(0.85, 0.3, 0.15), pow(sd, 3.0) * after * (1.0 - n2 * 0.5));
+        vec3 cNight = mix(vec3(0.022, 0.028, 0.045), vec3(0.085, 0.1, 0.15), moonSky * (1.0 - n2 * 0.8))
+          + vec3(0.6, 0.68, 0.88) * rim * (pow(mdc, 10.0) * 1.4 + 0.12) * uMoon;
+        vec3 cStorm = mix(vec3(0.05, 0.06, 0.09) + vec3(0.12, 0.14, 0.2) * n2, vec3(0.012, 0.015, 0.024) + vec3(0.03, 0.036, 0.055) * n2, t2);
+        vec3 cCol = mix(mix(mix(cDusk, cTw, t1), cNight, t2), cStorm, s);
+        col = mix(col, cCol, cloud * mix(0.75, 0.96, s));
+
+        // 閃電照亮雲層（夜裡更顯眼）
         float bd = max(dot(d, uBoltDir), 0.0);
-        col += vec3(0.62, 0.72, 1.0) * uBolt * (pow(bd, 30.0) * 1.2 + cloud * pow(bd, 4.0) * 0.6 + 0.08);
+        col += vec3(0.62, 0.72, 1.0) * uBolt * (pow(bd, 30.0) * 1.2 + cloud * pow(bd, 4.0) * (0.6 + 0.4 * t2) + 0.08);
         // 雨幕：靠近地平線的灰紗
-        col = mix(col, vec3(0.12, 0.15, 0.2), s * smoothstep(0.3, 0.0, d.y) * 0.5);
+        col = mix(col, mix(vec3(0.12, 0.15, 0.2), vec3(0.03, 0.04, 0.06), t2), s * smoothstep(0.3, 0.0, d.y) * 0.5);
         col *= 1.0 - uDark * 0.75;
         col += uFlash * smoothstep(0.0, 0.6, d.y + 0.2);
         if (d.y < 0.0) col *= 0.55;
@@ -58,21 +145,41 @@ function makeSky() {
   return new THREE.Mesh(new THREE.SphereGeometry(300, 64, 32), mat);
 }
 
+/**
+ * 環境反射（PMREM）：用天空本身＋幾塊發光板當光源。天色變化時在空檔重建（每次約數毫秒），
+ * 讓石頭、棋子的反光跟著從夕陽暖光變成月光冷光。
+ */
 function makeEnvironment(renderer) {
   const env = new THREE.Scene();
   const sky = makeSky(); sky.scale.setScalar(0.2); env.add(sky);
-  const box = (w, h, color, k, pos) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide }));
-    m.position.set(...pos); m.lookAt(0, 0, 0); env.add(m);
+  const panel = (w, h, pos) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+    m.position.set(...pos); m.lookAt(0, 0, 0); env.add(m); return m;
   };
-  box(30, 8, 0xffa860, 3.0, [6, 6, -40]);    // 夕陽
-  box(16, 12, 0x8f7cff, 1.6, [-30, 18, 0]);  // 佐助側：靛紫
-  box(16, 12, 0xff8a1f, 1.6, [30, 18, 0]);   // 鳴人側：金橘
-  box(24, 24, 0xdde4ff, 1.0, [0, 40, 10]);   // 頂光
+  const sunP = panel(30, 8, [6, 6, -40]);       // 夕陽
+  const leftP = panel(16, 12, [-30, 18, 0]);    // 佐助側：靛紫
+  const rightP = panel(16, 12, [30, 18, 0]);    // 鳴人側：金橘
+  const topP = panel(24, 24, [0, 40, 10]);      // 頂光
+  const moonP = panel(10, 10, MOON_DIR.clone().multiplyScalar(40).toArray()); // 月
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const tex = pmrem.fromScene(env, 0.04).texture;
-  pmrem.dispose();
-  return tex;
+  let rt = null;
+  const c = new THREE.Color();
+  function build({ night = 0, storm = 0, moon = 0, sunDir = SUN_DIR, keySun = 1 } = {}) {
+    const u = sky.material.uniforms;
+    u.uNight.value = night; u.uStorm.value = storm; u.uMoon.value = moon; u.uSun.value.copy(sunDir);
+    sunP.position.copy(sunDir).multiplyScalar(40).setY(Math.max(1, sunDir.y * 40 + 3)); sunP.lookAt(0, 0, 0);
+    const after = Math.max(0, Math.min(1, (sunDir.y + 0.3) / 0.3));   // 太陽沉下後地平線的殘照
+    sunP.material.color.setRGB(1.0, 0.66 - 0.25 * (1 - keySun), 0.38 - 0.24 * (1 - keySun)).multiplyScalar(3.0 * keySun + 1.1 * after * (1 - keySun));
+    const sideK = 1.6 * (1 - 0.45 * night);
+    leftP.material.color.set(0x8f7cff).multiplyScalar(sideK);
+    rightP.material.color.set(0xff8a1f).multiplyScalar(sideK);
+    topP.material.color.copy(c.set(0xdde4ff).lerp(new THREE.Color(0x6f82b8), night)).multiplyScalar(1.0 - 0.65 * night + 0.25 * moon);
+    moonP.material.color.setRGB(0.75, 0.84, 1.0).multiplyScalar(2.6 * moon * (1 - storm * 0.8));
+    const next = pmrem.fromScene(env, 0.04);
+    const old = rt; rt = next;
+    return { texture: next.texture, dispose: () => old?.dispose() };
+  }
+  return { build };
 }
 
 const GRADE = {
@@ -116,7 +223,7 @@ function makeRain() {
   geo.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uCam: { value: new THREE.Vector3() } },
+    uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uCam: { value: new THREE.Vector3() }, uTint: { value: new THREE.Color(0.62, 0.7, 0.85) } },
     vertexShader: `attribute float aSeed; attribute float aEnd; uniform float uTime, uAmount; uniform vec3 uCam; varying float vA;
       void main(){
         vec3 p = position;
@@ -127,7 +234,7 @@ function makeRain() {
         vA = step(aSeed, uAmount) * (0.25 + aEnd * 0.35);
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
-    fragmentShader: 'varying float vA; void main(){ if (vA <= 0.0) discard; gl_FragColor = vec4(vec3(0.62, 0.7, 0.85) * vA, 1.0); }',
+    fragmentShader: 'uniform vec3 uTint; varying float vA; void main(){ if (vA <= 0.0) discard; gl_FragColor = vec4(uTint * vA, 1.0); }',
   });
   const rain = new THREE.LineSegments(geo, mat);
   rain.frustumCulled = false;
@@ -145,9 +252,11 @@ export function createScene(canvas) {
   const scene = new THREE.Scene();
   const sky = makeSky();
   scene.add(sky);
-  scene.environment = makeEnvironment(renderer);
+  const envGen = makeEnvironment(renderer);
+  scene.environment = envGen.build().texture;
   scene.environmentIntensity = 0.7;
   const fogDusk = new THREE.Color(0x5a3446), fogStorm = new THREE.Color(0x141a24);
+  const FOG = { tw: new THREE.Color(0x46344f), night: new THREE.Color(0x0c1220), moonlit: new THREE.Color(0x17223b), stormNight: new THREE.Color(0x090d15) };
   scene.fog = new THREE.FogExp2(fogDusk.clone(), 0.011);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 800);
@@ -162,7 +271,8 @@ export function createScene(canvas) {
   // 燈光：夕陽主光（逆光，從瀑布方向打來）、天光、雙方陣營邊緣光、閃電光
   const hemi = new THREE.HemisphereLight(0xb0a8ff, 0x2a1a14, 0.55); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffb070, 2.6);
-  sun.position.copy(SUN_DIR).multiplyScalar(40).add(new THREE.Vector3(0, 14, 0));
+  const KEY_LIFT = new THREE.Vector3(0, 14, 0);   // 主光抬高一點，影子不會拉得太長
+  sun.position.copy(SUN_DIR).multiplyScalar(40).add(KEY_LIFT);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 5, far: 90 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
@@ -171,6 +281,17 @@ export function createScene(canvas) {
   const rimL = new THREE.PointLight(0x8f7cff, 55, 26, 1.6); rimL.position.set(-9, 4, -2); scene.add(rimL);
   const rimR = new THREE.PointLight(0xff8a1f, 55, 26, 1.6); rimR.position.set(9, 4, -2); scene.add(rimR);
   const boltLight = new THREE.DirectionalLight(0xbcd0ff, 0); boltLight.position.set(-10, 30, -20); scene.add(boltLight);
+  // 天光：太陽下山後，天空最亮的是瀑布後方的殘照，再來是雲後的月光。從那個方向打一盞不投影的柔光。
+  // 這個場景的岩石主要靠逆光的光澤顯出質感，所以光要從後方來（從正面打幾乎沒有效果）。
+  const skyKey = new THREE.DirectionalLight(0xb4acf0, 0); skyKey.position.set(6, 16, -30); scene.add(skyKey);
+  const SKY_AFTER = new THREE.Vector3(6, 16, -30), SKY_MOON = new THREE.Vector3(-4, 22, -30);
+  // 夜色用的顏色常數（每幀混色，不配置新物件）
+  const LC = {
+    sunHi: new THREE.Color(1, 0.69, 0.44), sunLow: new THREE.Color(1, 0.46, 0.24), afterglow: new THREE.Color(0.95, 0.42, 0.5), moon: new THREE.Color(0.6, 0.71, 1.0),
+    hemiSkyDusk: new THREE.Color(0xb0a8ff), hemiSkyTw: new THREE.Color(0x8c7fc0), hemiSkyNight: new THREE.Color(0x4f5f96), hemiGndDusk: new THREE.Color(0x2a1a14), hemiGndNight: new THREE.Color(0x0a0c15),
+    fillDusk: new THREE.Color(0xc8d4ff), fillNight: new THREE.Color(0x93a8ff), skyTw: new THREE.Color(0xc0a8e8), skyNight: new THREE.Color(0x7d93d8),
+  };
+  const tmpA = new THREE.Color(), tmpB = new THREE.Color(), sunDir = SUN_DIR.clone(), keyDir = new THREE.Vector3();
 
   const rain = makeRain(); scene.add(rain);
 
@@ -200,7 +321,21 @@ export function createScene(canvas) {
   resize();
 
   // 天氣狀態
-  const weather = { storm: 0, target: 0, boltTimer: 4 + Math.random() * 4, bolt: 0 };
+  const weather = { storm: 0, target: 0, stormSpeed: 0.6, night: 0, nightTarget: 0, moon: 0, moonTarget: 0, boltTimer: 4 + Math.random() * 4, bolt: 0,
+    sunDir, moonDir: MOON_DIR, key: { sun: 1, moon: 0 } };
+  const env = { night: 0, moon: 0, storm: 0, pending: false };
+  function maybeRebuildEnv() {
+    if (env.pending) return;
+    if (Math.abs(weather.night - env.night) < 0.05 && Math.abs(weather.moon - env.moon) < 0.12 && Math.abs(weather.storm - env.storm) < 0.2) return;
+    env.pending = true;
+    const run = () => {
+      env.pending = false;
+      Object.assign(env, { night: weather.night, moon: weather.moon, storm: weather.storm });
+      const r = envGen.build({ night: weather.night, storm: weather.storm, moon: weather.moon, sunDir: weather.sunDir, keySun: weather.key.sun });
+      scene.environment = r.texture; r.dispose();
+    };
+    (window.requestIdleCallback || ((f) => setTimeout(f, 50)))(run, { timeout: 600 });
+  }
   const frameFns = new Set();
   const shake = { amount: 0 };
   let paused = false, timeScale = 1, last = performance.now(), frameTimes = [];
@@ -228,8 +363,11 @@ export function createScene(canvas) {
     updateTweens(dt);
     const t = simTime;
     // 天氣平滑過渡
-    weather.storm += (weather.target - weather.storm) * Math.min(1, dt / 1000 * 0.6);
-    const s = weather.storm;
+    const k = (rate) => Math.min(1, dt / 1000 * rate);
+    weather.storm += (weather.target - weather.storm) * k(weather.stormSpeed);
+    weather.night += (weather.nightTarget - weather.night) * k(0.45);
+    weather.moon += (weather.moonTarget - weather.moon) * k(0.9);
+    const s = weather.storm, night = weather.night, moon = weather.moon;
     // 閃電：暴雨越強越頻繁
     if (s > 0.35) {
       weather.boltTimer -= dt / 1000;
@@ -238,17 +376,43 @@ export function createScene(canvas) {
     weather.bolt *= Math.pow(0.0015, dt / 1000);
     const flick = weather.bolt > 0.05 ? weather.bolt * (0.6 + 0.4 * Math.sin(t * 90)) : 0;
     const u = sky.material.uniforms;
-    u.uTime.value = t; u.uStorm.value = s; u.uBolt.value = flick;
-    sun.intensity = 2.6 * (1 - s * 0.85);
-    sun.color.setRGB(1, 0.69 - s * 0.1, 0.44 + s * 0.3);
-    hemi.intensity = 0.55 - s * 0.2;
-    boltLight.intensity = flick * 3.2;
-    scene.fog.color.copy(fogDusk).lerp(fogStorm, s);
-    scene.fog.density = 0.011 + s * 0.008;
+    // 太陽西沉：方向、顏色跟著仰角走
+    const el = sunElevation(night);
+    sunDir.set(SUN_DIR.x, 0, SUN_DIR.z).normalize().multiplyScalar(Math.cos(el)).setY(Math.sin(el));
+    u.uTime.value = t; u.uStorm.value = s; u.uBolt.value = flick; u.uNight.value = night; u.uMoon.value = moon; u.uSun.value.copy(sunDir);
+    // 主光源：日光 → 月光交接（同一盞燈，避免切換影子光源時重新編譯著色器）
+    const key = weather.key = keyLightMix({ night, moon, storm: s });
+    const iSun = 2.6 * key.sun, iMoon = 1.35 * key.moon, iKey = iSun + iMoon;
+    tmpA.copy(LC.sunHi).lerp(LC.sunLow, Math.min(1, Math.max(0, (0.07 - el) / 0.11)));
+    if (el < 0) tmpA.lerp(LC.afterglow, Math.min(1, -el / 0.1));   // 殘照：偏洋紅的暗紅
+    tmpA.lerp(tmpB.setRGB(0.75, 0.72, 0.85), s * 0.6);
+    keyDir.copy(sunDir).multiplyScalar(iSun + 1e-4).addScaledVector(MOON_DIR, iMoon).normalize();
+    sun.position.copy(keyDir).multiplyScalar(40).add(KEY_LIFT);
+    sun.intensity = iKey;
+    if (iKey > 1e-4) sun.color.copy(tmpA).multiplyScalar(iSun / iKey).add(tmpB.copy(LC.moon).multiplyScalar(iMoon / iKey));
+    const t1 = Math.min(1, night / 0.55), t2 = Math.max(0, Math.min(1, (night - 0.45) / 0.55));
+    // 天光：太陽下山後天空仍亮，靠天光撐住岩壁的細節；深夜才真正暗下來
+    hemi.color.copy(LC.hemiSkyDusk).lerp(LC.hemiSkyTw, t1).lerp(LC.hemiSkyNight, t2);
+    hemi.groundColor.copy(LC.hemiGndDusk).lerp(LC.hemiGndNight, night);
+    hemi.intensity = (0.55 - s * 0.2) * (1 + 0.35 * t1 - 0.75 * t2) + 0.2 * moon;
+    skyKey.color.copy(LC.skyTw).lerp(LC.skyNight, t2);
+    skyKey.position.copy(SKY_AFTER).lerp(SKY_MOON, t2);
+    skyKey.intensity = (2.6 * t1 * (1 - key.sun) * (1 - 0.55 * t2) + 0.7 * t2 + 0.5 * moon) * (1 - 0.5 * s);
+    fill.color.copy(LC.fillDusk).lerp(LC.fillNight, night);
+    fill.intensity = 0.55 - 0.12 * night;
+    rimL.intensity = rimR.intensity = 55 + 20 * night;
+    scene.environmentIntensity = 0.7 - 0.25 * t2 + 0.1 * moon;
+    boltLight.intensity = flick * (3.2 + 1.5 * night);
+    tmpA.copy(fogDusk).lerp(FOG.tw, t1).lerp(tmpB.copy(FOG.night).lerp(FOG.moonlit, moon), t2);
+    scene.fog.color.copy(tmpA).lerp(tmpB.copy(fogStorm).lerp(FOG.stormNight, t2), s);
+    scene.fog.density = 0.011 + s * 0.008 + night * 0.002;
+    grade.uniforms.uVignette.value = 0.42 + 0.1 * night;
+    rain.material.uniforms.uTint.value.setRGB(0.62, 0.7, 0.85).multiplyScalar(1 - 0.45 * t2);
+    maybeRebuildEnv();
     rain.material.uniforms.uTime.value = t;
     rain.material.uniforms.uAmount.value = Math.max(0, (s - 0.25) / 0.75) * quality.particles;
     rain.material.uniforms.uCam.value.copy(camera.position);
-    for (const fn of frameFns) fn(dt / 1000, t, s);
+    for (const fn of frameFns) fn(dt / 1000, t, s, weather);
     if (controls.enabled) controls.update();
     grade.uniforms.uTime.value = t;
     const fov = baseFov * lens.fov;
@@ -275,12 +439,20 @@ export function createScene(canvas) {
 
   const api = {
     renderer, scene, camera, controls, sky, bloom, grade, lens, rain,
-    lights: { sun, hemi, rimL, rimR, boltLight },
+    lights: { sun, hemi, rimL, rimR, boltLight, skyKey },
     home: { pos: HOME, target: HOME_TARGET },
     onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); },
     /** 0 黃昏 → 1 暴雨 */
     setStorm(k, instant = false) { weather.target = Math.max(0, Math.min(1, k)); if (instant) weather.storm = weather.target; },
     get storm() { return weather.storm; },
+    /** 入夜程度 0 黃昏 → 1 深夜（每手推進，平滑過渡） */
+    setNight(k, instant = false) { weather.nightTarget = Math.max(0, Math.min(1, k)); if (instant) weather.night = weather.nightTarget; },
+    /** 月亮 0 隱於雲後 → 1 完全現身 */
+    setMoon(k, instant = false) { weather.moonTarget = Math.max(0, Math.min(1, k)); if (instant) weather.moon = weather.moonTarget; },
+    /** 暴雨轉換速度（每秒的追趕比例；月出時加快讓雲散得乾脆） */
+    setStormSpeed(v = 0.6) { weather.stormSpeed = v; },
+    get weather() { return weather; },
+    moonDir: MOON_DIR,
     lightning(power = 1) {
       weather.bolt = Math.max(weather.bolt, power);
       const a = Math.random() * Math.PI * 1.2 - Math.PI * 0.6;

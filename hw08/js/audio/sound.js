@@ -7,7 +7,7 @@ const SFX = {
   cap1: 'sfx/capture_t1', cap2: 'sfx/capture_t2', cap3: 'sfx/capture_t3',
   heartbeat: 'sfx/atari_heartbeat', ko: 'sfx/ko_seal', barrier: 'sfx/barrier',
   pass: 'sfx/pass_wind', clash: 'sfx/clash', thunder: 'sfx/thunder', ui: 'sfx/ui_click',
-  win: 'sfx/result_win', lose: 'sfx/result_lose',
+  win: 'sfx/result_win', lose: 'sfx/result_lose', moonrise: 'sfx/moonrise',
 };
 
 async function either(key, synthFn, opts) {
@@ -62,6 +62,13 @@ export const sound = {
   thunder(power = 1) {
     const delay = power >= 0.85 ? 0.05 : 0.3 + Math.random() * 1.2;
     setTimeout(() => either('thunder', () => S.thunder(Math.min(1, 0.35 + power * 0.6))), delay * 1000);
+  },
+
+  /** 終局月出：雨停、音樂稍微壓低讓和弦浮出來 */
+  moonrise() {
+    A.duck(5, 0.55);
+    sound.storm(0.05);
+    either('moonrise', S.moonrise);
   },
 
   clash() {

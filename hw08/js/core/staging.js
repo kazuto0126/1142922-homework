@@ -13,6 +13,35 @@ export function stormLevel(moves, size) {
   return s * s * (3 - 2 * s);
 }
 
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** 入夜程度（0 黃昏 → 1 深夜）：開局就開始西沉，到預估手數時停在 NIGHT_CAP，最後的 1 留給終局月出 */
+export const NIGHT_CAP = 0.86;
+export function nightLevel(moves, size) {
+  const r = moves / (EXPECTED_MOVES[size] || 60);
+  return NIGHT_CAP * smooth(0.04, 1.0, r);
+}
+
+/**
+ * 太陽仰角（弧度）：黃昏時貼地約 4°，約三成手數時碰到地平線，入夜一半時在地平線下約 3°（藍調時刻），深夜約 -13°。
+ * 地平線附近變化最慢，讓「夕陽沉沒」這段停留最久。
+ */
+export function sunElevation(night) {
+  return 0.07 - 0.3 * smooth(0, 1, night);
+}
+
+/**
+ * 主光源交接：日光（暖、強、有影子）→ 月光（冷、弱）。
+ * 回傳 { sun, moon } 兩邊的權重（0..1），用來混方向、顏色、強度。
+ * 太陽沉到地平線下後逐漸淡出（殘照）；月光在雲散（moon）後才完整，雲後只有一點透光。
+ */
+export function keyLightMix({ night, moon, storm }) {
+  // 太陽沉下後還有一段殘照（地平線下約 7° 內），讓岩壁保留立體感，之後才完全交給月光
+  const sunVis = smooth(-0.13, 0.05, sunElevation(night)) * (1 - 0.85 * storm);
+  const moonVis = (0.18 * smooth(0.5, 0.9, night) + 0.82 * moon) * (1 - 0.8 * storm);
+  return { sun: sunVis, moon: moonVis };
+}
+
 /** 開場運鏡速度曲線：前 70% 緩慢環繞，最後 30% 高速俯衝並柔和煞車 */
 export function openingEase(t) {
   const inOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);

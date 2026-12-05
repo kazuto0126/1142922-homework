@@ -1,0 +1,618 @@
+{
+ "canvas": [
+  3840,
+  2160
+ ],
+ "layers": [
+  {
+   "file": "L01_bg_sky.png",
+   "parallax": 0.02,
+   "breath": 0.002,
+   "phase": 0.0,
+   "src": "L01_bg_sky.webp",
+   "x": 0,
+   "y": 0,
+   "w": 3840,
+   "h": 1617
+  },
+  {
+   "file": "L02_bg_mountains.png",
+   "parallax": 0.05,
+   "src": "L02_bg_mountains.webp",
+   "x": 0,
+   "y": 537,
+   "w": 3840,
+   "h": 1623
+  },
+  {
+   "file": "L03_bg_statue_left.png",
+   "parallax": 0.08,
+   "src": "L03_bg_statue_left.webp",
+   "x": 0,
+   "y": 312,
+   "w": 1416,
+   "h": 1848
+  },
+  {
+   "file": "L04_bg_statue_right.png",
+   "parallax": 0.08,
+   "src": "L04_bg_statue_right.webp",
+   "x": 2479,
+   "y": 301,
+   "w": 1361,
+   "h": 1859
+  },
+  {
+   "file": "L05_bg_waterfall.png",
+   "parallax": 0.12,
+   "breath": 0.005,
+   "phase": 1.57,
+   "opacity": 0.94,
+   "src": "L05_bg_waterfall.webp",
+   "x": 1216,
+   "y": 991,
+   "w": 1419,
+   "h": 1169
+  },
+  {
+   "file": "L06_ground_rocks.png",
+   "parallax": 0.25,
+   "src": "L06_ground_rocks.webp",
+   "x": 0,
+   "y": 1074,
+   "w": 3840,
+   "h": 1086
+  },
+  {
+   "file": "L60_glow_sasuke_aura_c.png",
+   "parallax": 0.28,
+   "blend": "add",
+   "opacity": 0.58,
+   "breath": 0.012,
+   "phase": 0.0,
+   "src": "L60_glow_sasuke_aura_c.webp",
+   "x": 200,
+   "y": 362,
+   "w": 2122,
+   "h": 1426
+  },
+  {
+   "file": "L61_glow_naruto_aura_c.png",
+   "parallax": 0.28,
+   "blend": "add",
+   "opacity": 0.58,
+   "breath": 0.012,
+   "phase": 3.14,
+   "src": "L61_glow_naruto_aura_c.webp",
+   "x": 1688,
+   "y": 303,
+   "w": 1977,
+   "h": 1470
+  },
+  {
+   "file": "L60_glow_sasuke_aura_b.png",
+   "parallax": 0.295,
+   "blend": "add",
+   "opacity": 0.72,
+   "breath": 0.01,
+   "phase": 0.35,
+   "src": "L60_glow_sasuke_aura_b.webp",
+   "x": 305,
+   "y": 473,
+   "w": 2001,
+   "h": 1214
+  },
+  {
+   "file": "L61_glow_naruto_aura_b.png",
+   "parallax": 0.295,
+   "blend": "add",
+   "opacity": 0.72,
+   "breath": 0.01,
+   "phase": 3.49,
+   "src": "L61_glow_naruto_aura_b.webp",
+   "x": 1718,
+   "y": 420,
+   "w": 1842,
+   "h": 1256
+  },
+  {
+   "file": "L10_sasuke_leg_back.png",
+   "parallax": 0.295,
+   "breath": 0.004,
+   "phase": 0.0,
+   "src": "L10_sasuke_leg_back.webp",
+   "x": 385,
+   "y": 1193,
+   "w": 621,
+   "h": 418
+  },
+  {
+   "file": "L11_sasuke_robe_back.png",
+   "parallax": 0.298,
+   "breath": 0.005,
+   "phase": 0.65,
+   "src": "L11_sasuke_robe_back.webp",
+   "x": 663,
+   "y": 1055,
+   "w": 473,
+   "h": 279
+  },
+  {
+   "file": "L18_sasuke_hair_back.png",
+   "parallax": 0.308,
+   "breath": 0.005,
+   "phase": 0.85,
+   "src": "L18_sasuke_hair_back.webp",
+   "x": 1178,
+   "y": 543,
+   "w": 219,
+   "h": 314
+  },
+  {
+   "file": "L14_sasuke_arm_back.png",
+   "parallax": 0.296,
+   "breath": 0.004,
+   "phase": 0.2,
+   "src": "L14_sasuke_arm_back.webp",
+   "x": 733,
+   "y": 743,
+   "w": 297,
+   "h": 233
+  },
+  {
+   "file": "L12_sasuke_body.png",
+   "parallax": 0.3,
+   "breath": 0.004,
+   "phase": 0.0,
+   "src": "L12_sasuke_body.webp",
+   "x": 912,
+   "y": 713,
+   "w": 640,
+   "h": 482
+  },
+  {
+   "file": "L20_sasuke_robe_front.png",
+   "parallax": 0.304,
+   "breath": 0.005,
+   "phase": 0.45,
+   "src": "L20_sasuke_robe_front.webp",
+   "x": 974,
+   "y": 1071,
+   "w": 500,
+   "h": 484
+  },
+  {
+   "file": "L13_sasuke_rope.png",
+   "parallax": 0.306,
+   "breath": 0.006,
+   "phase": 1.15,
+   "src": "L13_sasuke_rope.webp",
+   "x": 592,
+   "y": 1005,
+   "w": 684,
+   "h": 362
+  },
+  {
+   "file": "L16_sasuke_head.png",
+   "parallax": 0.31,
+   "breath": 0.004,
+   "phase": 0.0,
+   "src": "L16_sasuke_head.webp",
+   "x": 1235,
+   "y": 676,
+   "w": 249,
+   "h": 253
+  },
+  {
+   "file": "L17_sasuke_eye_R_sharingan.png",
+   "parallax": 0.285,
+   "breath": 0.004,
+   "phase": 0.0,
+   "src": "L17_sasuke_eye_R_sharingan.webp",
+   "x": 1328,
+   "y": 759,
+   "w": 73,
+   "h": 51
+  },
+  {
+   "file": "L17_sasuke_eye_L_sharingan.png",
+   "parallax": 0.285,
+   "breath": 0.004,
+   "phase": 0.0,
+   "src": "L17_sasuke_eye_L_sharingan.webp",
+   "x": 1397,
+   "y": 777,
+   "w": 48,
+   "h": 47
+  },
+  {
+   "file": "L19_sasuke_hair_front.png",
+   "parallax": 0.314,
+   "breath": 0.005,
+   "phase": 0.55,
+   "src": "L19_sasuke_hair_front.webp",
+   "x": 1250,
+   "y": 545,
+   "w": 254,
+   "h": 364
+  },
+  {
+   "file": "L15_sasuke_arm_front.png",
+   "parallax": 0.312,
+   "breath": 0.004,
+   "phase": 0.0,
+   "src": "L15_sasuke_arm_front.webp",
+   "x": 1429,
+   "y": 856,
+   "w": 489,
+   "h": 155
+  },
+  {
+   "file": "L15b_fist.png",
+   "parallax": 0.316,
+   "breath": 0.004,
+   "phase": 0.0,
+   "src": "L15b_fist.webp",
+   "x": 1732,
+   "y": 887,
+   "w": 187,
+   "h": 126
+  },
+  {
+   "file": "L30_naruto_leg_back.png",
+   "parallax": 0.295,
+   "breath": 0.004,
+   "phase": 3.14,
+   "src": "L30_naruto_leg_back.webp",
+   "x": 2735,
+   "y": 1084,
+   "w": 745,
+   "h": 515
+  },
+  {
+   "file": "L38_naruto_headband_tails.png",
+   "parallax": 0.312,
+   "breath": 0.006,
+   "phase": 4.1,
+   "src": "L38_naruto_headband_tails.webp",
+   "x": 2680,
+   "y": 520,
+   "w": 538,
+   "h": 192
+  },
+  {
+   "file": "L33_naruto_arm_back.png",
+   "parallax": 0.296,
+   "breath": 0.004,
+   "phase": 3.34,
+   "src": "L33_naruto_arm_back.webp",
+   "x": 2781,
+   "y": 591,
+   "w": 315,
+   "h": 311
+  },
+  {
+   "file": "L32_naruto_jacket_tatters.png",
+   "parallax": 0.306,
+   "breath": 0.006,
+   "phase": 3.95,
+   "src": "L32_naruto_jacket_tatters.webp",
+   "x": 2863,
+   "y": 923,
+   "w": 295,
+   "h": 196
+  },
+  {
+   "file": "L31_naruto_body.png",
+   "parallax": 0.3,
+   "breath": 0.004,
+   "phase": 3.14,
+   "src": "L31_naruto_body.webp",
+   "x": 2557,
+   "y": 710,
+   "w": 474,
+   "h": 480
+  },
+  {
+   "file": "L39_naruto_leg_front.png",
+   "parallax": 0.305,
+   "breath": 0.004,
+   "phase": 3.14,
+   "src": "L39_naruto_leg_front.webp",
+   "x": 2465,
+   "y": 1066,
+   "w": 496,
+   "h": 417
+  },
+  {
+   "file": "L35_naruto_head.png",
+   "parallax": 0.31,
+   "breath": 0.004,
+   "phase": 3.14,
+   "src": "L35_naruto_head.webp",
+   "x": 2435,
+   "y": 627,
+   "w": 285,
+   "h": 238
+  },
+  {
+   "file": "L36_naruto_eye_L.png",
+   "parallax": 0.285,
+   "breath": 0.004,
+   "phase": 3.14,
+   "src": "L36_naruto_eye_L.webp",
+   "x": 2461,
+   "y": 715,
+   "w": 32,
+   "h": 33
+  },
+  {
+   "file": "L36_naruto_eye_R.png",
+   "parallax": 0.285,
+   "breath": 0.004,
+   "phase": 3.14,
+   "src": "L36_naruto_eye_R.webp",
+   "x": 2524,
+   "y": 736,
+   "w": 27,
+   "h": 18
+  },
+  {
+   "file": "L37_naruto_hair.png",
+   "parallax": 0.314,
+   "breath": 0.005,
+   "phase": 3.69,
+   "src": "L37_naruto_hair.webp",
+   "x": 2433,
+   "y": 503,
+   "w": 276,
+   "h": 253
+  },
+  {
+   "file": "L34_naruto_arm_front.png",
+   "parallax": 0.312,
+   "breath": 0.004,
+   "phase": 3.14,
+   "src": "L34_naruto_arm_front.webp",
+   "x": 1924,
+   "y": 793,
+   "w": 845,
+   "h": 233
+  },
+  {
+   "file": "L34b_fist.png",
+   "parallax": 0.316,
+   "breath": 0.004,
+   "phase": 3.14,
+   "src": "L34b_fist.webp",
+   "x": 1923,
+   "y": 870,
+   "w": 359,
+   "h": 164
+  },
+  {
+   "file": "L50_fx_water_left.png",
+   "parallax": 0.34,
+   "breath": 0.006,
+   "phase": 0.4,
+   "opacity": 0.95,
+   "src": "L50_fx_water_left.webp",
+   "x": 0,
+   "y": 994,
+   "w": 1959,
+   "h": 955
+  },
+  {
+   "file": "L51_fx_water_right.png",
+   "parallax": 0.34,
+   "breath": 0.006,
+   "phase": 3.54,
+   "opacity": 0.95,
+   "src": "L51_fx_water_right.webp",
+   "x": 1882,
+   "y": 1018,
+   "w": 1958,
+   "h": 930
+  },
+  {
+   "file": "L63_glow_rim_left.png",
+   "parallax": 0.325,
+   "blend": "add",
+   "opacity": 0.5,
+   "breath": 0.006,
+   "phase": 0.0,
+   "src": "L63_glow_rim_left.webp",
+   "x": 418,
+   "y": 545,
+   "w": 1500,
+   "h": 1063
+  },
+  {
+   "file": "L64_glow_rim_right.png",
+   "parallax": 0.325,
+   "blend": "add",
+   "opacity": 0.5,
+   "breath": 0.006,
+   "phase": 3.14,
+   "src": "L64_glow_rim_right.webp",
+   "x": 1924,
+   "y": 494,
+   "w": 1527,
+   "h": 1104
+  },
+  {
+   "file": "L60_glow_sasuke_aura_a.png",
+   "parallax": 0.32,
+   "blend": "add",
+   "opacity": 0.68,
+   "breath": 0.01,
+   "phase": 0.0,
+   "src": "L60_glow_sasuke_aura_a.webp",
+   "x": 365,
+   "y": 526,
+   "w": 1921,
+   "h": 1103
+  },
+  {
+   "file": "L61_glow_naruto_aura_a.png",
+   "parallax": 0.32,
+   "blend": "add",
+   "opacity": 0.68,
+   "breath": 0.01,
+   "phase": 3.14,
+   "src": "L61_glow_naruto_aura_a.webp",
+   "x": 1737,
+   "y": 475,
+   "w": 1763,
+   "h": 1144
+  },
+  {
+   "file": "L62_glow_clash_core.png",
+   "parallax": 0.325,
+   "blend": "add",
+   "opacity": 0.82,
+   "breath": 0.014,
+   "phase": 1.57,
+   "src": "L62_glow_clash_core.webp",
+   "x": 346,
+   "y": 158,
+   "w": 3150,
+   "h": 1586
+  }
+ ],
+ "parts": {
+  "L13a_sasuke_rope.png": {
+   "src": "L13a_sasuke_rope.webp",
+   "x": 639,
+   "y": 1005,
+   "w": 367,
+   "h": 102
+  },
+  "L13b_sasuke_rope.png": {
+   "src": "L13b_sasuke_rope.webp",
+   "x": 592,
+   "y": 1076,
+   "w": 417,
+   "h": 157
+  },
+  "L13c_sasuke_rope.png": {
+   "src": "L13c_sasuke_rope.webp",
+   "x": 946,
+   "y": 1115,
+   "w": 199,
+   "h": 235
+  },
+  "L13d_sasuke_rope.png": {
+   "src": "L13d_sasuke_rope.webp",
+   "x": 679,
+   "y": 1041,
+   "w": 597,
+   "h": 326
+  },
+  "L17_sasuke_eye_L.png": {
+   "src": "L17_sasuke_eye_L.webp",
+   "x": 1397,
+   "y": 777,
+   "w": 48,
+   "h": 47
+  },
+  "L17_sasuke_eye_R.png": {
+   "src": "L17_sasuke_eye_R.webp",
+   "x": 1328,
+   "y": 759,
+   "w": 73,
+   "h": 51
+  },
+  "L19a_sasuke_hair_front.png": {
+   "src": "L19a_sasuke_hair_front.webp",
+   "x": 1251,
+   "y": 545,
+   "w": 112,
+   "h": 307
+  },
+  "L19b_sasuke_hair_front.png": {
+   "src": "L19b_sasuke_hair_front.webp",
+   "x": 1326,
+   "y": 551,
+   "w": 113,
+   "h": 295
+  },
+  "L19c_sasuke_hair_front.png": {
+   "src": "L19c_sasuke_hair_front.webp",
+   "x": 1251,
+   "y": 617,
+   "w": 253,
+   "h": 292
+  },
+  "L32a_naruto_jacket_tatters.png": {
+   "src": "L32a_naruto_jacket_tatters.webp",
+   "x": 2922,
+   "y": 932,
+   "w": 163,
+   "h": 89
+  },
+  "L32b_naruto_jacket_tatters.png": {
+   "src": "L32b_naruto_jacket_tatters.webp",
+   "x": 2914,
+   "y": 990,
+   "w": 244,
+   "h": 83
+  },
+  "L32c_naruto_jacket_tatters.png": {
+   "src": "L32c_naruto_jacket_tatters.webp",
+   "x": 2906,
+   "y": 994,
+   "w": 191,
+   "h": 123
+  },
+  "L36_naruto_eye_L_sage.png": {
+   "src": "L36_naruto_eye_L_sage.webp",
+   "x": 2461,
+   "y": 715,
+   "w": 32,
+   "h": 33
+  },
+  "L36_naruto_eye_R_sage.png": {
+   "src": "L36_naruto_eye_R_sage.webp",
+   "x": 2524,
+   "y": 736,
+   "w": 27,
+   "h": 18
+  },
+  "L37_naruto_hair_back.png": {
+   "src": "L37_naruto_hair_back.webp",
+   "x": 2433,
+   "y": 503,
+   "w": 277,
+   "h": 254
+  },
+  "L37a_naruto_hair_front.png": {
+   "src": "L37a_naruto_hair_front.webp",
+   "x": 2436,
+   "y": 590,
+   "w": 63,
+   "h": 79
+  },
+  "L37b_naruto_hair_front.png": {
+   "src": "L37b_naruto_hair_front.webp",
+   "x": 2479,
+   "y": 592,
+   "w": 77,
+   "h": 85
+  },
+  "L37c_naruto_hair_front.png": {
+   "src": "L37c_naruto_hair_front.webp",
+   "x": 2535,
+   "y": 596,
+   "w": 70,
+   "h": 109
+  },
+  "L37d_naruto_hair_front.png": {
+   "src": "L37d_naruto_hair_front.webp",
+   "x": 2464,
+   "y": 506,
+   "w": 244,
+   "h": 251
+  }
+ }
+}

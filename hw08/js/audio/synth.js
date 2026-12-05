@@ -183,6 +183,39 @@ export function result(win) {
   thump(t, d, win ? 70 : 50, 0.8, 0.8);
 }
 
+/** 月出：慢慢浮起的高音泛音和弦＋細碎的鈴光，約 5 秒 */
+export function moonrise() {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  const t = ctx.currentTime;
+  const rev = ctx.createConvolver();
+  const len = ctx.sampleRate * 3, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  rev.buffer = ir;
+  const wet = ctx.createGain(); wet.gain.value = 0.5; rev.connect(wet).connect(d);
+  // 泛音和弦（E 大調九和弦的高音位置），每個音稍微走音形成合唱感
+  [329.6, 493.9, 659.3, 740.0, 987.8].forEach((f, i) => {
+    for (const det of [-4, 4]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f; o.detune.value = det;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.035 - i * 0.004, t + 1.6 + i * 0.35);
+      g.gain.setTargetAtTime(0.0001, t + 3.6, 0.9);
+      o.connect(g); g.connect(d); g.connect(rev);
+      o.start(t + i * 0.12); o.stop(t + 7.5);
+    }
+  });
+  // 鈴光
+  for (let k = 0; k < 14; k++) {
+    const tk = t + 1.2 + k * 0.22 + Math.random() * 0.1;
+    const f = [1318.5, 1975.5, 2637, 2960][k % 4] * (k % 3 === 0 ? 2 : 1);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, tk); g.gain.exponentialRampToValueAtTime(0.03, tk + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, tk + 0.9);
+    o.connect(g); g.connect(rev); g.connect(d);
+    o.start(tk); o.stop(tk + 1);
+  }
+}
+
 /** 瀑布環境音後備：粉紅化噪音＋緩慢起伏，回傳 { src, g } 供 engine 管理 */
 export function waterfall(dest) {
   const ctx = getCtx(); if (!ctx) return null;
