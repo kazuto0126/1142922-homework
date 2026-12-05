@@ -277,7 +277,8 @@ export function createValley(stage) {
     loadModel(`statue_${key}`).then((gltf) => {
       if (!gltf) return;
       const m = gltf.scene;
-      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      // 交付的石材比崖壁亮，壓暗一些讓兩者看起來是同一種岩石
+      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (!/eye/i.test(o.name) && o.material?.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.74); } } });
       const box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y;
       m.scale.setScalar(30 / Math.max(h, 0.001));
       holder.remove(fallback); holder.add(m);

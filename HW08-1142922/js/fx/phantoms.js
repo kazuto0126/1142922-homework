@@ -6,6 +6,22 @@ import { BLACK } from '../go/board.js';
 import { loadModel } from '../stage/models.js';
 import { tween, ease, wait } from '../stage/tween.js';
 
+/** 複製含骨架的模型：一般 clone 會讓複本的網格仍綁在原本的骨頭上，所以要把骨架換成複本裡對應的骨頭 */
+function cloneSkinned(source) {
+  const srcOf = new Map(), cloneOf = new Map();
+  const copy = source.clone();
+  (function walk(a, b) { srcOf.set(b, a); cloneOf.set(a, b); for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]); })(source, copy);
+  copy.traverse((node) => {
+    if (!node.isSkinnedMesh) return;
+    const src = srcOf.get(node);
+    node.skeleton = src.skeleton.clone();
+    node.bindMatrix.copy(src.bindMatrix);
+    node.skeleton.bones = src.skeleton.bones.map((b) => cloneOf.get(b));
+    node.bind(node.skeleton, node.bindMatrix);
+  });
+  return copy;
+}
+
 export const SLOTS = {
   [BLACK]: { tier2: ['phantom_sasuke_cursemark', 'phantom_sasuke_young'], tier3: ['phantom_itachi', 'phantom_susanoo'] },
   white: { tier2: ['phantom_kakashi', 'phantom_sakura'], tier3: ['phantom_jiraiya', 'phantom_minato'] },
@@ -14,10 +30,20 @@ export const SLOTS = {
 function ghostMaterial(edge, inner) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uEdge: { value: new THREE.Color(edge) }, uInner: { value: new THREE.Color(inner) }, uReveal: { value: 0 }, uFade: { value: 0 }, uTime: { value: 0 }, uH: { value: 2 } },
-    vertexShader: `uniform float uFade; varying vec3 vN; varying vec3 vV; varying float vY;
-      void main(){ vec3 p = position + normal * uFade * 0.4; vec4 wp = modelMatrix * vec4(p, 1.0);
-        vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vY = position.y;
+    uniforms: { uEdge: { value: new THREE.Color(edge) }, uInner: { value: new THREE.Color(inner) }, uReveal: { value: 0 }, uFade: { value: 0 }, uTime: { value: 0 }, uH: { value: 2 }, uBaseY: { value: 0 } },
+    // 支援骨架動畫（交付的幻影模型有 Appear／Pose／Fade 動作）；高度以世界座標計（從腳底往上掃描出現）
+    vertexShader: `uniform float uFade, uBaseY; varying vec3 vN; varying vec3 vV; varying float vY;
+      #include <common>
+      #include <skinning_pars_vertex>
+      void main(){
+        #include <beginnormal_vertex>
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        vec3 p = transformed + objectNormal * uFade * 0.4;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vN = normalize(mat3(modelMatrix) * objectNormal); vV = normalize(cameraPosition - wp.xyz); vY = wp.y - uBaseY;
         gl_Position = projectionMatrix * viewMatrix * wp; }`,
     fragmentShader: `uniform vec3 uEdge, uInner; uniform float uReveal, uFade, uTime, uH; varying vec3 vN, vV; varying float vY;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
@@ -87,27 +113,31 @@ const FALLBACK_POSE = {
 
 export function createPhantoms(stage) {
   const group = new THREE.Group(); stage.scene.add(group);
-  const live = new Set();
-  stage.onFrame((dt, t) => { for (const m of live) m.uniforms.uTime.value = t; });
+  const live = new Set();       // { mat, mixer }
+  stage.onFrame((dt, t) => { for (const L of live) { L.mat.uniforms.uTime.value = t; L.mixer?.update(dt); } });
 
   async function build(name, side) {
     const st = STYLE[side === BLACK ? BLACK : 'white'];
     const mat = ghostMaterial(st.edge, st.inner);
     const gltf = await loadModel(name);
-    let obj, height;
+    let obj, height, mixer = null, clips = {};
     if (gltf) {
-      obj = gltf.scene.clone(true);
-      obj.traverse((o) => { if (o.isMesh) o.material = mat; });
+      obj = cloneSkinned(gltf.scene);     // 有骨架的模型要用 SkeletonUtils 複製，骨頭才會跟著
+      obj.traverse((o) => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; } });
       const box = new THREE.Box3().setFromObject(obj); height = box.max.y - box.min.y;
       const target = name === 'phantom_susanoo' ? 6 : 1.8;
       obj.scale.setScalar(target / Math.max(height, 0.01)); height = target;
+      if (gltf.animations?.length) {
+        mixer = new THREE.AnimationMixer(obj);
+        for (const c of gltf.animations) clips[c.name] = mixer.clipAction(c);
+      }
     } else {
       const pose = FALLBACK_POSE[name] || 'charge';
       obj = pose === 'giant' ? abstractGiant(mat) : abstractFigure(pose, mat);
       height = pose === 'giant' ? 6.3 : 1.9;
     }
     mat.uniforms.uH.value = height;
-    return { obj, mat, height };
+    return { obj, mat, height, mixer, clips };
   }
 
   /**
@@ -115,17 +145,28 @@ export function createPhantoms(stage) {
    * 回傳 Promise（演出結束）。
    */
   async function summon(name, side, at, { scale = 1, holdMs = 1200, offset = new THREE.Vector3() } = {}) {
-    const { obj, mat } = await build(name, side);
+    const { obj, mat, height, mixer, clips } = await build(name, side);
     const holder = new THREE.Group();
     holder.position.copy(at).add(offset);
     holder.scale.setScalar(scale);
     holder.lookAt(stage.camera.position.x, holder.position.y, stage.camera.position.z);
     holder.add(obj); group.add(holder);
-    live.add(mat);
+    mat.uniforms.uBaseY.value = holder.position.y; mat.uniforms.uH.value = height * scale;
+    const L = { mat, mixer }; live.add(L);
+    // 動作：出現（0.6 秒，和掃描顯形同步）→ 姿勢（來回擺動）→ 消散（0.5 秒）
+    const play = (name, { loop = false, fade = 0.15 } = {}) => {
+      const a = clips[name]; if (!a) return;
+      a.reset(); a.setLoop(loop ? THREE.LoopPingPong : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop;
+      for (const other of Object.values(clips)) if (other !== a && other.isRunning()) other.crossFadeTo(a, fade, false);
+      a.play();
+    };
+    play('Appear');
     await tween(600, (k) => { mat.uniforms.uReveal.value = k; }, { ease: ease.outCubic });
+    play('Pose', { loop: true, fade: 0.2 });
     await wait(holdMs);
+    play('Fade', { fade: 0.1 });
     await tween(500, (k) => { mat.uniforms.uFade.value = k; });
-    group.remove(holder); live.delete(mat); mat.dispose();
+    group.remove(holder); live.delete(L); mixer?.stopAllAction(); mat.dispose();
   }
 
   let rot2 = { [BLACK]: 0, white: 0 };
