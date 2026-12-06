@@ -141,8 +141,12 @@ function toast(text, kind = '', ms = 2200) {
 function updateHud() {
   $('capB').textContent = game.captures[BLACK];
   $('capW').textContent = game.captures[WHITE];
-  $('moveNum').textContent = game.moves.length;
+  const mn = $('moveNum');
+  if (mn.textContent !== String(game.moves.length)) { mn.textContent = game.moves.length; mn.classList.remove('pop'); void mn.offsetWidth; mn.classList.add('pop'); }
   const t = $('turnText');
+  const hc = document.querySelector('.hud-center');
+  hc.classList.toggle('turn-b', !game.over && game.toPlay === HUMAN);
+  hc.classList.toggle('turn-w', !game.over && game.toPlay === AI_COLOR);
   t.textContent = game.over ? '終局' : game.toPlay === HUMAN ? '輪到你' : '電腦思考中';
   t.classList.toggle('thinking', !game.over && game.toPlay === AI_COLOR);
   $('btnPass').disabled = busy || game.over || game.toPlay !== HUMAN;
@@ -153,6 +157,10 @@ function setWinrate(summary) {
   lastSummary = summary;
   const blackWin = summary.toPlay === BLACK ? summary.winrate : 1 - summary.winrate;
   $('hudBar').style.width = `${(blackWin * 100).toFixed(1)}%`;
+  if (Math.abs(blackWin - (setWinrate.prev ?? blackWin)) > 0.06) {   // 形勢大幅變動時整條閃一下
+    const bar = $('hudBar').parentElement; bar.classList.remove('surge'); void bar.offsetWidth; bar.classList.add('surge');
+  }
+  setWinrate.prev = blackWin;
   board.setBias((0.5 - blackWin) * 2);
 }
 
