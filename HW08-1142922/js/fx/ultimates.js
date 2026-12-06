@@ -238,7 +238,6 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       stage.shake(0.12 + tier * 0.08);
       placeFx.flashAt(end, 0x6fd0ff, 50 + tier * 30, 600);
       placeFx.shockRing(c, cell * (1.6 + tier), 450, 0xeafbff, 0x4fc3ff, 18);
-      board.chakraPulse(indices[0], 2, 1.2 + tier * 0.4);
       const grindMs = [420, 600, 900][tier - 1];
       const victims = indices.map((i) => stones.get(i)).filter(Boolean).map((s) => ({ s, p0: s.group.position.clone() }));
       spinRate = 34;

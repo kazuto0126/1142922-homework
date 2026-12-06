@@ -1,4 +1,4 @@
-// 規則視覺化：叫吃鎖定環、打劫封印、禁著點結界彈開；勢力交給棋盤的查克拉地脈（board.setFlow）。
+// 規則視覺化：叫吃鎖定環、打劫封印、禁著點結界彈開、勢力光暈（地氣）。
 import * as THREE from 'three';
 import { EMPTY } from '../go/board.js';
 import { BOARD_Y } from '../stage/board.js';
@@ -42,9 +42,40 @@ export function createRuleFx({ stage, board, particles }) {
   const seal = new THREE.Mesh(flat, sealMat); seal.visible = false; group.add(seal);
   let sealAt = -1;
 
+  // ---------- 勢力光暈：每個交叉點一塊地氣 ----------
+  const auraMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uOn: { value: 0 }, uTime: { value: 0 } },
+    vertexShader: 'attribute float aOwn; varying float vOwn; varying vec2 vUv; void main(){ vUv = uv; vOwn = aOwn; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform float uOn, uTime; varying float vOwn; varying vec2 vUv;
+      void main(){ vec2 q = vUv - 0.5; float d = 1.0 - smoothstep(0.1, 0.5, length(q));
+        vec3 col = vOwn > 0.0 ? vec3(0.27, 0.23, 0.75) : vec3(1.0, 0.54, 0.12);
+        float a = d * min(abs(vOwn), 1.0) * 0.28 * uOn * (0.85 + 0.15 * sin(uTime * 1.5 + vUv.x * 6.0));
+        gl_FragColor = vec4(col * a * 2.0, a); }`,
+  });
+  let aura = null, auraOn = false, auraTarget = null, auraCur = null;
+  function buildAura(n) {
+    if (aura) { group.remove(aura); aura.geometry.dispose(); }
+    const geo = flat.clone();
+    const own = new Float32Array(n * n);
+    geo.setAttribute('aOwn', new THREE.InstancedBufferAttribute(own, 1));
+    aura = new THREE.InstancedMesh(geo, auraMat, n * n);
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < n * n; i++) { const p = board.pos(i, BOARD_Y + 0.006); m.makeScale(board.cell * 1.05, 1, board.cell * 1.05).setPosition(p); aura.setMatrixAt(i, m); }
+    aura.frustumCulled = false;
+    group.add(aura);
+    auraCur = own; auraTarget = new Float32Array(n * n);
+  }
+
   stage.onFrame((dt, t) => {
-    lockMat.uniforms.uTime.value = t; sealMat.uniforms.uTime.value = t;
+    lockMat.uniforms.uTime.value = t; sealMat.uniforms.uTime.value = t; auraMat.uniforms.uTime.value = t;
     for (const l of locks) if (l.mark) l.mark.position.y = BOARD_Y + 0.55 + Math.sin(t * 4) * 0.06;
+    auraMat.uniforms.uOn.value += ((auraOn ? 1 : 0) - auraMat.uniforms.uOn.value) * Math.min(1, dt * 4);
+    if (aura && auraTarget) {
+      let changed = false;
+      for (let i = 0; i < auraCur.length; i++) { const d = auraTarget[i] - auraCur[i]; if (Math.abs(d) > 0.002) { auraCur[i] += d * Math.min(1, dt * 3); changed = true; } }
+      if (changed) aura.geometry.attributes.aOwn.needsUpdate = true;
+    }
   });
 
   return {
@@ -82,9 +113,13 @@ export function createRuleFx({ stage, board, particles }) {
       tween(380, (k) => { dome.scale.setScalar(1 + k * 0.5); dome.material.opacity = 0.6 * (1 - k); }, { ease: ease.outCubic })
         .then(() => { group.remove(dome); dome.geometry.dispose(); dome.material.dispose(); });
     },
-    /** 勢力：改由棋盤刻線裡的查克拉地脈顯示（ownership 黑方視角 -1..1） */
-    setAura(on, ownership) { board.setFlow(on, ownership); },
-    resize() { this.setAtari([]); this.setKo(-1); },
+    /** 勢力光暈：ownership（黑方視角 -1..1） */
+    setAura(on, ownership) {
+      auraOn = on;
+      if (!aura || aura.count !== board.n * board.n) buildAura(board.n);
+      if (ownership) auraTarget.set(ownership);
+    },
+    resize() { buildAura(board.n); this.setAtari([]); this.setKo(-1); },
   };
 }
 

@@ -191,7 +191,6 @@ async function applyMove(move, color) {
     return 0;
   }
   stones.add(move, color);
-  board.chakraPulse(move, color, captured.length ? 1.6 : 1);
   const fx = placeFx.play(move, color);
   sound.place(color, panOf(move));
   let capFx = Promise.resolve();
