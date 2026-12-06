@@ -85,12 +85,50 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(255, 255, 255, .95) 9px 10px, transparent 10px 23px, rgba(214, 200, 255, .8) 23px 24px, transparent 24px 37px);
   animation: crackle .9s steps(1) infinite; }
 @keyframes crackle { 0% { opacity: .9; background-position: 0 0; } 18% { opacity: 0; } 33% { opacity: .7; background-position: 13px 0; } 47% { opacity: 0; } 71% { opacity: 1; background-position: 29px 0; } 80% { opacity: .1; } }
-/* 交界的對撞火花 */
-.hud-bar > div::after { content: ''; position: absolute; right: -7px; top: 50%; width: 14px; height: 14px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, #fff 0 22%, rgba(255, 236, 250, .85) 38%, rgba(255, 180, 120, 0) 70%);
-  box-shadow: -4px 0 10px 2px rgba(160, 140, 255, .9), 4px 0 10px 2px rgba(255, 150, 50, .9);
-  transform: translateY(-50%); animation: clashSpark .42s ease-in-out infinite alternate; }
-@keyframes clashSpark { 0% { transform: translateY(-50%) scale(.8) rotate(0deg); filter: brightness(1); } 100% { transform: translateY(-50%) scale(1.25) rotate(40deg); filter: brightness(1.5); } }
+/* 交界的對撞點：白熱核心、旋轉的紫橘光芒、往外擴的衝擊環、四散的火花 */
+.clash { position: absolute; right: 0; top: 50%; width: 0; height: 0; z-index: 2; pointer-events: none; }
+.clash > * { position: absolute; left: 0; top: 0; display: block; }
+.clash .core { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, #fff4fb 42%, rgba(255, 200, 240, .5) 60%, transparent 72%);
+  box-shadow: -5px 0 12px 3px rgba(150, 120, 255, .95), 5px 0 12px 3px rgba(255, 140, 40, .95), 0 0 22px 6px rgba(255, 255, 255, .35);
+  animation: coreJit .16s steps(2) infinite; }
+@keyframes coreJit { 0% { transform: scale(.85); } 50% { transform: scale(1.3); } 100% { transform: scale(1.05); } }
+.clash .rays { width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 0deg, rgba(200, 185, 255, .95) 0 2.5deg, transparent 2.5deg 22deg, rgba(255, 175, 90, .95) 22deg 24deg, transparent 24deg 45deg);
+  -webkit-mask: radial-gradient(circle, #000 0 18%, rgba(0, 0, 0, .6) 38%, transparent 70%); mask: radial-gradient(circle, #000 0 18%, rgba(0, 0, 0, .6) 38%, transparent 70%);
+  animation: raysSpin 1.4s linear infinite, raysPulse .3s ease-in-out infinite alternate; }
+.clash .rays.r2 { width: 38px; height: 38px; margin: -19px 0 0 -19px; animation: raysSpin 0.9s linear infinite reverse, raysPulse .23s ease-in-out infinite alternate; }
+@keyframes raysSpin { to { rotate: 360deg; } }
+@keyframes raysPulse { from { scale: .75; opacity: .7; } to { scale: 1.15; opacity: 1; } }
+.clash .ring { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; border: 1.5px solid rgba(215, 205, 255, .95);
+  box-shadow: 0 0 6px rgba(150, 120, 255, .9); animation: clashRing 1s cubic-bezier(.1, .7, .3, 1) infinite; }
+.clash .ring.r2 { border-color: rgba(255, 190, 120, .95); box-shadow: 0 0 6px rgba(255, 140, 40, .9); animation-delay: .5s; }
+@keyframes clashRing { from { transform: scale(.6); opacity: 1; } to { transform: scale(5.5); opacity: 0; } }
+.clash s { width: 7px; height: 2px; margin: -1px 0 0 0; border-radius: 1px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent, #fff); box-shadow: 0 0 4px 1px var(--c);
+  animation: sparkFly var(--t, .55s) cubic-bezier(.2, .8, .4, 1) var(--d, 0s) infinite; }
+.clash s:nth-child(odd) { --c: #a593ff; } .clash s:nth-child(even) { --c: #ff9a3a; }
+.clash s:nth-child(6)  { --a: -160deg; --d: 0s;   --r: 26px; }
+.clash s:nth-child(7)  { --a: -20deg;  --d: .07s; --r: 30px; }
+.clash s:nth-child(8)  { --a: 150deg;  --d: .14s; --r: 22px; --t: .48s; }
+.clash s:nth-child(9)  { --a: 30deg;   --d: .21s; --r: 28px; }
+.clash s:nth-child(10) { --a: -120deg; --d: .28s; --r: 20px; --t: .62s; }
+.clash s:nth-child(11) { --a: -60deg;  --d: .35s; --r: 24px; }
+.clash s:nth-child(12) { --a: 200deg;  --d: .05s; --r: 32px; --t: .5s; }
+.clash s:nth-child(13) { --a: 10deg;   --d: .18s; --r: 34px; }
+.clash s:nth-child(14) { --a: -95deg;  --d: .4s;  --r: 18px; --t: .45s; }
+.clash s:nth-child(15) { --a: 100deg;  --d: .3s;  --r: 20px; }
+.clash s:nth-child(16) { --a: 175deg;  --d: .45s; --r: 30px; --t: .6s; }
+.clash s:nth-child(17) { --a: -5deg;   --d: .12s; --r: 26px; --t: .52s; }
+@keyframes sparkFly {
+  0% { transform: rotate(var(--a)) translateX(2px) scaleX(.4); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateX(var(--r)) scaleX(1.6); opacity: 0; } }
+/* 形勢大幅變動：交界點大爆一次 */
+.hud-bar.surge .clash .core { animation: coreJit .16s steps(2) infinite, clashBoom .7s ease-out; }
+.hud-bar.surge .clash .rays { animation: raysSpin .5s linear infinite, clashBoomRays .7s ease-out; }
+@keyframes clashBoom { 0% { filter: brightness(2.5); scale: 2.6; } 100% { filter: none; scale: 1; } }
+@keyframes clashBoomRays { 0% { scale: 2.4; opacity: 1; } 100% { scale: 1; } }
 @keyframes flowB { to { background-position: 42px 0; } }
 @keyframes flowW { to { background-position: -56px 0; } }
 /* 形勢大幅變動：整條閃一下 */
@@ -106,7 +144,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 @keyframes textFlow { from { background-position: 130% 0; } to { background-position: -130% 0; } }
 .hud-turn.thinking::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--white); margin-left: 8px; vertical-align: middle; animation: pulse 1s infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .hud-center::before, .hud-bar, .hud-bar > div, .hud-bar > div::before, .hud-bar > div::after, .hud-turn { animation: none; }
+  .hud-center::before, .hud-bar, .hud-bar > div, .hud-bar > div::before, .hud-turn, .clash * { animation: none; }
 }
 @keyframes pulse { 50% { opacity: .2; } }
 .hud-toast { position: absolute; top: 92px; left: 50%; transform: translate(-50%, -6px); padding: 8px 18px; border-radius: 4px; background: rgba(11, 14, 22, .78); border: 1px solid var(--line);
