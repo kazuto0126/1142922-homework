@@ -4,7 +4,7 @@ import { Game, PASS, BLACK, WHITE, toGtp, deadFromOwnership } from './go/board.j
 import { AiClient } from './ai/client.js';
 import { createScene } from './stage/scene.js';
 import { createValley } from './stage/valley.js';
-import { createBoard } from './stage/board.js';
+import { createBoard, BOARD_Y } from './stage/board.js';
 import { createStones } from './stage/stones.js';
 import { createParticles } from './fx/particles.js';
 import { createPlaceFx } from './fx/placeFx.js';
@@ -58,7 +58,7 @@ const particles = createParticles(stage);
 particles.setScale(stage.getQuality().particles);
 const placeFx = createPlaceFx(stage, board, stones, particles);
 const phantoms = createPhantoms(stage);
-const captureFx = createCaptureFx({ stage, board, particles, placeFx, phantoms, valley });
+const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, phantoms, valley });
 const ruleFx = createRuleFx({ stage, board, particles });
 const clash = createClash({ stage, board, particles, placeFx });
 
@@ -191,16 +191,17 @@ async function applyMove(move, color) {
     return 0;
   }
   stones.add(move, color);
+  board.chakraPulse(move, color, captured.length ? 1.6 : 1);
   const fx = placeFx.play(move, color);
   sound.place(color, panOf(move));
   let capFx = Promise.resolve();
   if (captured.length) {
-    const pts = captured.map((p) => stones.remove(p)).filter(Boolean);
+    const pts = captured.map((p) => board.pos(p, BOARD_Y));   // 子先留在盤上，大招打到時才消失
     await new Promise((r) => setTimeout(r, color === BLACK ? 140 : 180));
     const tier = captureTier(pts.length);
     if (tier >= 2) toast(color === HUMAN ? `提子 ${pts.length} 顆` : `被提 ${pts.length} 顆`, '', 1600);
     sound.capture(tier, color, panOf(move));
-    capFx = captureFx.play(pts, color);
+    capFx = captureFx.play(pts, color, captured);
   }
   updateStorm();
   updateRules();

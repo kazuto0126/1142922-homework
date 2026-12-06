@@ -1,0 +1,330 @@
+// 提子大招。
+//  白（鳴人）提子：棋盤右側先「搓」出一顆巨大的螺旋丸（風從四周被捲進去、外圈風刃越轉越快），
+//                  搓好後飛上棋盤砸在被提的子上，把它們絞進旋渦裡磨碎，最後炸開成一圈風壓。
+//  黑（佐助）提子：世界瞬間染成血紅的單色，萬花筒寫輪眼在畫面中央睜開、紋樣越轉越快，
+//                  下一瞬間被提的子直接消失，原地只剩黑色火焰燒一下。
+// 規模隨提子數（tier 1～3）放大；全部是程序化 Shader，沒有外部貼圖。
+import * as THREE from 'three';
+import { BOARD_Y } from '../stage/board.js';
+import { tween, ease, wait } from '../stage/tween.js';
+import { softDot } from '../stage/textures.js';
+
+const NOISE = `
+  float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+    return mix(mix(mix(h3(i), h3(i+vec3(1,0,0)), f.x), mix(h3(i+vec3(0,1,0)), h3(i+vec3(1,1,0)), f.x), f.y),
+               mix(mix(h3(i+vec3(0,0,1)), h3(i+vec3(1,0,1)), f.x), mix(h3(i+vec3(0,1,1)), h3(i+vec3(1,1,1)), f.x), f.y), f.z); }`;
+
+const SPHERE_VERT = `varying vec3 vN; varying vec3 vV; varying vec3 vL;
+  void main(){ vL = position; vec4 wp = modelMatrix * vec4(position, 1.0);
+    vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz);
+    gl_Position = projectionMatrix * viewMatrix * wp; }`;
+
+// ---------- 巨大螺旋丸 ----------
+function rasenCoreMat() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
+    vertexShader: SPHERE_VERT,
+    fragmentShader: `uniform float uTime, uK, uSpin; varying vec3 vN, vV, vL; ${NOISE}
+      void main(){
+        vec3 N = normalize(vN), V = normalize(vV);
+        float fres = 1.0 - abs(dot(N, V));
+        vec3 p = normalize(vL); float a = atan(p.z, p.x), lat = p.y;
+        float blade = 0.0;
+        for (int b = 0; b < 4; b++) {
+          float fb = float(b);
+          float u = fract((a + lat * (5.0 - fb)) / 6.28318 * (3.0 + fb * 2.0) - uSpin * (0.5 + fb * 0.3) + fb * 0.29);
+          float seg = smoothstep(0.35, 0.65, n3(vec3(a * 2.0 - uSpin * 1.7, lat * 3.0 + fb * 4.0, fb + uTime * 0.6)));
+          blade += smoothstep(0.0, 0.02, u) * pow(1.0 - u, 12.0 + fb * 6.0) * seg;
+        }
+        float core = pow(1.0 - fres, 3.0);
+        vec3 col = vec3(0.04, 0.3, 1.0) * (0.7 + fres * 1.4)           // 外層深藍
+                 + vec3(0.45, 0.8, 1.0) * core * 1.7                   // 中心亮藍白（會發光）
+                 + vec3(0.9, 0.97, 1.0) * blade * 2.4;                  // 風切線
+        float alpha = clamp(0.55 + core * 0.45 + blade, 0.0, 1.0) * uK;
+        gl_FragColor = vec4(col * alpha, alpha);
+      }`,
+  });
+}
+function rasenShellMat() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
+    vertexShader: SPHERE_VERT,
+    fragmentShader: `uniform float uTime, uK, uSpin; varying vec3 vN, vV, vL; ${NOISE}
+      void main(){
+        vec3 p = normalize(vL); float a = atan(p.z, p.x), lat = p.y;
+        // 外圈亂流：被捲進來的風，一條條細長、斷續的弧
+        float u = fract((a - lat * 2.2) / 6.28318 * 9.0 - uSpin * 1.4);
+        float streak = smoothstep(0.0, 0.03, u) * pow(1.0 - u, 18.0);
+        streak *= smoothstep(0.45, 0.75, n3(vec3(a * 3.0 - uSpin * 2.0, lat * 6.0, uTime)));
+        float fres = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+        float alpha = (streak * 0.9 + pow(fres, 4.0) * 0.25) * uK;
+        gl_FragColor = vec4(vec3(0.6, 0.85, 1.0) * alpha, alpha);
+      }`,
+  });
+}
+function windRingMat() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uK: { value: 0 }, uSpin: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform float uK, uSpin; varying vec2 vUv;
+      void main(){
+        vec2 q = vUv - 0.5; float r = length(q) * 2.0, a = atan(q.y, q.x);
+        float u = fract(a / 6.28318 * 5.0 + r * 0.8 - uSpin);
+        float blade = smoothstep(0.0, 0.025, u) * pow(1.0 - u, 10.0);
+        float band = smoothstep(0.55, 0.7, r) * smoothstep(1.0, 0.82, r);
+        float alpha = blade * band * uK;
+        gl_FragColor = vec4(mix(vec3(0.3, 0.65, 1.0), vec3(0.9, 0.97, 1.0), blade) * alpha, alpha);
+      }`,
+  });
+}
+/** 被捲進螺旋丸的氣流（粒子在頂點著色器裡沿螺旋往中心收） */
+function intakeStream(count = 600) {
+  const seed = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) seed.set([Math.random(), Math.random() * Math.PI * 2, (Math.random() - 0.5) * 2, Math.random()], i * 4);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uR: { value: 1 } },
+    vertexShader: `attribute vec4 aSeed; uniform float uTime, uK, uR; varying float vA;
+      void main(){
+        float life = fract(aSeed.x + uTime * (0.9 + aSeed.w * 0.8));
+        float r = mix(uR * (2.6 + aSeed.w * 1.6), uR * 0.85, life * life);
+        float ang = aSeed.y + life * (5.0 + aSeed.w * 3.0);
+        vec3 p = vec3(cos(ang) * r, aSeed.z * uR * 1.2 * (1.0 - life), sin(ang) * r);
+        vA = sin(life * 3.14159) * uK * 0.7;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = (30.0 + aSeed.w * 50.0) / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `varying float vA;
+      void main(){ vec2 q = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(q)) * vA; gl_FragColor = vec4(vec3(0.7, 0.9, 1.0) * a, a); }`,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  return pts;
+}
+
+// ---------- 萬花筒寫輪眼 ----------
+function mangekyoMat() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false,
+    uniforms: { uOpen: { value: 0 }, uSpin: { value: 0 }, uK: { value: 0 }, uTime: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform float uOpen, uSpin, uK, uTime; varying vec2 vUv;
+      void main(){
+        vec2 p = (vUv - 0.5) * vec2(2.0, 1.0) * 2.0;       // 寬 2：1
+        // 眼瞼：杏仁形，uOpen 由 0（閉）到 1（全開）
+        float lid = uOpen * 0.62 * pow(max(1.0 - p.x * p.x / 3.4, 0.0), 0.9);
+        float inEye = smoothstep(lid, lid - 0.03, abs(p.y));
+        float lash = smoothstep(lid + 0.05, lid, abs(p.y)) * (1.0 - inEye) * step(abs(p.x), 1.75);
+        float r = length(p);
+        float c = cos(uSpin), s = sin(uSpin);
+        vec2 q = mat2(c, -s, s, c) * p;
+        float a = atan(q.y, q.x);
+        // 鞏膜（偏暗的血色，世界已經是紅色調）
+        vec3 col = mix(vec3(0.06, 0.02, 0.02), vec3(0.0), smoothstep(0.4, 1.5, abs(p.x)));   // 鞏膜壓暗，讓虹膜發光
+        // 虹膜：深紅 → 外緣更暗，帶放射狀紋理
+        float IR = 0.5;
+        vec3 iris = mix(vec3(2.6, 0.12, 0.1), vec3(0.9, 0.0, 0.02), smoothstep(0.1, IR, r));   // 亮到會發光
+        iris *= 0.8 + 0.2 * sin(a * 40.0 + r * 30.0);
+        // 萬花筒紋樣（原創）：三片沿弧線彎曲、尖端外翹的黑色風車刃，中間一圈細環＋瞳孔
+        float sector = 6.28318 / 3.0;
+        float f = mod(a + r * 3.4, sector) / sector;                          // 每片刃沿著弧線彎
+        float w = mix(0.07, 0.36, smoothstep(0.06, 0.4, r)) * smoothstep(0.49, 0.36, r);
+        float blade = smoothstep(w, w - 0.03, abs(f - 0.5) * 1.0) * step(0.07, r);
+        float ring = smoothstep(0.018, 0.0, abs(r - 0.19));
+        float pupil = smoothstep(0.075, 0.06, r);
+        float limbus = smoothstep(IR - 0.04, IR, r) * smoothstep(IR + 0.04, IR, r);
+        float pattern = clamp(blade + ring + pupil + limbus, 0.0, 1.0);
+        vec3 eye = mix(iris, vec3(0.01, 0.0, 0.0), pattern);
+        col = mix(col, eye, smoothstep(IR + 0.02, IR - 0.005, r));
+        // 虹膜外一圈紅光
+        col += vec3(1.0, 0.05, 0.03) * smoothstep(0.85, IR, r) * smoothstep(IR - 0.02, IR + 0.02, r) * 0.6;
+        float alpha = (inEye + lash * 0.9) * uK;
+        col = mix(vec3(0.0), col, inEye);
+        gl_FragColor = vec4(col, alpha);
+      }`,
+  });
+}
+/** 天照黑炎：豎立的火焰片（不是加亮，是真的黑色），邊緣透出暗紫紅 */
+function blackFlameMat() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSeed: { value: Math.random() * 10 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform float uTime, uK, uSeed; varying vec2 vUv; ${NOISE}
+      void main(){
+        vec2 p = vUv; float y = p.y;
+        float n = n3(vec3(p.x * 5.0, y * 4.0 - uTime * 5.0, uSeed)) * 0.6 + n3(vec3(p.x * 11.0, y * 9.0 - uTime * 8.0, uSeed + 3.0)) * 0.4;
+        float width = 0.42 * (1.0 - y) * (0.7 + 0.5 * n);
+        float body = smoothstep(width, width - 0.12, abs(p.x - 0.5 + (n - 0.5) * 0.25 * y));
+        body *= smoothstep(1.0, 0.55, y + n * 0.25) * smoothstep(0.0, 0.08, y);
+        float outer = smoothstep(width + 0.1, width - 0.02, abs(p.x - 0.5 + (n - 0.5) * 0.25 * y)) * smoothstep(1.0, 0.5, y + n * 0.25) * smoothstep(0.0, 0.08, y);
+        float rim = clamp(outer - body, 0.0, 1.0);
+        // 芯是真正的黑；外緣一圈會發光的暗紅紫（天照的輪廓）
+        vec3 col = body > 0.02 ? vec3(0.008, 0.0, 0.006) : vec3(1.6, 0.08, 0.45) * rim;
+        float a = max(body, rim * 0.85);
+        gl_FragColor = vec4(col, a * uK);
+      }`,
+  });
+}
+
+export function createUltimates({ stage, board, stones, particles, placeFx }) {
+  const group = new THREE.Group(); stage.scene.add(group);
+  const sphere = new THREE.SphereGeometry(1, 64, 40), plane = new THREE.PlaneGeometry(1, 1);
+
+  /** 白提子：巨大螺旋丸 */
+  async function giantRasengan(points, indices, tier) {
+    const cell = board.cell;
+    const R = cell * [0.5, 0.85, 1.4][tier - 1];
+    const formMs = [650, 1050, 1650][tier - 1];
+    const c = points.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / points.length);
+    const ball = new THREE.Group();
+    const core = new THREE.Mesh(sphere, rasenCoreMat()), shell = new THREE.Mesh(sphere, rasenShellMat());
+    shell.scale.setScalar(1.28);
+    const rings = [0, 1, 2].map((k) => {
+      const m = new THREE.Mesh(plane, windRingMat());
+      m.scale.setScalar(3.4 + k * 0.5); m.rotation.set(Math.PI / 2 + (k - 1) * 0.55, k * 0.9, 0);
+      ball.add(m); return m;
+    });
+    const intake = intakeStream(tier === 3 ? 900 : 500);
+    const light = new THREE.PointLight(0x5fb8ff, 0, R * 14, 2);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color: 0x3f9dff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    halo.scale.setScalar(5.5);
+    ball.add(core, shell, intake, light, halo);
+    // 鳴人那側（右）、棋盤遠端角落的上空：鏡頭一定看得到
+    const start = new THREE.Vector3(board.half * 0.78 + R * 0.3, BOARD_Y + 0.9 + R, -board.half * 0.45);
+    ball.position.copy(start); ball.scale.setScalar(R * 0.05);
+    group.add(ball);
+    let spin = 0, spinRate = 2, k = 0;
+    const mats = [core.material, shell.material, ...rings.map((m) => m.material)];
+    const off = stage.onFrame((dt, t) => {
+      spin += dt * spinRate;
+      core.material.uniforms.uTime.value = shell.material.uniforms.uTime.value = intake.material.uniforms.uTime.value = t;
+      core.material.uniforms.uSpin.value = spin; shell.material.uniforms.uSpin.value = spin * 1.3;
+      rings.forEach((m, j) => { m.material.uniforms.uSpin.value = spin * (0.8 + j * 0.25); m.rotation.z += dt * spinRate * (j % 2 ? -0.6 : 0.8); });
+      core.rotation.y += dt * spinRate * 0.7; shell.rotation.y -= dt * spinRate * 0.4;
+      for (const m of mats) m.uniforms.uK.value = k;
+      halo.material.opacity = k * (0.55 + 0.1 * Math.sin(t * 30));
+      intake.material.uniforms.uR.value = 1;
+    });
+    try {
+      // 1) 搓：風從四周捲進來，球越長越大、越轉越快
+      intake.material.uniforms.uK.value = 1;
+      await tween(formMs, (u) => {
+        k = Math.min(1, u * 1.6);
+        spinRate = 2 + u * u * 22;
+        const wob = 1 + Math.sin(u * 40) * 0.04 * (1 - u);
+        ball.scale.setScalar(R * (0.05 + 0.95 * ease.outCubic(u)) * wob);
+        light.intensity = 30 * tier * u;
+        if (Math.random() < 0.3) particles.burst({ at: ball.position.clone(), count: 4, speed: 0.6, spread: R * 3, color: 0xbfe6ff, size: 0.07, life: 0.35, gravity: 0 });
+      });
+      stage.shake(0.04 * tier);
+      await tween(160 + tier * 60, (u) => { intake.material.uniforms.uK.value = 1 - u; });
+      // 2) 飛上棋盤：弧線、尾跡
+      const end = c.clone().setY(BOARD_Y + R * 0.8), ctrl = start.clone().lerp(end, 0.5).setY(Math.max(start.y, end.y) + 1.6 + R);
+      const a = new THREE.Vector3(), b = new THREE.Vector3();
+      await tween(340 + tier * 40, (u) => {
+        a.copy(start).lerp(ctrl, u); b.copy(ctrl).lerp(end, u); ball.position.copy(a.lerp(b, u));
+        particles.burst({ at: ball.position.clone(), count: 5, speed: 0.4, spread: R * 0.8, color: 0x9fd8ff, color2: 0xffffff, size: 0.09, life: 0.35, gravity: 0 });
+      }, { ease: ease.inCubic });
+      // 3) 砸下：壓扁、旋渦把子絞進去
+      stage.shake(0.12 + tier * 0.08);
+      placeFx.flashAt(end, 0x6fd0ff, 50 + tier * 30, 600);
+      placeFx.shockRing(c, cell * (1.6 + tier), 450, 0xeafbff, 0x4fc3ff, 18);
+      board.chakraPulse(indices[0], 2, 1.2 + tier * 0.4);
+      const grindMs = [420, 600, 900][tier - 1];
+      const victims = indices.map((i) => stones.get(i)).filter(Boolean).map((s) => ({ s, p0: s.group.position.clone() }));
+      spinRate = 34;
+      await tween(grindMs, (u) => {
+        ball.scale.set(R * (1 + 0.18 * u), R * (1 - 0.22 * u), R * (1 + 0.18 * u));
+        ball.position.y = end.y - R * 0.18 * u;
+        for (const v of victims) {
+          const rel = v.p0.clone().sub(c), ang = u * u * 9, rad = 1 - u;
+          const x = rel.x * Math.cos(ang) - rel.z * Math.sin(ang), z = rel.x * Math.sin(ang) + rel.z * Math.cos(ang);
+          v.s.group.position.set(c.x + x * rad, v.p0.y + u * R * 0.6, c.z + z * rad);
+          v.s.group.scale.setScalar(Math.max(0.01, 1 - u));
+          v.s.group.rotation.y += 0.4;
+        }
+        if (Math.random() < 0.5) particles.burst({ at: c.clone().setY(BOARD_Y + 0.15), count: 10, speed: 3.5, up: 0.12, color: 0xcfeaff, color2: 0x4fc3ff, size: 0.07, life: 0.5, drag: 0.2, gravity: 1, swirl: { w: 12, inward: -0.5 }, flat: true });
+      });
+      for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
+      // 4) 炸開：一圈風壓
+      stage.shake(0.2 + tier * 0.1);
+      placeFx.shockRing(c, board.half * (0.9 + tier * 0.45), 700 + tier * 150, 0xeafbff, 0x1c7fd6, 16);
+      placeFx.shockRing(c, cell * (2 + tier), 400, 0xffffff, 0x4fc3ff, -22, 0.05);
+      particles.burst({ at: c.clone().setY(BOARD_Y + 0.3), count: 60 + tier * 60, speed: 4 + tier * 1.5, up: 0.35, color: 0xffffff, color2: 0x4fc3ff, size: 0.09, life: 0.7, drag: 0.15, gravity: 1.5, swirl: { w: 8, inward: -0.6 } });
+      stones.wobble(c, cell * (2.5 + tier), cell * 0.22);
+      board.pulse(1 + tier * 0.4);
+      await tween(260, (u) => { k = 1 - u; ball.scale.setScalar(R * (1.15 + u * 0.9)); light.intensity = 30 * tier * (1 - u); });
+    } finally {
+      off(); group.remove(ball); for (const m of mats) m.dispose(); intake.material.dispose(); intake.geometry.dispose(); halo.material.dispose();
+      for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
+    }
+  }
+
+  /** 黑提子：萬花筒寫輪眼，瞬間抹殺 */
+  async function mangekyo(points, indices, tier) {
+    const cam = stage.camera, grade = stage.grade.uniforms;
+    const eye = new THREE.Mesh(plane, mangekyoMat());
+    eye.renderOrder = 999; eye.frustumCulled = false;
+    group.add(eye);
+    const dir = new THREE.Vector3();
+    let spin = 0, spinRate = 1.5, size = 1;
+    const off = stage.onFrame((dt, t) => {
+      spin += dt * spinRate;
+      eye.material.uniforms.uSpin.value = spin; eye.material.uniforms.uTime.value = t;
+      // 永遠貼在鏡頭前方畫面正中央（不受場景遮擋）
+      const D = 4, h = 2 * D * Math.tan((cam.fov * Math.PI) / 360);
+      cam.getWorldDirection(dir);
+      eye.position.copy(cam.position).addScaledVector(dir, D);
+      eye.quaternion.copy(cam.quaternion);
+      eye.scale.set(h * 0.95 * size, h * 0.475 * size, 1);
+    });
+    const holdMs = [380, 620, 1000][tier - 1];
+    try {
+      // 1) 世界轉成血紅單色、眼睛睜開
+      await tween(220, (u) => { grade.uRed.value = u; eye.material.uniforms.uK.value = u; eye.material.uniforms.uOpen.value = ease.outCubic(u) * 0.35; });
+      await tween(260, (u) => { eye.material.uniforms.uOpen.value = 0.35 + 0.65 * ease.outBack(u); });
+      // 2) 紋樣越轉越快、鏡頭感覺被吸進去
+      await tween(holdMs, (u) => { spinRate = 1.5 + u * u * 26; size = 1 + u * 0.12; grade.uChroma.value = u * 1.2; });
+      // 3) 瞬間抹殺：一閃，子直接消失，原地黑炎
+      stage.shake(0.1 + tier * 0.07);
+      eye.material.uniforms.uK.value = 0;
+      stage.flashSky(0xff2020, 380);
+      for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
+      const flames = points.map((p) => {
+        const f = new THREE.Group();
+        for (let j = 0; j < 3; j++) {
+          const m = new THREE.Mesh(plane, blackFlameMat());
+          const hgt = board.cell * (1.7 + Math.random() * 0.8);
+          m.scale.set(board.cell * 1.1, hgt, 1);
+          m.position.y = hgt * 0.5; m.rotation.y = (j / 3) * Math.PI;
+          f.add(m);
+        }
+        f.position.copy(p).setY(BOARD_Y); group.add(f);
+        return f;
+      });
+      const fOff = stage.onFrame((dt, t) => { for (const f of flames) for (const m of f.children) m.material.uniforms.uTime.value = t; });
+      await tween(140, (u) => { for (const f of flames) for (const m of f.children) m.material.uniforms.uK.value = u; });
+      // 4) 紅色退去，黑炎燒一下再熄滅
+      tween(600, (u) => { grade.uRed.value = 1 - u; grade.uChroma.value = 1.2 * (1 - u); });
+      await wait(450 + tier * 150);
+      await tween(450, (u) => { for (const f of flames) { f.scale.set(1 - u * 0.4, 1 - u, 1 - u * 0.4); for (const m of f.children) m.material.uniforms.uK.value = 1 - u; } });
+      fOff();
+      for (const f of flames) { group.remove(f); for (const m of f.children) m.material.dispose(); }
+    } finally {
+      off(); group.remove(eye); eye.material.dispose();
+      grade.uRed.value = 0; grade.uChroma.value = 0;
+      for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
+    }
+  }
+
+  return { giantRasengan, mangekyo };
+}

@@ -183,9 +183,9 @@ function makeEnvironment(renderer) {
 }
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.42 }, uGrain: { value: 0.028 }, uChroma: { value: 0 }, uImpact: { value: 0 }, uImpactTint: { value: new THREE.Color(1, 1, 1) } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.42 }, uGrain: { value: 0.028 }, uChroma: { value: 0 }, uImpact: { value: 0 }, uImpactTint: { value: new THREE.Color(1, 1, 1) }, uRed: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uChroma, uImpact; uniform vec3 uImpactTint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uChroma, uImpact, uRed; uniform vec3 uImpactTint; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec2 q = vUv - 0.5;
@@ -199,7 +199,13 @@ const GRADE = {
       float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l2), c, 0.9 - 0.25 * smoothstep(0.6, 1.0, l2));
       c = c * 0.97 + vec3(0.006, 0.008, 0.012);
-      c *= 1.0 - uVignette * smoothstep(0.32, 0.85, length(q * vec2(1.0, 0.85)) * 1.15);
+      if (uRed > 0.0) {   // 萬花筒寫輪眼：世界變成血紅的單色（黑仍是黑，亮處變成血紅）
+        float lr = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        float lc = smoothstep(0.03, 0.85, lr);                     // 拉高對比：暗的更暗、亮的變血紅
+        vec3 rw = vec3(lc * 1.15 + 0.015, lc * lc * 0.12, lc * lc * 0.1);
+        c = mix(c, rw, uRed);
+      }
+      c *= 1.0 - (uVignette + uRed * 0.35) * smoothstep(0.32, 0.85, length(q * vec2(1.0, 0.85)) * 1.15);
       c += (hash(vUv * 913.0 + fract(uTime) * 61.0) - 0.5) * uGrain;
       if (uImpact > 0.0) {
         float li = dot(c, vec3(0.2126, 0.7152, 0.0722));

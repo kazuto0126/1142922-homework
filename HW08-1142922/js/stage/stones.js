@@ -149,7 +149,7 @@ export function createStones(stage, board) {
       const lift = Math.max(0, s.group.position.y - BOARD_Y), sc = s.group.scale.x || 1;
       s.shadow.position.y = s.glow.position.y = (BOARD_Y + 0.002 - s.group.position.y) / (s.group.scale.y || 1);
       const k = 1 / (1 + lift * 1.6);
-      s.shadow.material.opacity = 0.78 * k; s.shadow.scale.setScalar(s.radius * 2.7 * (1 + lift * 0.5) / sc);
+      s.shadow.material.opacity = 0.78 * k; s.shadow.scale.setScalar(s.radius * 2.5 * (1 + lift * 0.5) / sc);
       s.glow.material.opacity = (s.color === BLACK ? 0.2 : 0.24) * k * (0.85 + 0.15 * Math.sin(t * 9 + s.radius * 40 + s.group.position.x));
       s.glow.position.y += 0.001;
     }
@@ -157,7 +157,7 @@ export function createStones(stage, board) {
 
   function make(i, color) {
     const g = new THREE.Group();
-    const r = board.cell * 0.4;
+    const r = board.cell * 0.36;   // 棋子之間留出空隙，不會擠成一團
     const ball = new THREE.Mesh(sphere, color === BLACK ? matB : matW);
     ball.scale.set(r, r * 0.88, r);
     ball.position.y = r * 0.88;
@@ -170,9 +170,9 @@ export function createStones(stage, board) {
       g.add(ring);
     }
     const shadow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowTex, transparent: true, opacity: 0.78, depthWrite: false }));
-    shadow.scale.setScalar(r * 2.7); shadow.renderOrder = 1;
+    shadow.scale.setScalar(r * 2.5); shadow.renderOrder = 1;
     const glow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: color === BLACK ? glowB : glowW, map: shadowTex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    glow.scale.setScalar(r * 4.2); glow.renderOrder = 2;
+    glow.scale.setScalar(r * 3.1); glow.renderOrder = 2;
     g.add(shadow, glow);
     g.position.copy(board.pos(i, BOARD_Y));
     return { group: g, ball, ring, color, radius: r, shadow, glow };
