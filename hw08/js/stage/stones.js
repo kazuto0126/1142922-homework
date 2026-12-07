@@ -2,6 +2,9 @@
 // 全部是 Shader，沒有貼圖；最近幾手的黑子另外畫會跳動的電弧線。
 import * as THREE from 'three';
 import { BLACK, WHITE } from '../go/board.js';
+
+/** 落子：棋子從空中落到盤面所需時間。落子特效的衝擊與落子音效的撞擊都對齊這一刻。 */
+export const LAND_MS = 260;
 import { BOARD_Y } from './board.js';
 import { tween, ease } from './tween.js';
 import { softDot } from './textures.js';
@@ -191,7 +194,7 @@ export function createStones(stage, board) {
       if (animate) {
         const y0 = s.group.position.y;
         s.group.position.y = y0 + 2.2; s.group.scale.setScalar(0.4);
-        tween(260, (k) => { s.group.position.y = y0 + 2.2 * (1 - k); s.group.scale.setScalar(0.4 + 0.6 * k); }, { ease: ease.inCubic })
+        tween(LAND_MS, (k) => { s.group.position.y = y0 + 2.2 * (1 - k); s.group.scale.setScalar(0.4 + 0.6 * k); }, { ease: ease.inCubic })
           .then(() => tween(220, (k) => { const b = Math.sin(k * Math.PI) * 0.18; s.group.scale.set(1 + b, 1 - b, 1 + b); }));
       }
       return s;

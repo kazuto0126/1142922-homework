@@ -5,7 +5,7 @@ import { AiClient } from './ai/client.js';
 import { createScene } from './stage/scene.js';
 import { createValley } from './stage/valley.js';
 import { createBoard, BOARD_Y } from './stage/board.js';
-import { createStones } from './stage/stones.js';
+import { createStones, LAND_MS } from './stage/stones.js';
 import { createParticles } from './fx/particles.js';
 import { createPlaceFx } from './fx/placeFx.js';
 import { createPhantoms } from './fx/phantoms.js';
@@ -204,7 +204,7 @@ async function applyMove(move, color) {
   let capFx = Promise.resolve();
   if (captured.length) {
     const pts = captured.map((p) => board.pos(p, BOARD_Y));   // 子先留在盤上，大招打到時才消失
-    await new Promise((r) => setTimeout(r, color === BLACK ? 140 : 180));
+    await new Promise((r) => setTimeout(r, LAND_MS + 20));   // 落子的衝擊之後才開始提子演出
     const tier = captureTier(pts.length);
     if (tier >= 2) toast(color === HUMAN ? `提子 ${pts.length} 顆` : `被提 ${pts.length} 顆`, '', 1600);
     sound.capture(tier, color, panOf(move));
@@ -313,6 +313,7 @@ $('startBtn').onclick = async () => {
   coverCam = false;
   stage.flashSky(0xffffff, 700);
   $('skipHint').classList.remove('hidden');
+  placeFx.warmup().catch(() => {});   // 開場動畫時先編譯落子特效的 Shader，避免第一手卡頓
   await playOpening(stage);
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();

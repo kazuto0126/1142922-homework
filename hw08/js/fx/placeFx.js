@@ -1,6 +1,7 @@
 // 落子特效。黑：天空劈下分岔電弧 → 白閃 → 地面徑向雷環 → 焦痕。白：上空氣流螺旋收束 → 水平渦旋衝擊波 → 周圍棋子被氣浪推晃。
 import * as THREE from 'three';
 import { BLACK } from '../go/board.js';
+import { LAND_MS } from '../stage/stones.js';
 import { BOARD_Y } from '../stage/board.js';
 import { tween, ease, wait } from '../stage/tween.js';
 import { softDot } from '../stage/textures.js';
@@ -92,7 +93,8 @@ export function createPlaceFx(stage, board, stones, particles) {
 
   async function chidori(i) {
     const at = board.pos(i), cell = board.cell;
-    // 1) 天空劈下的電弧（0.12 秒前置）
+    await wait(LAND_MS - 110);   // 電弧劈下的那一刻正好是棋子落地
+    // 1) 天空劈下的電弧（0.11 秒前置）
     const top = at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 14, -3 + Math.random() * 2));
     const bolt = new THREE.LineSegments(boltGeometry(top, at.clone().setY(BOARD_Y + 0.3)), new THREE.LineBasicMaterial({ color: 0xd8ecff, transparent: true, blending: THREE.AdditiveBlending, toneMapped: false, depthWrite: false }));
     group.add(bolt);
@@ -135,6 +137,7 @@ export function createPlaceFx(stage, board, stones, particles) {
 
   async function rasengan(i) {
     const at = board.pos(i), cell = board.cell;
+    await wait(LAND_MS - 140);   // 衝擊波在棋子落地那一刻炸開
     // 1) 上空氣流螺旋收束
     particles.burst({ at: at.clone().setY(BOARD_Y + 1.2), count: 90, speed: 0.6, spread: cell * 3.2, up: 0.1, color: 0x9fe4ff, color2: 0xfff3c4, size: 0.08, life: 0.45, drag: 0.3, gravity: 2, swirl: { w: 14, inward: 1.8 }, flat: true });
     await wait(140);
@@ -157,5 +160,36 @@ export function createPlaceFx(stage, board, stones, particles) {
     board.pulse(0.5);
   }
 
-  return { play: (i, color) => (color === BLACK ? chidori(i) : rasengan(i)), shockRing, flashAt, group, boltGeometry };
+  /**
+   * 預先編譯落子特效用到的 Shader。第一次用到新材質時 WebGL 要當場編譯，畫面會卡約 0.1 秒，
+   * 而音效照常準時播放，看起來就像音畫不同步。開場動畫期間先編譯好。
+   */
+  async function warmup() {
+    const dummy = new THREE.Group();
+    const at = board.pos(0);
+    dummy.add(new THREE.Mesh(ringGeo, ringMaterial(0xffffff, 0x8f7cff)));
+    dummy.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pillarMaterial(0x9f8cff)));
+    dummy.add(new THREE.Mesh(new THREE.CylinderGeometry(1, 0.2, 1, 8, 1, true), funnelMaterial()));
+    dummy.add(new THREE.LineSegments(boltGeometry(at.clone().setY(3), at), new THREE.LineBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, toneMapped: false, depthWrite: false })));
+    dummy.add(new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: softDot(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+    stage.scene.add(dummy);
+    // 黑白棋子本身（球體 Shader、陰影與光暈墊）也要一起編譯
+    const tmp = [];
+    for (const [i, c] of [[0, 1], [1, 2]]) if (!stones.has(i)) { const s = stones.add(i, c, { animate: false }); tmp.push(i); dummy.attach(s.group); }
+    // 全部移到地底下（看不到），關掉視錐裁切讓它們一定會被畫到
+    dummy.position.y -= 60;
+    dummy.traverse((o) => { o.frustumCulled = false; });
+    try {
+      // 用真正的後製流程畫一格：這樣編譯出來的 Shader 版本（色調映射、輸出目標）和實際落子時一模一樣
+      stage.renderOnce();
+      await new Promise((r) => setTimeout(r, 0));
+    } finally {
+      for (const i of tmp) stones.remove(i, { instant: true });
+      stage.scene.remove(dummy);
+      // 只釋放特效的材質與幾何；棋子用的是共用材質，不能釋放
+      for (const o of dummy.children.slice(0, 5)) { o.material.dispose(); if (o.geometry !== ringGeo) o.geometry.dispose(); }
+    }
+  }
+
+  return { play: (i, color) => (color === BLACK ? chidori(i) : rasengan(i)), shockRing, flashAt, group, boltGeometry, warmup };
 }

@@ -3,10 +3,15 @@
 import * as THREE from 'three';
 import { graniteTextures, runeRingTexture, softDot } from './textures.js';
 import { loadModel } from './models.js';
+import { createHighlands, makeFloatingPlatform, LAYER_FAR } from './highlands.js';
 
+/** 整個峽谷（河、瀑布、石像）往下沉這麼多：棋盤所在的懸浮石台在世界原點，大約和石像的頭同高 */
+export const VALLEY_Y = -20;
+/** 峽谷也往後推：從棋盤望出去，瀑布上半段剛好露在棋盤後緣之上 */
+export const VALLEY_Z = -20;
 export const RIVER_Y = -6;
 export const FALL_Z = -40;          // 瀑布所在的崖壁
-export const STATUE_X = 17, STATUE_Z = -33, STATUE_BASE_Y = 9;
+export const STATUE_X = 17, STATUE_Z = -13, STATUE_BASE_Y = 9;   // 石像（區域座標）：站在兩側崖頂，世界座標約在棋盤兩旁後方
 
 function stoneMaterial(opts = {}) {
   const t = graniteTextures(opts);
@@ -399,25 +404,6 @@ function makeGuardian(side) {
   return g;
 }
 
-function makePlatform() {
-  const g = new THREE.Group();
-  const mat = stoneMaterial({ seed: 31, tint: 0x6a665f, repeat: 2, moss: 0.25 });
-  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(6.6, 7.6, 7.2, 8, 4), mat);
-  pillar.position.y = -3.7; pillar.rotation.y = Math.PI / 8; pillar.castShadow = true; pillar.receiveShadow = true;
-  g.add(pillar);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(6.9, 6.9, 0.3, 8), mat);
-  top.position.y = -0.2; top.rotation.y = Math.PI / 8; top.receiveShadow = true;
-  g.add(top);
-  // 查克拉刻紋環（發光）
-  const runes = new THREE.Mesh(new THREE.CircleGeometry(6.8, 64), new THREE.MeshBasicMaterial({
-    map: runeRingTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xc9d6ff, toneMapped: false, opacity: 0.7,
-  }));
-  runes.rotation.x = -Math.PI / 2; runes.position.y = -0.03;
-  g.add(runes);
-  g.userData.runes = runes;
-  return g;
-}
-
 /** 河中的岩石：被水磨圓的大石頭，一半泡在水裡（水線以下由河面遮住），濕的表面帶一點光澤 */
 function makeBoulders() {
   const g = new THREE.Group();
@@ -453,7 +439,8 @@ export function createValley(stage) {
   const mist = makeMist(); root.add(mist);
   const spray = makeSpray(); root.add(spray);
   root.add(makeBoulders());
-  const platform = makePlatform(); root.add(platform);
+  root.position.set(0, VALLEY_Y, VALLEY_Z);
+  const platform = makeFloatingPlatform(); stage.scene.add(platform);
 
   const statues = {};
   for (const [key, side] of [['left', -1], ['right', 1]]) {
@@ -478,7 +465,10 @@ export function createValley(stage) {
       statues[key].eyes = eyeMat; statues[key].model = m;
     });
   }
+  const highlands = createHighlands(root, [[-STATUE_X, STATUE_Z], [STATUE_X, STATUE_Z]]);
+  stage.camera.layers.enable(LAYER_FAR);
   stage.scene.add(root);
+  const sunNow = new THREE.Color();
 
   let eyeGlow = { left: 0, right: 0 };
   const dusk = new THREE.Color(1, 0.8, 0.65), nightTint = new THREE.Color(0.2, 0.25, 0.38), moonTint = new THREE.Color(0.46, 0.55, 0.78);
@@ -512,7 +502,15 @@ export function createValley(stage) {
     c1.copy(dusk).lerp(twMist, t1).lerp(c2.copy(nightTint).lerp(moonTint, moon), t2);
     mist.material.uniforms.uTint.value.copy(c1).lerp(c2.setRGB(0.55, 0.6, 0.7).multiplyScalar(1 - 0.6 * t2), storm);
     // 查克拉刻紋：天越黑越亮
-    platform.userData.runes.material.opacity = (0.5 + Math.sin(t * 1.3) * 0.12) * (1 + 0.55 * night);
+    const P = platform.userData;
+    P.runes.material.opacity = (0.5 + Math.sin(t * 1.3) * 0.12) * (1 + 0.55 * night);
+    P.glow.material.opacity = (0.12 + 0.22 * night) * (0.85 + 0.15 * Math.sin(t * 0.9));
+    P.glow.material.color.setRGB(0.6 + 0.4 * Math.sin(t * 0.4), 0.48, 1 - 0.5 * Math.max(0, Math.sin(t * 0.4)));
+    for (const r of P.rocks) { r.m.position.y = r.y0 + Math.sin(t * r.sp + r.ph) * 0.35; r.m.rotation.y += r.rot * dt; }
+    P.dust.material.uniforms.uTime.value = t;
+    P.dust.material.uniforms.uTint.value.copy(fallLight).multiplyScalar(0.8);
+    sunNow.copy(stage.lights.sun.color).multiplyScalar(stage.lights.sun.intensity / 2.2);
+    highlands.update({ t, sky: ru.uSkyRef.value, sun: sunNow, night, storm, moon });
     for (const k of ['left', 'right']) {
       const e = statues[k].eyes;
       if (!e) continue;
