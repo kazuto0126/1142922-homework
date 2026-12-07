@@ -178,7 +178,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .result-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .result-actions .start-btn { margin: 0; min-width: 0; }
 
-.skip-hint { position: fixed; bottom: 18px; right: 20px; font-size: 12px; color: var(--dim); letter-spacing: .2em; pointer-events: none; }
+.skip-hint { position: fixed; bottom: 18px; right: 20px; z-index: 41; font-size: 12px; color: var(--dim); letter-spacing: .2em; pointer-events: none; }
 
 /* ---------- 音量 ---------- */
 .audio-ui { position: fixed; top: 14px; right: 14px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -195,4 +195,24 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 @media (max-width: 720px) {
   .cover-logo { width: 88vw; }
   .start-btn.framed { width: 230px; }
+}
+
+/* ---------- 開場運鏡：寬銀幕黑邊、白閃、字卡 ---------- */
+.op-layer { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.op-bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; transition: transform .55s cubic-bezier(.7, 0, .2, 1); }
+.op-bar.top { top: 0; transform: translateY(-100%); } .op-bar.bottom { bottom: 0; transform: translateY(100%); }
+.op-layer.on .op-bar { transform: translateY(0); }
+.op-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.op-stamp { position: absolute; top: 50%; font: 900 clamp(64px, 13vw, 168px) var(--serif); letter-spacing: .08em; line-height: 1;
+  transform: translate(-50%, -50%); animation: opStamp 1.5s cubic-bezier(.2, .9, .2, 1) forwards; white-space: nowrap; }
+.op-stamp.b { left: 30%; color: #e6e0ff; text-shadow: 0 0 18px #8f7cff, 0 0 46px #5b3cff, 4px 4px 0 rgba(20, 10, 60, .8); }
+.op-stamp.w { left: 70%; color: #fff1dd; text-shadow: 0 0 18px #ff8a1f, 0 0 46px #ff5a00, 4px 4px 0 rgba(70, 20, 0, .8); }
+.op-stamp.c { left: 50%; font-size: clamp(80px, 17vw, 220px); color: #fff;
+  text-shadow: -6px 0 22px #8f7cff, 6px 0 22px #ff8a1f, 0 0 60px rgba(255, 255, 255, .6); }
+@keyframes opStamp {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); filter: blur(10px); }
+  12% { opacity: 1; transform: translate(-50%, -50%) scale(.94); filter: blur(0); }
+  20% { transform: translate(-50%, -50%) scale(1.02); }
+  70% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); filter: blur(4px); }
 }

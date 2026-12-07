@@ -314,7 +314,7 @@ $('startBtn').onclick = async () => {
   stage.flashSky(0xffffff, 700);
   $('skipHint').classList.remove('hidden');
   placeFx.warmup().catch(() => {});   // 開場動畫時先編譯落子特效的 Shader，避免第一手卡頓
-  await playOpening(stage);
+  await playOpening(stage, { valley });
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();
   $('hud').classList.remove('hidden');
