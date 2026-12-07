@@ -53,23 +53,28 @@ function thump(t, dest, f = 90, dur = 0.35, peak = 0.9) {
   noiseHit({ t, dest, type: 'lowpass', f: 400, dur: 0.08, peak: peak * 0.4 });
 }
 
+/** 落子撞擊延後多少秒：要等於棋子落地的時間（stones.js 的 LAND_MS） */
+const LAND = 0.26;
+
 /** 千鳥式落子：電流嘶鳴＋劈啪＋石落地 */
 export function placeBlack(pan = 0) {
   const ctx = getCtx(), d = out('sfx', pan); if (!d) return;
-  const t = ctx.currentTime;
-  noiseHit({ t, dest: d, type: 'highpass', f: 2500, dur: 0.25, peak: 0.35 });
-  for (let k = 0; k < 6; k++) noiseHit({ t: t + k * 0.03 + Math.random() * 0.02, dest: d, type: 'bandpass', f: 3000 + Math.random() * 4000, q: 8, dur: 0.03, peak: 0.5 });
-  tone({ t, dest: d, type: 'sawtooth', f: 1800, f2: 400, dur: 0.18, peak: 0.08 });
-  thump(t + 0.05, d, 110, 0.25, 0.7);
+  const t = ctx.currentTime, hit = t + LAND;   // hit＝棋子落地、雷擊打到盤面的那一刻
+  noiseHit({ t: t + 0.08, dest: d, type: 'highpass', f: 4000, dur: 0.06, peak: 0.12, a: LAND - 0.1 });   // 電流蓄積的嘶聲，越來越響
+  tone({ t: hit - 0.11, dest: d, type: 'sawtooth', f: 2600, f2: 500, dur: 0.12, peak: 0.07 });              // 雷從天上劈下來
+  noiseHit({ t: hit, dest: d, type: 'highpass', f: 2500, dur: 0.25, peak: 0.35 });
+  for (let k = 0; k < 6; k++) noiseHit({ t: hit + k * 0.03 + Math.random() * 0.02, dest: d, type: 'bandpass', f: 3000 + Math.random() * 4000, q: 8, dur: 0.03, peak: 0.5 });
+  thump(hit, d, 110, 0.25, 0.7);
 }
 
 /** 螺旋丸式落子：風旋上掃＋柔和的石落地 */
 export function placeWhite(pan = 0) {
   const ctx = getCtx(), d = out('sfx', pan); if (!d) return;
-  const t = ctx.currentTime;
-  noiseHit({ t, dest: d, type: 'bandpass', f: 300, f2: 2400, q: 4, dur: 0.35, peak: 0.45, a: 0.06 });
-  tone({ t, dest: d, f: 220, f2: 660, dur: 0.3, peak: 0.08, a: 0.04 });
-  thump(t + 0.1, d, 95, 0.3, 0.7);
+  const t = ctx.currentTime, hit = t + LAND;   // hit＝棋子落地、衝擊波炸開的那一刻
+  noiseHit({ t, dest: d, type: 'bandpass', f: 250, f2: 1400, q: 3, dur: 0.05, peak: 0.3, a: LAND - 0.01 });   // 氣旋收束，越捲越緊
+  tone({ t: t + 0.06, dest: d, f: 180, f2: 420, dur: 0.05, peak: 0.06, a: LAND - 0.07 });
+  noiseHit({ t: hit, dest: d, type: 'bandpass', f: 1800, f2: 350, q: 2, dur: 0.4, peak: 0.45 });             // 風切往外掃開
+  thump(hit, d, 95, 0.3, 0.7);
 }
 
 /** 提子：tier 1～3 逐級加重 */
