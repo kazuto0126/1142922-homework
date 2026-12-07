@@ -58,12 +58,94 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .hud-name { font: 700 17px var(--serif); letter-spacing: .1em; }
 .hud-role { color: var(--dim); font-size: 12px; }
 .hud-cap { color: var(--dim); font-size: 13px; } .hud-cap b { font: 600 19px var(--num); color: var(--text); margin-left: 4px; }
-.hud-center { text-align: center; min-width: 200px; padding: 8px 14px; background: rgba(11, 14, 22, .55); border: 1px solid var(--line); border-radius: 6px; backdrop-filter: blur(6px); }
-.hud-move { font-size: 12px; color: var(--dim); } .hud-move b { font: 600 16px var(--num); color: var(--text); }
-.hud-bar { height: 4px; border-radius: 2px; background: var(--white); margin: 7px 0; overflow: hidden; }
-.hud-bar > div { height: 100%; width: 50%; background: linear-gradient(90deg, var(--black-deep), var(--black)); transition: width .6s ease; }
-.hud-turn { font-size: 13px; letter-spacing: .1em; }
+.hud-center { position: relative; overflow: hidden; text-align: center; min-width: 220px; padding: 8px 16px; background: rgba(11, 14, 22, .55); border: 1px solid var(--line); border-radius: 6px; backdrop-filter: blur(6px);
+  transition: border-color .6s, box-shadow .6s; }
+/* 面板：輪到誰，外框就染上誰的顏色；一道流光定期掃過面板 */
+.hud-center.turn-b { border-color: rgba(143, 124, 255, .5); box-shadow: 0 0 18px -6px rgba(143, 124, 255, .7), inset 0 1px 0 rgba(143, 124, 255, .35); }
+.hud-center.turn-w { border-color: rgba(255, 138, 31, .5); box-shadow: 0 0 18px -6px rgba(255, 138, 31, .7), inset 0 1px 0 rgba(255, 138, 31, .35); }
+.hud-center::before { content: ''; position: absolute; inset: -40% auto -40% 0; width: 38%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .09) 45%, rgba(255, 255, 255, .16) 50%, rgba(255, 255, 255, .09) 55%, transparent);
+  transform: translateX(-120%) skewX(-18deg); animation: hudSweep 4.6s cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes hudSweep { 0%, 55% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(380%) skewX(-18deg); } }
+.hud-move { font-size: 12px; color: var(--dim); } .hud-move b { display: inline-block; font: 600 16px var(--num); color: var(--text); }
+.hud-move b.pop { animation: numPop .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes numPop { 0% { transform: scale(1.6); color: #fff; text-shadow: 0 0 10px #fff; } 100% { transform: scale(1); } }
+
+/* 形勢條：右邊鳴人的橘色查克拉往左推，左邊佐助的紫色電光往右推，交界處是不斷迸發的對撞火花 */
+.hud-bar { position: relative; height: 6px; border-radius: 3px; margin: 8px 2px;
+  background: repeating-linear-gradient(90deg, #8a3a06 0, #ff8a1f 22px, #ffd29a 28px, #ff8a1f 34px, #8a3a06 56px);
+  background-size: 56px 100%; animation: flowW 1.9s linear infinite;
+  box-shadow: 0 0 9px rgba(255, 138, 31, .55), inset 0 0 3px rgba(0, 0, 0, .5); transition: filter .4s; }
+.hud-bar > div { position: relative; height: 100%; width: 50%; border-radius: 3px 0 0 3px;
+  background: repeating-linear-gradient(90deg, #2c2390 0, #8f7cff 16px, #ece6ff 21px, #8f7cff 26px, #2c2390 42px);
+  background-size: 42px 100%; animation: flowB 1.1s linear infinite;
+  box-shadow: 0 0 10px rgba(143, 124, 255, .75); transition: width .9s cubic-bezier(.2, .8, .2, 1); }
+/* 紫電：細碎的電光在條上閃爍 */
+.hud-bar > div::before { content: ''; position: absolute; inset: -1px 0; border-radius: inherit; pointer-events: none; mix-blend-mode: screen;
+  background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(255, 255, 255, .95) 9px 10px, transparent 10px 23px, rgba(214, 200, 255, .8) 23px 24px, transparent 24px 37px);
+  animation: crackle .9s steps(1) infinite; }
+@keyframes crackle { 0% { opacity: .9; background-position: 0 0; } 18% { opacity: 0; } 33% { opacity: .7; background-position: 13px 0; } 47% { opacity: 0; } 71% { opacity: 1; background-position: 29px 0; } 80% { opacity: .1; } }
+/* 交界的對撞點：白熱核心、旋轉的紫橘光芒、往外擴的衝擊環、四散的火花 */
+.clash { position: absolute; right: 0; top: 50%; width: 0; height: 0; z-index: 2; pointer-events: none; }
+.clash > * { position: absolute; left: 0; top: 0; display: block; }
+.clash .core { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, #fff4fb 42%, rgba(255, 200, 240, .5) 60%, transparent 72%);
+  box-shadow: -5px 0 12px 3px rgba(150, 120, 255, .95), 5px 0 12px 3px rgba(255, 140, 40, .95), 0 0 22px 6px rgba(255, 255, 255, .35);
+  animation: coreJit .16s steps(2) infinite; }
+@keyframes coreJit { 0% { transform: scale(.85); } 50% { transform: scale(1.3); } 100% { transform: scale(1.05); } }
+.clash .rays { width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 0deg, rgba(200, 185, 255, .95) 0 2.5deg, transparent 2.5deg 22deg, rgba(255, 175, 90, .95) 22deg 24deg, transparent 24deg 45deg);
+  -webkit-mask: radial-gradient(circle, #000 0 18%, rgba(0, 0, 0, .6) 38%, transparent 70%); mask: radial-gradient(circle, #000 0 18%, rgba(0, 0, 0, .6) 38%, transparent 70%);
+  animation: raysSpin 1.4s linear infinite, raysPulse .3s ease-in-out infinite alternate; }
+.clash .rays.r2 { width: 38px; height: 38px; margin: -19px 0 0 -19px; animation: raysSpin 0.9s linear infinite reverse, raysPulse .23s ease-in-out infinite alternate; }
+@keyframes raysSpin { to { rotate: 360deg; } }
+@keyframes raysPulse { from { scale: .75; opacity: .7; } to { scale: 1.15; opacity: 1; } }
+.clash .ring { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; border: 1.5px solid rgba(215, 205, 255, .95);
+  box-shadow: 0 0 6px rgba(150, 120, 255, .9); animation: clashRing 1s cubic-bezier(.1, .7, .3, 1) infinite; }
+.clash .ring.r2 { border-color: rgba(255, 190, 120, .95); box-shadow: 0 0 6px rgba(255, 140, 40, .9); animation-delay: .5s; }
+@keyframes clashRing { from { transform: scale(.6); opacity: 1; } to { transform: scale(5.5); opacity: 0; } }
+.clash s { width: 7px; height: 2px; margin: -1px 0 0 0; border-radius: 1px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent, #fff); box-shadow: 0 0 4px 1px var(--c);
+  animation: sparkFly var(--t, .55s) cubic-bezier(.2, .8, .4, 1) var(--d, 0s) infinite; }
+.clash s:nth-child(odd) { --c: #a593ff; } .clash s:nth-child(even) { --c: #ff9a3a; }
+.clash s:nth-child(6)  { --a: -160deg; --d: 0s;   --r: 26px; }
+.clash s:nth-child(7)  { --a: -20deg;  --d: .07s; --r: 30px; }
+.clash s:nth-child(8)  { --a: 150deg;  --d: .14s; --r: 22px; --t: .48s; }
+.clash s:nth-child(9)  { --a: 30deg;   --d: .21s; --r: 28px; }
+.clash s:nth-child(10) { --a: -120deg; --d: .28s; --r: 20px; --t: .62s; }
+.clash s:nth-child(11) { --a: -60deg;  --d: .35s; --r: 24px; }
+.clash s:nth-child(12) { --a: 200deg;  --d: .05s; --r: 32px; --t: .5s; }
+.clash s:nth-child(13) { --a: 10deg;   --d: .18s; --r: 34px; }
+.clash s:nth-child(14) { --a: -95deg;  --d: .4s;  --r: 18px; --t: .45s; }
+.clash s:nth-child(15) { --a: 100deg;  --d: .3s;  --r: 20px; }
+.clash s:nth-child(16) { --a: 175deg;  --d: .45s; --r: 30px; --t: .6s; }
+.clash s:nth-child(17) { --a: -5deg;   --d: .12s; --r: 26px; --t: .52s; }
+@keyframes sparkFly {
+  0% { transform: rotate(var(--a)) translateX(2px) scaleX(.4); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateX(var(--r)) scaleX(1.6); opacity: 0; } }
+/* 形勢大幅變動：交界點大爆一次 */
+.hud-bar.surge .clash .core { animation: coreJit .16s steps(2) infinite, clashBoom .7s ease-out; }
+.hud-bar.surge .clash .rays { animation: raysSpin .5s linear infinite, clashBoomRays .7s ease-out; }
+@keyframes clashBoom { 0% { filter: brightness(2.5); scale: 2.6; } 100% { filter: none; scale: 1; } }
+@keyframes clashBoomRays { 0% { scale: 2.4; opacity: 1; } 100% { scale: 1; } }
+@keyframes flowB { to { background-position: 42px 0; } }
+@keyframes flowW { to { background-position: -56px 0; } }
+/* 形勢大幅變動：整條閃一下 */
+.hud-bar.surge { animation: flowW 1.9s linear infinite, surge .7s ease-out; }
+@keyframes surge { 0% { filter: brightness(2.2) saturate(1.4); } 100% { filter: none; } }
+
+/* 文字：流光掃過；輪到電腦時是橘色流光 */
+.hud-turn { font-size: 13px; letter-spacing: .1em;
+  background: linear-gradient(90deg, var(--text) 0 38%, #fff 50%, var(--text) 62% 100%); background-size: 260% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: textFlow 2.8s linear infinite; }
+.hud-center.turn-b .hud-turn { background-image: linear-gradient(90deg, #d4ccff 0 38%, #fff 50%, #d4ccff 62% 100%); text-shadow: 0 0 10px rgba(143, 124, 255, .45); }
+.hud-center.turn-w .hud-turn { background-image: linear-gradient(90deg, #ffc58a 0 38%, #fff 50%, #ffc58a 62% 100%); text-shadow: 0 0 10px rgba(255, 138, 31, .45); }
+@keyframes textFlow { from { background-position: 130% 0; } to { background-position: -130% 0; } }
 .hud-turn.thinking::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--white); margin-left: 8px; vertical-align: middle; animation: pulse 1s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .hud-center::before, .hud-bar, .hud-bar > div, .hud-bar > div::before, .hud-turn, .clash * { animation: none; }
+}
 @keyframes pulse { 50% { opacity: .2; } }
 .hud-toast { position: absolute; top: 92px; left: 50%; transform: translate(-50%, -6px); padding: 8px 18px; border-radius: 4px; background: rgba(11, 14, 22, .78); border: 1px solid var(--line);
   font-size: 14px; letter-spacing: .06em; opacity: 0; transition: opacity .25s, transform .25s; white-space: nowrap; }

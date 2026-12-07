@@ -4,7 +4,7 @@ import { graniteTextures } from './textures.js';
 
 export const BOARD_Y = 0.36;          // 盤面高度（棋子底部）
 
-export function cellSize(n) { return n === 9 ? 0.74 : 0.6; }
+export function cellSize(n) { return n === 9 ? 0.92 : 0.68; }   // 盤面放大：9 路邊長約 8.5 m、13 路約 9 m（仍在石台內）
 
 /** 格線圖：glow 模式黑底白線（發光鑲嵌）；groove 模式白底、線條處是柔和的凹槽（凹凸貼圖，看起來是刻進石頭裡） */
 function gridTexture(n, px = 2048, mode = 'glow') {

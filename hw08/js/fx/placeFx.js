@@ -42,6 +42,31 @@ function boltGeometry(from, to, depth = 0) {
   return new THREE.BufferGeometry().setFromPoints(pts);
 }
 
+/** 落雷的光柱：中間亮、兩側淡，往上漸隱 */
+function pillarMaterial(color) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uK: { value: 1 }, uC: { value: new THREE.Color(color) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform float uK; uniform vec3 uC; varying vec2 vUv;
+      void main(){ float x = abs(vUv.x - 0.5) * 2.0; float a = pow(1.0 - x, 3.0) * pow(1.0 - vUv.y, 1.5) * uK;
+        gl_FragColor = vec4(mix(uC, vec3(1.0), pow(1.0 - x, 8.0)) * a * 2.0, a); }`,
+  });
+}
+/** 螺旋丸的風漏斗：錐面上斜繞往上捲的風線 */
+function funnelMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uK: { value: 0 }, uT: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform float uK, uT; varying vec2 vUv;
+      void main(){ float u = fract(vUv.x * 6.0 + vUv.y * 1.6 - uT * 2.6);
+        float line = smoothstep(0.0, 0.04, u) * pow(1.0 - u, 9.0);
+        float a = line * smoothstep(1.0, 0.55, vUv.y) * smoothstep(0.0, 0.15, vUv.y) * uK;
+        gl_FragColor = vec4(mix(vec3(0.3, 0.7, 1.0), vec3(0.95, 0.98, 1.0), line) * a, a); }`,
+  });
+}
+
 export function createPlaceFx(stage, board, stones, particles) {
   const group = new THREE.Group(); stage.scene.add(group);
   const ringGeo = new THREE.PlaneGeometry(1, 1); ringGeo.rotateX(-Math.PI / 2);
@@ -80,6 +105,27 @@ export function createPlaceFx(stage, board, stones, particles) {
     shockRing(at, cell * 2.2, 380, 0xe8f1ff, 0x8f7cff);
     shockRing(at, cell * 1.2, 260, 0xffffff, 0x6fc8ff);
     particles.burst({ at: at.clone().setY(BOARD_Y + 0.2), count: 70, speed: 4.5, up: 0.5, color: 0xcfe8ff, color2: 0x8f7cff, size: 0.09, life: 0.45, drag: 0.05, gravity: 6 });
+    particles.burst({ at: at.clone().setY(BOARD_Y + 0.3), count: 26, speed: 5.5, up: 1.4, color: 0xffffff, color2: 0xb9a6ff, size: 0.05, life: 0.9, drag: 0.02, gravity: 12 });   // 往上噴、落回盤面的火花
+    // 盤面上爬開的電流：6～8 道貼著石面的分岔電弧
+    const crawl = new THREE.Group();
+    const nArc = 6 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < nArc; k++) {
+      const a = (k / nArc) * Math.PI * 2 + Math.random() * 0.5, len = cell * (1.4 + Math.random() * 1.4);
+      const from = at.clone().setY(BOARD_Y + 0.03), to = from.clone().add(new THREE.Vector3(Math.cos(a) * len, 0, Math.sin(a) * len));
+      const geo = boltGeometry(from, to);
+      const p = geo.attributes.position; for (let v = 0; v < p.count; v++) p.setY(v, BOARD_Y + 0.02 + Math.random() * 0.03);
+      crawl.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: k % 2 ? 0xc9b6ff : 0xe6f2ff, transparent: true, blending: THREE.AdditiveBlending, toneMapped: false, depthWrite: false })));
+    }
+    group.add(crawl);
+    tween(420, (k) => { for (const l of crawl.children) l.material.opacity = (1 - k) * (0.5 + Math.random() * 0.5); })
+      .then(() => { group.remove(crawl); for (const l of crawl.children) { l.geometry.dispose(); l.material.dispose(); } });
+    // 落雷光柱
+    const pillar = new THREE.Mesh(new THREE.PlaneGeometry(cell * 0.9, 7), pillarMaterial(0x9f8cff));
+    pillar.position.copy(at).setY(BOARD_Y + 3.5);
+    pillar.onBeforeRender = (r, sc, cam) => { pillar.quaternion.copy(cam.quaternion); };   // 永遠面向鏡頭
+    group.add(pillar);
+    tween(300, (k) => { pillar.material.uniforms.uK.value = (1 - k) * (1 - k); pillar.scale.x = 1 - k * 0.7; })
+      .then(() => { group.remove(pillar); pillar.geometry.dispose(); pillar.material.dispose(); });
     // 3) 焦痕（暗紫光，慢慢熄滅）
     const mark = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: softDot(), color: 0x6b4dff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
     mark.position.copy(at).setY(BOARD_Y + 0.005); mark.scale.setScalar(cell * 1.3);
@@ -98,6 +144,15 @@ export function createPlaceFx(stage, board, stones, particles) {
     shockRing(at, cell * 2.6, 480, 0xeafbff, 0x4fc3ff, 16);
     shockRing(at, cell * 1.6, 360, 0xfff3c4, 0x1c7fd6, -20, 0.04);
     stones.wobble(at, cell * 2.8, cell * 0.16);
+    // 往上捲的風漏斗
+    const funnel = new THREE.Mesh(new THREE.CylinderGeometry(cell * 1.3, cell * 0.25, 2.2, 40, 1, true), funnelMaterial());
+    funnel.position.copy(at).setY(BOARD_Y + 1.1);
+    group.add(funnel);
+    tween(620, (k) => { funnel.material.uniforms.uK.value = Math.sin(k * Math.PI) * 1.2; funnel.material.uniforms.uT.value = k * 2.2; funnel.rotation.y -= 0.25; funnel.scale.set(1 + k * 0.5, 0.6 + k * 0.6, 1 + k * 0.5); })
+      .then(() => { group.remove(funnel); funnel.geometry.dispose(); funnel.material.dispose(); });
+    // 貼地掃開的風刃與揚起的塵
+    shockRing(at, cell * 3.6, 650, 0xdff6ff, 0x2a8fe0, 11, 0.06);
+    particles.burst({ at: at.clone().setY(BOARD_Y + 0.08), count: 40, speed: 2.4, up: 0.25, color: 0x8a8070, color2: 0xcfe9ff, size: 0.11, life: 0.9, drag: 0.35, gravity: -0.2, swirl: { w: 6, inward: -0.2 }, flat: true });
     particles.burst({ at: at.clone().setY(BOARD_Y + 0.15), count: 80, speed: 3.2, up: 0.15, color: 0xbfeaff, color2: 0xffe6a8, size: 0.08, life: 0.6, drag: 0.15, gravity: 1, swirl: { w: 9, inward: -0.4 }, flat: true });
     board.pulse(0.5);
   }

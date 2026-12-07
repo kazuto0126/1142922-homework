@@ -4,7 +4,7 @@ import { Game, PASS, BLACK, WHITE, toGtp, deadFromOwnership } from './go/board.j
 import { AiClient } from './ai/client.js';
 import { createScene } from './stage/scene.js';
 import { createValley } from './stage/valley.js';
-import { createBoard } from './stage/board.js';
+import { createBoard, BOARD_Y } from './stage/board.js';
 import { createStones } from './stage/stones.js';
 import { createParticles } from './fx/particles.js';
 import { createPlaceFx } from './fx/placeFx.js';
@@ -58,7 +58,7 @@ const particles = createParticles(stage);
 particles.setScale(stage.getQuality().particles);
 const placeFx = createPlaceFx(stage, board, stones, particles);
 const phantoms = createPhantoms(stage);
-const captureFx = createCaptureFx({ stage, board, particles, placeFx, phantoms, valley });
+const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, phantoms, valley });
 const ruleFx = createRuleFx({ stage, board, particles });
 const clash = createClash({ stage, board, particles, placeFx });
 
@@ -141,8 +141,12 @@ function toast(text, kind = '', ms = 2200) {
 function updateHud() {
   $('capB').textContent = game.captures[BLACK];
   $('capW').textContent = game.captures[WHITE];
-  $('moveNum').textContent = game.moves.length;
+  const mn = $('moveNum');
+  if (mn.textContent !== String(game.moves.length)) { mn.textContent = game.moves.length; mn.classList.remove('pop'); void mn.offsetWidth; mn.classList.add('pop'); }
   const t = $('turnText');
+  const hc = document.querySelector('.hud-center');
+  hc.classList.toggle('turn-b', !game.over && game.toPlay === HUMAN);
+  hc.classList.toggle('turn-w', !game.over && game.toPlay === AI_COLOR);
   t.textContent = game.over ? '終局' : game.toPlay === HUMAN ? '輪到你' : '電腦思考中';
   t.classList.toggle('thinking', !game.over && game.toPlay === AI_COLOR);
   $('btnPass').disabled = busy || game.over || game.toPlay !== HUMAN;
@@ -153,6 +157,10 @@ function setWinrate(summary) {
   lastSummary = summary;
   const blackWin = summary.toPlay === BLACK ? summary.winrate : 1 - summary.winrate;
   $('hudBar').style.width = `${(blackWin * 100).toFixed(1)}%`;
+  if (Math.abs(blackWin - (setWinrate.prev ?? blackWin)) > 0.06) {   // 形勢大幅變動時整條閃一下
+    const bar = $('hudBar').parentElement; bar.classList.remove('surge'); void bar.offsetWidth; bar.classList.add('surge');
+  }
+  setWinrate.prev = blackWin;
   board.setBias((0.5 - blackWin) * 2);
 }
 
@@ -195,12 +203,12 @@ async function applyMove(move, color) {
   sound.place(color, panOf(move));
   let capFx = Promise.resolve();
   if (captured.length) {
-    const pts = captured.map((p) => stones.remove(p)).filter(Boolean);
+    const pts = captured.map((p) => board.pos(p, BOARD_Y));   // 子先留在盤上，大招打到時才消失
     await new Promise((r) => setTimeout(r, color === BLACK ? 140 : 180));
     const tier = captureTier(pts.length);
     if (tier >= 2) toast(color === HUMAN ? `提子 ${pts.length} 顆` : `被提 ${pts.length} 顆`, '', 1600);
     sound.capture(tier, color, panOf(move));
-    capFx = captureFx.play(pts, color);
+    capFx = captureFx.play(pts, color, captured);
   }
   updateStorm();
   updateRules();
