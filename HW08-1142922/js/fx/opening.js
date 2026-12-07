@@ -1,9 +1,12 @@
 // 開場運鏡（約 8 秒，可點擊略過）：
-// 河面低角度仰望左側巨像 → 繞過瀑布前方 → 仰望右側巨像 → 穿過水霧光束 → 高速俯衝鎖定棋盤上空（HOME）。
+// 谷底河面仰望左側巨像 → 繞過瀑布前方 → 仰望右側巨像 → 沿著崖壁往上拉 → 掠過懸浮石台底部 → 升到棋盤上空（HOME）。
 import * as THREE from 'three';
 import { tween } from '../stage/tween.js';
 import { openingEase } from '../core/staging.js';
-import { STATUE_X, STATUE_Z, STATUE_BASE_Y, RIVER_Y, FALL_Z } from '../stage/valley.js';
+import { STATUE_X, STATUE_BASE_Y, RIVER_Y as RIVER_L, FALL_Z as FALL_L, VALLEY_Y, VALLEY_Z, STATUE_Z as STATUE_ZL } from '../stage/valley.js';
+
+// 峽谷整個沉在棋盤下方 VALLEY_Y：開場從谷底河面出發，沿著瀑布一路升上懸浮石台
+const RIVER_Y = RIVER_L + VALLEY_Y, STATUE_Y = STATUE_BASE_Y + VALLEY_Y, STATUE_Z = STATUE_ZL + VALLEY_Z, FALL_Z = FALL_L + VALLEY_Z;
 
 export const OPENING_MS = 8200;
 
@@ -11,21 +14,21 @@ export const OPENING_MS = 8200;
 export function openingPath(home, homeTarget) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const pos = new THREE.CatmullRomCurve3([
-    V(-3, RIVER_Y + 1.5, 10),
-    V(-5, RIVER_Y + 3, -10),
-    V(-2, RIVER_Y + 6, -24),
-    V(3, RIVER_Y + 7, -25),
-    V(5, RIVER_Y + 4, -10),
-    V(3, 9, 4),
+    V(-3, RIVER_Y + 1.5, -10),
+    V(-5, RIVER_Y + 3, -30),
+    V(-2, RIVER_Y + 6, -44),
+    V(3, RIVER_Y + 7, -45),
+    V(6, RIVER_Y + 12, -28),
+    V(4, -6, 6),
     home.clone(),
   ], false, 'catmullrom', 0.4);
   const tgt = new THREE.CatmullRomCurve3([
-    V(-STATUE_X, STATUE_BASE_Y + 22, STATUE_Z),
-    V(-STATUE_X, STATUE_BASE_Y + 20, STATUE_Z),
+    V(-STATUE_X, STATUE_Y + 22, STATUE_Z),
+    V(-STATUE_X, STATUE_Y + 20, STATUE_Z),
     V(0, RIVER_Y + 8, FALL_Z),
-    V(STATUE_X, STATUE_BASE_Y + 22, STATUE_Z),
-    V(STATUE_X * 0.5, STATUE_BASE_Y + 6, STATUE_Z),
-    V(0, 0, -2),
+    V(STATUE_X, STATUE_Y + 22, STATUE_Z),
+    V(STATUE_X * 0.5, STATUE_Y + 16, STATUE_Z),
+    V(0, -4, -2),
     homeTarget.clone(),
   ], false, 'catmullrom', 0.4);
   return { pos, tgt };

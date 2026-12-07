@@ -73,8 +73,12 @@ export function placeWhite(pan = 0) {
   const t = ctx.currentTime, hit = t + LAND;   // hit＝棋子落地、衝擊波炸開的那一刻
   noiseHit({ t, dest: d, type: 'bandpass', f: 250, f2: 1400, q: 3, dur: 0.05, peak: 0.3, a: LAND - 0.01 });   // 氣旋收束，越捲越緊
   tone({ t: t + 0.06, dest: d, f: 180, f2: 420, dur: 0.05, peak: 0.06, a: LAND - 0.07 });
-  noiseHit({ t: hit, dest: d, type: 'bandpass', f: 1800, f2: 350, q: 2, dur: 0.4, peak: 0.45 });             // 風切往外掃開
-  thump(hit, d, 95, 0.3, 0.7);
+  noiseHit({ t: hit - 0.12, dest: d, type: 'bandpass', f: 900, f2: 4200, q: 3, dur: 0.02, peak: 0.35, a: 0.11 });   // 風刃收緊的「咻」（中高頻，筆電喇叭也聽得到）
+  noiseHit({ t: hit, dest: d, type: 'bandpass', f: 2600, q: 5, dur: 0.05, peak: 0.9 });                     // 棋子落盤的清脆「喀」
+  tone({ t: hit, dest: d, type: 'triangle', f: 1320, f2: 1180, dur: 0.22, peak: 0.16 });                     // 石頭的餘響
+  tone({ t: hit, dest: d, type: 'sine', f: 660, f2: 520, dur: 0.35, peak: 0.14 });
+  noiseHit({ t: hit + 0.01, dest: d, type: 'bandpass', f: 3200, f2: 600, q: 1.6, dur: 0.45, peak: 0.55 });   // 風切往外掃開
+  thump(hit, d, 95, 0.3, 0.8);
 }
 
 /** 提子：tier 1～3 逐級加重 */

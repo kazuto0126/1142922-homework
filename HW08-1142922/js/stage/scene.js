@@ -9,8 +9,10 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { updateTweens, tween, ease } from './tween.js';
 import { sunElevation, keyLightMix } from '../core/staging.js';
 
-export const HOME = new THREE.Vector3(0, 11.5, 12.5);
-export const HOME_TARGET = new THREE.Vector3(0, 0, -0.6);
+// 鏡頭壓低一點：棋盤後方要看得到峽谷、石像、遠山與天空（棋盤浮在峽谷上空）
+// 注視點放在棋盤後上方：棋盤的俯角不變，但落在畫面下半，上半留給峽谷、瀑布、遠山與天空
+export const HOME = new THREE.Vector3(0, 7.9, 16.6);
+export const HOME_TARGET = new THREE.Vector3(0, 1.0, -5.2);
 export const SUN_DIR = new THREE.Vector3(0.18, 0.07, -1).normalize(); // 夕陽在瀑布正後方偏右、貼近地平線（逆光）
 
 // 月亮：在瀑布缺口正上方、左右兩尊守護石像之間（仰角約 15°）
@@ -413,7 +415,7 @@ export function createScene(canvas) {
     boltLight.intensity = flick * (3.2 + 1.5 * night);
     tmpA.copy(fogDusk).lerp(FOG.tw, t1).lerp(tmpB.copy(FOG.night).lerp(FOG.moonlit, moon), t2);
     scene.fog.color.copy(tmpA).lerp(tmpB.copy(fogStorm).lerp(FOG.stormNight, t2), s);
-    scene.fog.density = 0.011 + s * 0.008 + night * 0.002;
+    scene.fog.density = 0.0075 + s * 0.008 + night * 0.002;   // 峽谷在腳下 30 m，霧要薄一點才看得到谷底
     grade.uniforms.uVignette.value = 0.42 + 0.1 * night;
     rain.material.uniforms.uTint.value.setRGB(0.62, 0.7, 0.85).multiplyScalar(1 - 0.45 * t2);
     maybeRebuildEnv();
