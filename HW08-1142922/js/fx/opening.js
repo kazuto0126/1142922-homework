@@ -1,8 +1,8 @@
 // 開場運鏡（約 9.2 秒，點擊可略過）。參考格鬥遊戲對戰開場與電影運鏡：
 //  1. 空拍定場：寬銀幕黑邊滑入，逆光遠望整座終結谷，慢慢推進
 //  2. 瀑布俯衝：白閃硬切，貼著瀑布面加速墜到谷底（速度漸變）
-//  3. 甩鏡（whip pan）到左側石像：從峽谷對岸半空低角度仰望，石像雙眼亮紫光，「佐助」字卡砸下
-//  4. 甩鏡到右側石像：雙眼亮橘光，「鳴人」字卡
+//  3. 甩鏡（whip pan）到左側石像：從峽谷對岸半空低角度仰望，石像雙眼亮紫光
+//  4. 甩鏡到右側石像：雙眼亮橘光
 //  5. 螺旋上升：從谷底繞著懸浮石台盤旋而上，穿過漂浮碎岩
 //  6. 滑動變焦（dolly zoom）鎖定：拉高、背景扭曲後猛衝回棋盤上空，衝擊幀＋「對決」字卡，黑邊退場
 import * as THREE from 'three';
@@ -39,7 +39,7 @@ function overlay() {
   };
 }
 
-export async function playOpening(stage, { valley, sound } = {}) {
+export async function playOpening(stage, { valley } = {}) {
   const cam = stage.camera, ctl = stage.controls, grade = stage.grade.uniforms;
   stage.freeCamera(true);
   ctl.enabled = false;
@@ -66,7 +66,7 @@ export async function playOpening(stage, { valley, sound } = {}) {
     if (skipped) throw 0;
 
     // 2) 白閃硬切 → 貼著瀑布俯衝到谷底
-    ui.flash(180); sound?.whoosh?.(0.9);
+    ui.flash(180);
     await shot(1500, (k) => {
       const s = speedRamp(k);
       lerpV(V(2.6, FALL_TOP + 7, FALL_Z + 13), V(1.4, RIVER + 1.4, FALL_Z + 16), s, P);
@@ -80,7 +80,6 @@ export async function playOpening(stage, { valley, sound } = {}) {
     // 3) 甩鏡到左側石像（佐助陣營）：從對岸半空仰拍
     const headL = V(-STATUE_X, HEAD, SZ), headR = V(STATUE_X, HEAD, SZ);
     const fromT = T.clone();
-    sound?.whoosh?.(0.5);
     let stampedL = false;
     await shot(1300, (k, raw) => {
       const w = Math.min(1, raw / 0.17), wk = ease.outCubic ? ease.outCubic(w) : w;
@@ -89,13 +88,12 @@ export async function playOpening(stage, { valley, sound } = {}) {
       grade.uChroma.value = Math.sin(w * Math.PI) * 1.6;
       stage.lens.roll = 0.12 * Math.sin(w * Math.PI) + 0.04 * raw;
       stage.lens.fov = 1.05 - 0.12 * raw;                 // 慢慢推近石像的臉
-      if (!stampedL && raw > 0.2) { stampedL = true; valley?.glowEyes('left', 1); ui.stamp('佐助', 'b'); sound?.slam?.(0.5); }
+      if (!stampedL && raw > 0.2) { stampedL = true; valley?.glowEyes('left', 1); }
     });
     if (skipped) throw 0;
 
     // 4) 甩鏡到右側石像（鳴人陣營）
     const fromP = P.clone(), fromT2 = T.clone();
-    sound?.whoosh?.(0.5);
     let stampedR = false;
     await shot(1300, (k, raw) => {
       const w = Math.min(1, raw / 0.2), wk = ease.outCubic ? ease.outCubic(w) : w;
@@ -105,14 +103,13 @@ export async function playOpening(stage, { valley, sound } = {}) {
       grade.uChroma.value = Math.sin(w * Math.PI) * 1.6;
       stage.lens.roll = -0.12 * Math.sin(w * Math.PI) - 0.04 * raw;
       stage.lens.fov = 1.0 - 0.1 * raw;
-      if (!stampedR && raw > 0.22) { stampedR = true; valley?.glowEyes('right', 1); ui.stamp('鳴人', 'w'); sound?.slam?.(0.5); }
+      if (!stampedR && raw > 0.22) { stampedR = true; valley?.glowEyes('right', 1); }
     });
     if (skipped) throw 0;
     grade.uChroma.value = 0;
 
     // 5) 螺旋上升：從谷底繞著懸浮石台盤旋而上
     const sP = P.clone(), sT = T.clone();
-    sound?.whoosh?.(1.4);
     await shot(2000, (k) => {
       const s = k * k * (3 - 2 * k);
       const a = Math.PI * 1.15 + s * Math.PI * 0.85, r = 18 - s * 3;
@@ -135,7 +132,6 @@ export async function playOpening(stage, { valley, sound } = {}) {
       stage.lens.roll *= 0.8;
     }, { ease: ease.outCubic });
     if (skipped) throw 0;
-    sound?.whoosh?.(0.35);
     const dP = P.clone();
     await shot(340, (k) => {
       lerpV(dP, stage.home.pos, k, P);
@@ -144,9 +140,8 @@ export async function playOpening(stage, { valley, sound } = {}) {
       stage.lens.roll = 0;
     }, { ease: (x) => x * x * x });
     if (skipped) throw 0;
-    // 衝擊幀：反相閃一下、大震、天空閃光、「對決」
+    // 衝擊幀：反相閃一下、大震、天空閃光、「對決」字卡
     stage.shake(0.38); stage.flashSky(0xffffff, 500);
-    sound?.slam?.(1);
     ui.stamp('對決', 'c');
     grade.uImpactTint.value.setRGB(1, 1, 1);
     await Promise.race([tween(320, (k) => { grade.uImpact.value = (1 - k) * (1 - k); }), skipP]);

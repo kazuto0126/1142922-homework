@@ -42,10 +42,6 @@ export const sound = {
     setTimeout(() => A.startMusic(), spoke ? 1800 : 1500);
   },
 
-  /** 開場運鏡的甩鏡風聲與重擊 */
-  whoosh(dur) { S.whoosh(dur); },
-  slam(k) { S.slam(k); },
-
   place(color, pan = 0) {
     if (color === 1) either('placeBlack', () => S.placeBlack(pan));
     else either('placeWhite', () => S.placeWhite(pan));

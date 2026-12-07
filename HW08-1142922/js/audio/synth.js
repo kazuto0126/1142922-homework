@@ -320,19 +320,3 @@ export function rain(dest) {
   };
 }
 
-/** 開場運鏡用：鏡頭甩過去的風聲（dur 秒） */
-export function whoosh(dur = 0.6) {
-  const ctx = getCtx(), d = out(); if (!d) return;
-  const t = ctx.currentTime;
-  noiseHit({ t, dest: d, type: 'bandpass', f: 300, f2: 3200, q: 1.8, dur: dur * 0.45, peak: 0.42, a: dur * 0.55 });
-  noiseHit({ t: t + dur * 0.5, dest: d, type: 'highpass', f: 2500, dur: dur * 0.4, peak: 0.14, a: dur * 0.1 });
-}
-
-/** 開場字卡砸下／鎖定棋盤的重擊（k 0..1 輕重） */
-export function slam(k = 1) {
-  const ctx = getCtx(), d = out(); if (!d) return;
-  const t = ctx.currentTime;
-  thump(t, d, 70, 0.5 + 0.3 * k, 0.6 + 0.4 * k);
-  noiseHit({ t, dest: d, type: 'bandpass', f: 1800, q: 1.2, dur: 0.25 + 0.3 * k, peak: 0.35 + 0.35 * k });
-  tone({ t, dest: d, type: 'triangle', f: 880, f2: 440, dur: 0.4 + 0.4 * k, peak: 0.08 + 0.08 * k });
-}
