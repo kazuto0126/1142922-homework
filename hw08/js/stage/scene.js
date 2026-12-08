@@ -11,8 +11,8 @@ import { sunElevation, keyLightMix } from '../core/staging.js';
 
 // 鏡頭壓低一點：棋盤後方要看得到峽谷、石像、遠山與天空（棋盤浮在峽谷上空）
 // 注視點放在棋盤後上方：棋盤的俯角不變，但落在畫面下半，上半留給峽谷、瀑布、遠山與天空
-export const HOME = new THREE.Vector3(0, 7.9, 16.6);
-export const HOME_TARGET = new THREE.Vector3(0, 1.0, -5.2);
+export const HOME = new THREE.Vector3(0, 13.2, 12.6);   // 俯角約 35°，棋盤看得清楚
+export const HOME_TARGET = new THREE.Vector3(0, 0.2, -1.0);
 export const SUN_DIR = new THREE.Vector3(0.18, 0.07, -1).normalize(); // 夕陽在瀑布正後方偏右、貼近地平線（逆光）
 
 // 月亮：在瀑布缺口正上方、左右兩尊守護石像之間（仰角約 15°）
