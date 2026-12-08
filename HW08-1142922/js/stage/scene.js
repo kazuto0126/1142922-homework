@@ -186,9 +186,9 @@ function makeEnvironment(renderer) {
 
 const GRADE = {
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.42 }, uGrain: { value: 0.028 }, uChroma: { value: 0 }, uImpact: { value: 0 }, uImpactTint: { value: new THREE.Color(1, 1, 1) }, uRed: { value: 0 },
-    uZoom: { value: 0 }, uZoomC: { value: new THREE.Vector2(0.5, 0.5) }, uLines: { value: 0 }, uLineTint: { value: new THREE.Color(1, 1, 1) }, uAspect: { value: 1.6 } },
+    uZoom: { value: 0 }, uZoomC: { value: new THREE.Vector2(0.5, 0.5) }, uLines: { value: 0 }, uLineTint: { value: new THREE.Color(1, 1, 1) }, uAspect: { value: 1.6 }, uDesat: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uChroma, uImpact, uRed, uZoom, uLines, uAspect; uniform vec3 uImpactTint, uLineTint; uniform vec2 uZoomC; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uChroma, uImpact, uRed, uZoom, uLines, uAspect, uDesat; uniform vec3 uImpactTint, uLineTint; uniform vec2 uZoomC; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec2 q = vUv - 0.5;
@@ -214,7 +214,8 @@ const GRADE = {
         vec3 rw = vec3(lc * 1.15 + 0.015, lc * lc * 0.12, lc * lc * 0.1);
         c = mix(c, rw, uRed);
       }
-      c *= 1.0 - (uVignette + uRed * 0.35) * smoothstep(0.32, 0.85, length(q * vec2(1.0, 0.85)) * 1.15);
+      if (uDesat > 0.0) c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.92, 0.96, 1.05), uDesat);   // 落敗時褪色、偏冷
+      c *= 1.0 - (uVignette + uRed * 0.35 + uDesat * 0.25) * smoothstep(0.32, 0.85, length(q * vec2(1.0, 0.85)) * 1.15);
       c += (hash(vUv * 913.0 + fract(uTime) * 61.0) - 0.5) * uGrain;
       if (uLines > 0.0) {  // 動畫式集中線：從畫面中心往外的細長亮線，每 1/24 秒換一次
         vec2 r = (vUv - uZoomC) * vec2(uAspect, 1.0);

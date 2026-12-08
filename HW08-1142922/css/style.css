@@ -220,3 +220,14 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   70% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); filter: blur(4px); }
 }
+
+/* ---------- 結果卡：勝負演出後砸進畫面，標題帶勝方顏色的光 ---------- */
+#result:not(.hidden) .result-card { animation: resultIn .7s cubic-bezier(.2, .9, .2, 1) both; }
+#result:not(.hidden) .result-card h2 { animation: resultTitle .9s .15s cubic-bezier(.2, .9, .2, 1) both; }
+#result.win .result-card { border-color: rgba(154, 124, 255, .55); box-shadow: 0 0 60px -10px rgba(122, 92, 255, .7), inset 0 1px 0 rgba(154, 124, 255, .4); }
+#result.lose .result-card { border-color: rgba(255, 138, 31, .5); box-shadow: 0 0 60px -10px rgba(255, 122, 26, .6), inset 0 1px 0 rgba(255, 138, 31, .35); }
+#result.win .result-card h2 { color: #efeaff; text-shadow: 0 0 18px #8f7cff, 0 0 44px #5b3cff; }
+#result.lose .result-card h2 { color: #fff1dd; text-shadow: 0 0 18px #ff8a1f, 0 0 44px #ff5a00; }
+@keyframes resultIn { 0% { opacity: 0; transform: scale(1.18); filter: blur(8px); } 60% { opacity: 1; filter: blur(0); } 100% { transform: scale(1); } }
+@keyframes resultTitle { 0% { opacity: 0; transform: scale(2.2); letter-spacing: .5em; filter: blur(6px); } 55% { opacity: 1; transform: scale(.96); filter: blur(0); } 100% { transform: scale(1); letter-spacing: .12em; } }
+@media (prefers-reduced-motion: reduce) { #result .result-card, #result .result-card h2 { animation: none !important; } }
