@@ -242,7 +242,7 @@ async function humanMove(i) {
 // ---------- 指標：拖曳轉視角、點擊落子 ----------
 const canvas = $('stage');
 let down = null;
-canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerdown', (e) => { down = $('hud').classList.contains('hidden') ? null : { x: e.clientX, y: e.clientY }; });   // 開場時點擊是「略過」，不能放開後變成落子
 canvas.addEventListener('pointerup', (e) => {
   if (!down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -275,7 +275,14 @@ $('btnResign').onclick = async () => {
   if (Date.now() - resignArmed > 3000) { resignArmed = Date.now(); toast('再按一次「認輸」確認', 'warn', 3000); return; }
   game.over = true; ai.stop(); updateHud();
   busy = true;
-  await finale.play(false);   // 認輸也有落敗演出
+  ruleFx.setAtari([]); ruleFx.setKo(-1);
+  // 認輸也走同一段「螺旋丸 vs 麒麟」對撞（電腦勝），最後畫面中央打出「敗北」
+  let s = null;
+  try { const own = await ai.ownership(game); s = game.score(deadFromOwnership(game.board, own)); } catch { s = null; }
+  const n = game.n, owner = s?.owner ?? new Array(n * n).fill(-1);
+  const b = s?.black ?? 0, w = Math.max(s?.white ?? 1, b + 1);
+  sound.clash();
+  clashResult = await clash.play({ black: b, white: w }, owner);
   await showVerdict(stage, false);
   busy = false;
   showResult({ resigned: true });
