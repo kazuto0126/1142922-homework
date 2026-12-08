@@ -203,6 +203,10 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .op-bar.top { top: 0; transform: translateY(-100%); } .op-bar.bottom { bottom: 0; transform: translateY(100%); }
 .op-layer.on .op-bar { transform: translateY(0); }
 .op-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+/* 破雲：開場第一秒的雲層，往外放大散開 */
+.op-cloud { position: absolute; inset: -20%; opacity: 1; transform-origin: 50% 45%;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 240, 230, 0) 0 8%, rgba(255, 236, 226, .55) 22%, rgba(238, 214, 222, .9) 40%, #e9d8e0 60%),
+    radial-gradient(circle at 22% 30%, rgba(255, 255, 255, .8), transparent 30%), radial-gradient(circle at 78% 66%, rgba(255, 246, 240, .8), transparent 32%); }
 .op-stamp { position: absolute; top: 50%; font: 900 clamp(64px, 13vw, 168px) var(--serif); letter-spacing: .08em; line-height: 1;
   transform: translate(-50%, -50%); animation: opStamp 1.5s cubic-bezier(.2, .9, .2, 1) forwards; white-space: nowrap; }
 .op-stamp.b { left: 30%; color: #e6e0ff; text-shadow: 0 0 18px #8f7cff, 0 0 46px #5b3cff, 4px 4px 0 rgba(20, 10, 60, .8); }

@@ -185,15 +185,22 @@ function makeEnvironment(renderer) {
 }
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.42 }, uGrain: { value: 0.028 }, uChroma: { value: 0 }, uImpact: { value: 0 }, uImpactTint: { value: new THREE.Color(1, 1, 1) }, uRed: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.42 }, uGrain: { value: 0.028 }, uChroma: { value: 0 }, uImpact: { value: 0 }, uImpactTint: { value: new THREE.Color(1, 1, 1) }, uRed: { value: 0 },
+    uZoom: { value: 0 }, uZoomC: { value: new THREE.Vector2(0.5, 0.5) }, uLines: { value: 0 }, uLineTint: { value: new THREE.Color(1, 1, 1) }, uAspect: { value: 1.6 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uChroma, uImpact, uRed; uniform vec3 uImpactTint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uChroma, uImpact, uRed, uZoom, uLines, uAspect; uniform vec3 uImpactTint, uLineTint; uniform vec2 uZoomC; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec2 q = vUv - 0.5;
       vec3 c;
       if (uChroma > 0.0) { vec2 o = q * uChroma * 0.012; c = vec3(texture2D(tDiffuse, vUv + o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - o).b); }
       else c = texture2D(tDiffuse, vUv).rgb;
+      if (uZoom > 0.0) {   // 放射狀動態模糊（高速衝刺、衝擊時）：往 uZoomC 方向取樣
+        vec2 dz = (vUv - uZoomC) * uZoom * 0.06;
+        vec3 acc = c;
+        for (int i = 1; i < 10; i++) acc += texture2D(tDiffuse, vUv - dz * (float(i) / 9.0)).rgb;
+        c = acc / 10.0;
+      }
       // 電影感調色：柔和的 S 曲線、暗部偏青、亮部偏暖、整體飽和度收斂（高光更收），黑位留一點空氣感
       c = mix(c, c * c * (3.0 - 2.0 * c), 0.24);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -209,6 +216,16 @@ const GRADE = {
       }
       c *= 1.0 - (uVignette + uRed * 0.35) * smoothstep(0.32, 0.85, length(q * vec2(1.0, 0.85)) * 1.15);
       c += (hash(vUv * 913.0 + fract(uTime) * 61.0) - 0.5) * uGrain;
+      if (uLines > 0.0) {  // 動畫式集中線：從畫面中心往外的細長亮線，每 1/24 秒換一次
+        vec2 r = (vUv - uZoomC) * vec2(uAspect, 1.0);
+        float ang = atan(r.y, r.x), rad = length(r);
+        float fr = floor(uTime * 24.0);
+        float id = floor(ang * 64.0 / 3.14159);
+        float h = hash(vec2(id, fr));
+        float w = fract(ang * 64.0 / 3.14159);
+        float line = step(0.72, h) * smoothstep(0.5, 0.0, abs(w - 0.5) * (1.2 + h * 3.0)) * smoothstep(0.22 + h * 0.25, 0.75, rad);
+        c = mix(c, uLineTint, clamp(line * uLines, 0.0, 0.85));
+      }
       if (uImpact > 0.0) {
         float li = dot(c, vec3(0.2126, 0.7152, 0.0722));
         vec3 inv = mix(vec3(1.0), uImpactTint, smoothstep(0.15, 0.55, li)) * (1.0 - smoothstep(0.35, 0.6, li)) + uImpactTint * 0.08;
@@ -324,6 +341,7 @@ export function createScene(canvas) {
     composer.setPixelRatio(quality.pixelRatio); composer.setSize(w, h);
     camera.aspect = w / h;
     const a = w / h;
+    grade.uniforms.uAspect.value = a;
     baseFov = a < 0.9 ? Math.min(85, Math.max(40, 2 * Math.atan(Math.tan(22 * Math.PI / 180) / a) * 180 / Math.PI)) : 40;
     camera.fov = baseFov * lens.fov; camera.updateProjectionMatrix();
   }
