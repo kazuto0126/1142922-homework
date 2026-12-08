@@ -23,7 +23,7 @@ const SPHERE_VERT = `varying vec3 vN; varying vec3 vV; varying vec3 vL;
     gl_Position = projectionMatrix * viewMatrix * wp; }`;
 
 // ---------- 巨大螺旋丸 ----------
-function rasenCoreMat() {
+export function rasenCoreMat() {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
@@ -49,7 +49,7 @@ function rasenCoreMat() {
       }`,
   });
 }
-function rasenShellMat() {
+export function rasenShellMat() {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
@@ -67,7 +67,7 @@ function rasenShellMat() {
       }`,
   });
 }
-function windRingMat() {
+export function windRingMat() {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     uniforms: { uK: { value: 0 }, uSpin: { value: 0 } },
@@ -84,7 +84,7 @@ function windRingMat() {
   });
 }
 /** 被捲進螺旋丸的氣流（粒子在頂點著色器裡沿螺旋往中心收） */
-function intakeStream(count = 600) {
+export function intakeStream(count = 600) {
   const seed = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) seed.set([Math.random(), Math.random() * Math.PI * 2, (Math.random() - 0.5) * 2, Math.random()], i * 4);
   const geo = new THREE.BufferGeometry();
