@@ -4,6 +4,7 @@
 //  黑（佐助）提子：世界瞬間染成血紅的單色，萬花筒寫輪眼在畫面中央睜開、紋樣越轉越快，
 //                  下一瞬間被提的子直接消失，原地只剩黑色火焰燒一下。
 // 規模隨提子數（tier 1～3）放大；全部是程序化 Shader，沒有外部貼圖。
+// 兩招都有自己的運鏡（cameraRig）：演完一定把鏡頭送回玩家原本的視角。
 import * as THREE from 'three';
 import { BOARD_Y } from '../stage/board.js';
 import { tween, ease, wait } from '../stage/tween.js';
@@ -178,6 +179,47 @@ function blackFlameMat() {
 export function createUltimates({ stage, board, stones, particles, placeFx }) {
   const group = new THREE.Group(); stage.scene.add(group);
   const sphere = new THREE.SphereGeometry(1, 64, 40), plane = new THREE.PlaneGeometry(1, 1);
+  const grade = stage.grade.uniforms;
+
+  /**
+   * 大招運鏡：接管鏡頭、記住原本的視角，演完平滑送回去。
+   * 開場、終局對波等其他運鏡進行中（camLock）時不接管，只讓特效照常播。
+   */
+  function cameraRig() {
+    const cam = stage.camera, ctl = stage.controls;
+    if (stage.camLock) return null;
+    stage.camLock = true; ctl.enabled = false; stage.freeCamera(true);
+    const home = { pos: cam.position.clone(), target: ctl.target.clone() };
+    const P = cam.position.clone(), T = ctl.target.clone();
+    const apply = () => { cam.position.copy(P); ctl.target.copy(T); cam.lookAt(T); };
+    const v = new THREE.Vector3();
+    return {
+      home, P, T, apply,
+      /** 平滑移到 pos／看 target（任一可為函式，每幀重算，用來跟拍移動中的東西） */
+      move(pos, target, ms, e = ease.inOutCubic, each) {
+        const p0 = P.clone(), t0 = T.clone();
+        return tween(ms, (k, raw) => {
+          P.lerpVectors(p0, typeof pos === 'function' ? pos(raw) : pos, k);
+          T.lerpVectors(t0, typeof target === 'function' ? target(raw) : target, k);
+          each?.(k, raw);
+          apply();
+        }, { ease: e });
+      },
+      /** 世界座標在畫面上的位置（0..1），給放射模糊、集中線當中心 */
+      screen(p) { v.copy(p).project(cam); return [v.x * 0.5 + 0.5, v.y * 0.5 + 0.5]; },
+      async end(ms = 650) {
+        await this.move(home.pos, home.target, ms, ease.inOutCubic, (k) => {
+          stage.lens.fov += (1 - stage.lens.fov) * k; stage.lens.roll *= 1 - k;
+          grade.uZoom.value *= 1 - k; grade.uLines.value *= 1 - k;
+        });
+        stage.lens.fov = 1; stage.lens.roll = 0; grade.uZoom.value = 0; grade.uLines.value = 0; grade.uZoomC.value.set(0.5, 0.5);
+        stage.freeCamera(false); ctl.enabled = true; ctl.update();
+        stage.camLock = false;
+      },
+    };
+  }
+  /** 鏡頭從 home 往 c 的方向看過去時，c 的「鏡頭這一側」單位向量（水平） */
+  const towardCam = (rig, c) => rig.home.pos.clone().sub(c).setY(0).normalize();
 
   /** 白提子：巨大螺旋丸 */
   async function giantRasengan(points, indices, tier) {
@@ -214,7 +256,16 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       halo.material.opacity = k * (0.55 + 0.1 * Math.sin(t * 30));
       intake.material.uniforms.uR.value = 1;
     });
+    const rig = cameraRig();
     try {
+      // 運鏡 1：甩到球的側前方近拍，搓的時候慢慢繞著球轉
+      if (rig) {
+        const side = towardCam(rig, start), right = new THREE.Vector3(side.z, 0, -side.x);
+        const dist = 3.2 + R * 3.2;
+        const orbit = (raw) => start.clone().addScaledVector(side, dist * Math.cos(0.5 - raw * 0.7)).addScaledVector(right, dist * Math.sin(0.5 - raw * 0.7)).setY(start.y + 0.4 + R * 0.6);
+        rig.move(orbit(0), start, 320, ease.outCubic, (k) => { grade.uZoom.value = Math.sin(k * Math.PI) * 0.9; })
+          .then(() => rig.move(orbit, () => ball.position, Math.max(200, formMs - 320), ease.linear, (k) => { stage.lens.fov = 1 - 0.08 * k; }));
+      }
       // 1) 搓：風從四周捲進來，球越長越大、越轉越快
       intake.material.uniforms.uK.value = 1;
       await tween(formMs, (u) => {
@@ -230,6 +281,16 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       // 2) 飛上棋盤：弧線、尾跡
       const end = c.clone().setY(BOARD_Y + R * 0.8), ctrl = start.clone().lerp(end, 0.5).setY(Math.max(start.y, end.y) + 1.6 + R);
       const a = new THREE.Vector3(), b = new THREE.Vector3();
+      // 運鏡 2：跟在球後上方追著飛，畫面集中線＋往球放射的動態模糊
+      if (rig) {
+        const back = start.clone().sub(end).setY(0).normalize();
+        rig.move(() => ball.position.clone().addScaledVector(back, 3 + R * 2.5).setY(ball.position.y + 1.6 + R),
+          () => ball.position.clone().lerp(end, 0.35), 340 + tier * 40, ease.inOutCubic, (k, raw) => {
+            const [sx, sy] = rig.screen(ball.position); grade.uZoomC.value.set(sx, sy);
+            grade.uZoom.value = 0.6 + raw; grade.uLines.value = 0.25 + raw * 0.55; grade.uLineTint.value.setRGB(0.85, 0.95, 1);
+            stage.lens.fov = 0.92 + 0.2 * raw;
+          });
+      }
       await tween(340 + tier * 40, (u) => {
         a.copy(start).lerp(ctrl, u); b.copy(ctrl).lerp(end, u); ball.position.copy(a.lerp(b, u));
         particles.burst({ at: ball.position.clone(), count: 5, speed: 0.4, spread: R * 0.8, color: 0x9fd8ff, color2: 0xffffff, size: 0.09, life: 0.35, gravity: 0 });
@@ -239,6 +300,13 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       placeFx.flashAt(end, 0x6fd0ff, 50 + tier * 30, 600);
       placeFx.shockRing(c, cell * (1.6 + tier), 450, 0xeafbff, 0x4fc3ff, 18);
       const grindMs = [420, 600, 900][tier - 1];
+      // 運鏡 3：撞擊瞬間放射模糊炸開，然後拉到低角度看旋渦把子絞碎
+      if (rig) {
+        const side = towardCam(rig, c);
+        tween(260, (k) => { grade.uZoom.value = 1.6 * (1 - k); grade.uLines.value = 0.8 * (1 - k); });
+        rig.move(c.clone().addScaledVector(side, 4.2 + R * 3).setY(BOARD_Y + 1.5 + R * 0.8), c.clone().setY(BOARD_Y + R * 0.5), grindMs + 200, ease.outCubic,
+          (k) => { stage.lens.fov = 1.12 - 0.1 * k; stage.lens.roll = 0.06 * Math.sin(k * Math.PI); });
+      }
       const victims = indices.map((i) => stones.get(i)).filter(Boolean).map((s) => ({ s, p0: s.group.position.clone() }));
       spinRate = 34;
       await tween(grindMs, (u) => {
@@ -265,6 +333,7 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
     } finally {
       off(); group.remove(ball); for (const m of mats) m.dispose(); intake.material.dispose(); intake.geometry.dispose(); halo.material.dispose();
       for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
+      if (rig) await rig.end(600);   // 鏡頭回到玩家原本的視角後才算演完（才輪到下一手）
     }
   }
 
@@ -287,17 +356,35 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       eye.scale.set(h * 0.95 * size, h * 0.475 * size, 1);
     });
     const holdMs = [380, 620, 1000][tier - 1];
+    const c = points.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / points.length);
+    const rig = cameraRig();
     try {
+      // 運鏡 1：急推（crash zoom）＋往被提的子俯衝
+      if (rig) {
+        const near = rig.home.pos.clone().lerp(c.clone().setY(BOARD_Y), 0.42);
+        rig.move(near, c.clone().setY(BOARD_Y), 480, ease.outCubic, (k) => { stage.lens.fov = 1 - 0.18 * k; grade.uZoom.value = Math.sin(k * Math.PI) * 1.1; });
+      }
       // 1) 世界轉成血紅單色、眼睛睜開
       await tween(220, (u) => { grade.uRed.value = u; eye.material.uniforms.uK.value = u; eye.material.uniforms.uOpen.value = ease.outCubic(u) * 0.35; });
       await tween(260, (u) => { eye.material.uniforms.uOpen.value = 0.35 + 0.65 * ease.outBack(u); });
-      // 2) 紋樣越轉越快、鏡頭感覺被吸進去
-      await tween(holdMs, (u) => { spinRate = 1.5 + u * u * 26; size = 1 + u * 0.12; grade.uChroma.value = u * 1.2; });
+      // 2) 紋樣越轉越快、鏡頭感覺被吸進去（跟著瞳紋一起旋轉、往中心放射模糊、黑色集中線）
+      if (rig) grade.uLineTint.value.setRGB(0, 0, 0);
+      await tween(holdMs, (u) => {
+        spinRate = 1.5 + u * u * 26; size = 1 + u * 0.12; grade.uChroma.value = u * 1.2;
+        if (rig) { stage.lens.roll = -u * u * 0.35; stage.lens.fov = 0.82 - 0.1 * u; grade.uZoom.value = u * u * 1.3; grade.uLines.value = u * 0.7; }
+      });
       // 3) 瞬間抹殺：一閃，子直接消失，原地黑炎
       stage.shake(0.1 + tier * 0.07);
       eye.material.uniforms.uK.value = 0;
       stage.flashSky(0xff2020, 380);
       for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
+      // 運鏡 2：抹殺的瞬間猛然拉開、旋轉歸零，接著壓到低角度看黑炎
+      if (rig) {
+        stage.lens.roll = 0.12; grade.uZoom.value = 0; grade.uLines.value = 0;
+        const side = towardCam(rig, c);
+        rig.move(c.clone().addScaledVector(side, 5.5 + tier).setY(BOARD_Y + 1.3), c.clone().setY(BOARD_Y + 0.9), 520, ease.outCubic,
+          (k) => { stage.lens.fov = 0.8 + 0.3 * k; stage.lens.roll = 0.12 * (1 - k); });
+      }
       const flames = points.map((p) => {
         const f = new THREE.Group();
         for (let j = 0; j < 3; j++) {
@@ -322,6 +409,7 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       off(); group.remove(eye); eye.material.dispose();
       grade.uRed.value = 0; grade.uChroma.value = 0;
       for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
+      if (rig) await rig.end(650);
     }
   }
 
