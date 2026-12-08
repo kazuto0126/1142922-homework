@@ -44,7 +44,7 @@ function overlay() {
 }
 
 /** 變形鏡頭式的橫向光芒（石像雙眼亮起時） */
-function anamorphic(scene, at, color) {
+export function anamorphic(scene, at, color) {
   const g = new THREE.Group();
   const mk = (sx, sy, op) => {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, toneMapped: false }));

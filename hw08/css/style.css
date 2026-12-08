@@ -31,7 +31,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .cover-logo img { width: 100%; height: auto; filter: drop-shadow(0 6px 30px rgba(0, 0, 0, .55)); animation: logoIn 1.4s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes logoIn { from { opacity: 0; transform: translateY(-10px) scale(.97); filter: blur(6px) drop-shadow(0 6px 30px rgba(0, 0, 0, .55)); } }
 .cover-content { position: relative; z-index: 1; grid-row: 3; text-align: center; padding: 0 16px max(40px, 6vh); }
-.hud-size { position: absolute; top: 70px; right: 16px; display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: rgba(11, 14, 22, .62); backdrop-filter: blur(6px); pointer-events: auto; }
+
 .size-btn { background: none; border: 0; padding: 5px 14px; border-radius: 999px; color: var(--dim); font-size: 12px; }
 .size-btn:disabled { opacity: .45; cursor: default; }
 .size-btn.active { background: rgba(233, 236, 244, .14); color: var(--text); }
@@ -162,7 +162,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   .hud-center { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   .hud-side { padding: 8px 10px; font-size: 12px; } .hud-role { display: none; }
   .hud-btn span { display: none; }
-  .hud-size { top: 58px; }
+
 }
 
 /* ---------- 結算 ---------- */
@@ -220,3 +220,33 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   70% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); filter: blur(4px); }
 }
+
+/* ---------- 結果卡：勝負演出後砸進畫面，標題帶勝方顏色的光 ---------- */
+#result:not(.hidden) .result-card { animation: resultIn .7s cubic-bezier(.2, .9, .2, 1) both; }
+#result:not(.hidden) .result-card h2 { animation: resultTitle .9s .15s cubic-bezier(.2, .9, .2, 1) both; }
+#result.win .result-card { border-color: rgba(154, 124, 255, .55); box-shadow: 0 0 60px -10px rgba(122, 92, 255, .7), inset 0 1px 0 rgba(154, 124, 255, .4); }
+#result.lose .result-card { border-color: rgba(255, 138, 31, .5); box-shadow: 0 0 60px -10px rgba(255, 122, 26, .6), inset 0 1px 0 rgba(255, 138, 31, .35); }
+#result.win .result-card h2 { color: #efeaff; text-shadow: 0 0 18px #8f7cff, 0 0 44px #5b3cff; }
+#result.lose .result-card h2 { color: #fff1dd; text-shadow: 0 0 18px #ff8a1f, 0 0 44px #ff5a00; }
+@keyframes resultIn { 0% { opacity: 0; transform: scale(1.18); filter: blur(8px); } 60% { opacity: 1; filter: blur(0); } 100% { transform: scale(1); } }
+@keyframes resultTitle { 0% { opacity: 0; transform: scale(2.2); letter-spacing: .5em; filter: blur(6px); } 55% { opacity: 1; transform: scale(.96); filter: blur(0); } 100% { transform: scale(1); letter-spacing: .12em; } }
+@media (prefers-reduced-motion: reduce) { #result .result-card, #result .result-card h2 { animation: none !important; } }
+
+/* ---------- 畫面中央的「勝利／敗北」 ---------- */
+.verdict { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 45; }
+.verdict b { font: 900 clamp(96px, 22vw, 260px) var(--serif); letter-spacing: .14em; line-height: 1; animation: verdictIn 1s cubic-bezier(.2, .9, .2, 1) both; }
+.verdict.win b { color: #f3efff; text-shadow: 0 0 24px #9a7cff, 0 0 70px #5b3cff, 0 0 140px rgba(91, 60, 255, .6), 6px 6px 0 rgba(20, 10, 60, .7); }
+.verdict.lose b { color: #b9b4ae; text-shadow: 0 0 22px rgba(255, 138, 31, .55), 0 0 70px rgba(255, 90, 0, .35), 6px 6px 0 rgba(0, 0, 0, .7); }
+.verdict-flash { position: absolute; inset: 0; animation: verdictFlash .5s ease-out both; }
+.verdict.win .verdict-flash { background: radial-gradient(circle at 50% 50%, rgba(200, 185, 255, .75), transparent 60%); }
+.verdict.lose .verdict-flash { background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, .55), transparent 70%); animation-duration: 1.4s; }
+.verdict-line { position: absolute; left: 50%; top: 50%; width: 80vw; height: 2px; transform: translate(-50%, calc(clamp(96px, 22vw, 260px) * .62)) scaleX(0);
+  animation: verdictLine .8s .25s cubic-bezier(.2, .9, .2, 1) both; }
+.verdict.win .verdict-line { background: linear-gradient(90deg, transparent, #b9a8ff, #fff, #b9a8ff, transparent); box-shadow: 0 0 14px #8f7cff; }
+.verdict.lose .verdict-line { background: linear-gradient(90deg, transparent, #ff8a1f, transparent); opacity: .6; }
+.verdict.out b, .verdict.out .verdict-line { transition: opacity .6s, transform .6s, filter .6s; opacity: 0; transform: scale(1.1); filter: blur(6px); }
+@keyframes verdictIn { 0% { opacity: 0; transform: scale(3.2); filter: blur(14px); } 14% { opacity: 1; transform: scale(.9); filter: blur(0); } 24% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes verdictFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes verdictLine { 0% { transform: translate(-50%, calc(clamp(96px, 22vw, 260px) * .62)) scaleX(0); } 100% { transform: translate(-50%, calc(clamp(96px, 22vw, 260px) * .62)) scaleX(1); } }
+.verdict.lose b { animation-name: verdictInLose; animation-duration: 1.6s; }
+@keyframes verdictInLose { 0% { opacity: 0; transform: translateY(-30px) scale(1.15); filter: blur(10px); } 60% { opacity: 1; filter: blur(0); } 100% { transform: none; } }

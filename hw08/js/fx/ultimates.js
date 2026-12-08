@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { BOARD_Y } from '../stage/board.js';
 import { tween, ease, wait } from '../stage/tween.js';
 import { softDot } from '../stage/textures.js';
+import { createCameraRig } from './camrig.js';
 
 const NOISE = `
   float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -22,7 +23,7 @@ const SPHERE_VERT = `varying vec3 vN; varying vec3 vV; varying vec3 vL;
     gl_Position = projectionMatrix * viewMatrix * wp; }`;
 
 // ---------- 巨大螺旋丸 ----------
-function rasenCoreMat() {
+export function rasenCoreMat() {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
@@ -48,7 +49,7 @@ function rasenCoreMat() {
       }`,
   });
 }
-function rasenShellMat() {
+export function rasenShellMat() {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
@@ -66,7 +67,7 @@ function rasenShellMat() {
       }`,
   });
 }
-function windRingMat() {
+export function windRingMat() {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     uniforms: { uK: { value: 0 }, uSpin: { value: 0 } },
@@ -83,7 +84,7 @@ function windRingMat() {
   });
 }
 /** 被捲進螺旋丸的氣流（粒子在頂點著色器裡沿螺旋往中心收） */
-function intakeStream(count = 600) {
+export function intakeStream(count = 600) {
   const seed = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) seed.set([Math.random(), Math.random() * Math.PI * 2, (Math.random() - 0.5) * 2, Math.random()], i * 4);
   const geo = new THREE.BufferGeometry();
@@ -181,43 +182,7 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
   const sphere = new THREE.SphereGeometry(1, 64, 40), plane = new THREE.PlaneGeometry(1, 1);
   const grade = stage.grade.uniforms;
 
-  /**
-   * 大招運鏡：接管鏡頭、記住原本的視角，演完平滑送回去。
-   * 開場、終局對波等其他運鏡進行中（camLock）時不接管，只讓特效照常播。
-   */
-  function cameraRig() {
-    const cam = stage.camera, ctl = stage.controls;
-    if (stage.camLock) return null;
-    stage.camLock = true; ctl.enabled = false; stage.freeCamera(true);
-    const home = { pos: cam.position.clone(), target: ctl.target.clone() };
-    const P = cam.position.clone(), T = ctl.target.clone();
-    const apply = () => { cam.position.copy(P); ctl.target.copy(T); cam.lookAt(T); };
-    const v = new THREE.Vector3();
-    return {
-      home, P, T, apply,
-      /** 平滑移到 pos／看 target（任一可為函式，每幀重算，用來跟拍移動中的東西） */
-      move(pos, target, ms, e = ease.inOutCubic, each) {
-        const p0 = P.clone(), t0 = T.clone();
-        return tween(ms, (k, raw) => {
-          P.lerpVectors(p0, typeof pos === 'function' ? pos(raw) : pos, k);
-          T.lerpVectors(t0, typeof target === 'function' ? target(raw) : target, k);
-          each?.(k, raw);
-          apply();
-        }, { ease: e });
-      },
-      /** 世界座標在畫面上的位置（0..1），給放射模糊、集中線當中心 */
-      screen(p) { v.copy(p).project(cam); return [v.x * 0.5 + 0.5, v.y * 0.5 + 0.5]; },
-      async end(ms = 650) {
-        await this.move(home.pos, home.target, ms, ease.inOutCubic, (k) => {
-          stage.lens.fov += (1 - stage.lens.fov) * k; stage.lens.roll *= 1 - k;
-          grade.uZoom.value *= 1 - k; grade.uLines.value *= 1 - k;
-        });
-        stage.lens.fov = 1; stage.lens.roll = 0; grade.uZoom.value = 0; grade.uLines.value = 0; grade.uZoomC.value.set(0.5, 0.5);
-        stage.freeCamera(false); ctl.enabled = true; ctl.update();
-        stage.camLock = false;
-      },
-    };
-  }
+  const cameraRig = () => createCameraRig(stage);
   /** 鏡頭從 home 往 c 的方向看過去時，c 的「鏡頭這一側」單位向量（水平） */
   const towardCam = (rig, c) => rig.home.pos.clone().sub(c).setY(0).normalize();
 

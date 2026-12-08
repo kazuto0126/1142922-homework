@@ -12,6 +12,8 @@ import { createPhantoms } from './fx/phantoms.js';
 import { createCaptureFx, captureTier } from './fx/captureFx.js';
 import { createRuleFx, findAtari } from './fx/ruleFx.js';
 import { createClash } from './fx/clash.js';
+import { createFinale } from './fx/finale.js';
+import { showVerdict } from './fx/verdict.js';
 import { playOpening } from './fx/opening.js';
 import { createCover } from './cover/cover.js';
 import { hardwareTier, tierSettings, bootTier, nextPixelRatio } from './core/autoQuality.js';
@@ -60,7 +62,8 @@ const placeFx = createPlaceFx(stage, board, stones, particles);
 const phantoms = createPhantoms(stage);
 const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, phantoms, valley });
 const ruleFx = createRuleFx({ stage, board, particles });
-const clash = createClash({ stage, board, particles, placeFx });
+const clash = createClash({ stage, board, particles, placeFx, valley });
+const finale = createFinale({ stage, board, particles, placeFx, valley });
 
 // ---------- 聲音 ----------
 sound.prepare();
@@ -110,24 +113,6 @@ stage.onFrame((dt, t) => {
   stage.controls.target.set(0, 15, -32);
   stage.camera.lookAt(stage.controls.target);
 });
-
-// 路數切換（對局右上角）：換路數就重新開一局；已經下過棋時要按兩次確認
-let sizeArmed = 0;
-function markSize(size) {
-  document.querySelectorAll('.size-btn').forEach((x) => { const on = Number(x.dataset.size) === size; x.classList.toggle('active', on); x.setAttribute('aria-checked', on); });
-}
-document.querySelectorAll('.size-btn').forEach((b) => b.addEventListener('click', async () => {
-  const size = Number(b.dataset.size);
-  if (!game || size === game.n) return;
-  if (busy || aiThinking) { toast('等電腦下完這一手再切換', '', 1800); return; }
-  if (game.moves.length && !game.over && Date.now() - sizeArmed > 3000) { sizeArmed = Date.now(); toast(`再按一次切換成 ${size} 路（會重新開局）`, 'warn', 3000); return; }
-  sizeArmed = 0; sound.ui(); ai.stop();
-  $('result').classList.add('hidden');
-  markSize(size);
-  await startGame();
-  stage.resetView(); updateHud(); ai.ponder(game);
-  toast(`${size} 路新局：你執黑先下`, '', 2400);
-}));
 
 // ---------- 對局狀態 ----------
 let game = null, busy = false, aiThinking = false, auraOn = false, lastSummary = null, resignArmed = 0;
@@ -285,16 +270,20 @@ $('btnAura').onclick = () => {
   auraOn = !auraOn; $('btnAura').classList.toggle('on', auraOn);
   if (auraOn && game) ai.ownership(game).then((o) => ruleFx.setAura(true, o)); else ruleFx.setAura(false);
 };
-$('btnResign').onclick = () => {
-  if (!game || game.over) return;
+$('btnResign').onclick = async () => {
+  if (!game || game.over || busy) return;
   if (Date.now() - resignArmed > 3000) { resignArmed = Date.now(); toast('再按一次「認輸」確認', 'warn', 3000); return; }
   game.over = true; ai.stop(); updateHud();
+  busy = true;
+  await finale.play(false);   // 認輸也有落敗演出
+  await showVerdict(stage, false);
+  busy = false;
   showResult({ resigned: true });
 };
 
 // ---------- 開始／終局 ----------
 async function startGame() {
-  const size = Number(document.querySelector('.size-btn.active').dataset.size);
+  const size = 9;
   game = new Game(size, KOMI);
   board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false);
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
@@ -333,6 +322,7 @@ async function endGame() {
   await playMoonrise(stage, { onReveal: () => sound.moonrise() });
   sound.clash();
   clashResult = await clash.play({ black: s.black, white: s.white }, s.owner);
+  await showVerdict(stage, s.margin > 0);   // 畫面中央打出「勝利／敗北」
   showResult({ score: s, dead: dead.length });
 }
 
@@ -349,13 +339,16 @@ function showResult({ score, resigned, dead = 0 }) {
     $('scoreB').textContent = score.black; $('scoreW').textContent = score.white;
     $('resultDetail').textContent = `${blackWins ? '黑' : '白'}勝 ${Math.abs(score.margin)} 目 · 共 ${game.moves.length} 手 · 提子 黑 ${game.captures[BLACK]} ／ 白 ${game.captures[WHITE]}${dead ? ` · 終局判定死子 ${dead} 顆` : ''}`;
   }
+  const won = !resigned && score.margin > 0;
+  card.classList.toggle('win', won); card.classList.toggle('lose', !won);
   card.classList.remove('hidden');
-  sound.result(!resigned && score.margin > 0);
+  sound.result(won);
 }
 
 $('againBtn').onclick = async () => {
   sound.ui();
   $('result').classList.add('hidden');
+  finale.clear();
   await startGame();
   stage.resetView();
   updateHud(); ai.ponder(game);
@@ -363,7 +356,7 @@ $('againBtn').onclick = async () => {
 };
 $('coverBtn').onclick = () => {
   sound.ui(); sound.stopMusic(1.2);
-  $('result').classList.add('hidden'); $('hud').classList.add('hidden');
+  $('result').classList.add('hidden'); $('hud').classList.add('hidden'); finale.clear();
   $('cover').classList.remove('hidden', 'leaving'); cover.start();
   coverCam = true; stage.freeCamera(true); stage.controls.enabled = false;
   cover.setCharge(false); pauseBehindCover();
@@ -372,4 +365,4 @@ $('coverBtn').onclick = () => {
 };
 
 // 開發用
-window.__hw08 = { playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, phantoms, valley, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, phantoms, valley, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
