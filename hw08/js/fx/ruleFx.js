@@ -67,10 +67,61 @@ export function createRuleFx({ stage, board, particles }) {
     auraCur = own; auraTarget = new Float32Array(n * n);
   }
 
+  // ---------- 地盤流光：確定被某方圍住的空點，鋪上會流動的光（黑＝紫、白＝橘），新佔領時閃一下 ----------
+  const terrMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false,   // 一般混色：淺色木盤上也看得出顏色（加法混色只會變白）
+    uniforms: { uTime: { value: 0 }, uOn: { value: 1 } },
+    vertexShader: `attribute float aOwn, aFlash; varying float vOwn, vFlash; varying vec2 vUv, vW;
+      void main(){ vUv = uv; vOwn = aOwn; vFlash = aFlash; vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = wp.xz;
+        gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform float uTime, uOn; varying float vOwn, vFlash; varying vec2 vUv, vW;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main(){
+        float o = abs(vOwn); if (o < 0.01) discard;
+        float sgn = vOwn > 0.0 ? 1.0 : -1.0;
+        vec3 col = vOwn > 0.0 ? vec3(0.62, 0.22, 1.0) : vec3(0.1, 0.62, 1.0);   // 黑＝千鳥紫、白＝螺旋丸藍（跟棋子同色系）
+        // 世界座標上的斜向流光帶：相鄰格子接得起來，整片地盤像一條光河；黑白兩方流向相反
+        float ph = (vW.x * 0.8 + vW.y * 0.55) * 1.6 - uTime * 2.2 * sgn;
+        float band = pow(0.5 + 0.5 * sin(ph), 10.0);
+        float band2 = pow(0.5 + 0.5 * sin(ph * 0.47 + 1.7 + uTime * 0.6), 6.0) * 0.5;
+        float sh = n(vW * 3.0 + vec2(uTime * 0.9 * sgn, uTime * 0.4));
+        vec2 q = abs(vUv - 0.5); float edge = 1.0 - smoothstep(0.36, 0.5, max(q.x, q.y));   // 格子邊緣稍微收一點，不會糊成一片
+        float pulse = 1.0 - smoothstep(0.0, 0.5, length(vUv - 0.5)) ;
+        float a = o * edge * (0.30 + 0.08 * sh + band * 0.4 + band2 * 0.15) + vFlash * (0.2 + pulse * 0.6);
+        a = min(a, 0.85);
+        a *= uOn;
+        vec3 c = col * (0.75 + band * 0.9 + band2 * 0.4 + sh * 0.2) + vec3(1.0) * (vFlash * pulse * 0.8 + band * 0.15);
+        gl_FragColor = vec4(c, a); }`,
+  });
+  let terr = null, terrCur = null, terrTarget = null, terrFlash = null;
+  function buildTerr(n) {
+    if (terr) { group.remove(terr); terr.geometry.dispose(); }
+    const geo = flat.clone();
+    terrCur = new Float32Array(n * n); terrTarget = new Float32Array(n * n); terrFlash = new Float32Array(n * n);
+    geo.setAttribute('aOwn', new THREE.InstancedBufferAttribute(terrCur, 1));
+    geo.setAttribute('aFlash', new THREE.InstancedBufferAttribute(terrFlash, 1));
+    terr = new THREE.InstancedMesh(geo, terrMat, n * n);
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < n * n; i++) { const p = board.pos(i, BOARD_Y + 0.004); m.makeScale(board.cell, 1, board.cell).setPosition(p); terr.setMatrixAt(i, m); }
+    terr.frustumCulled = false; terr.renderOrder = 1;
+    group.add(terr);
+  }
+
   stage.onFrame((dt, t) => {
     lockMat.uniforms.uTime.value = t; sealMat.uniforms.uTime.value = t; auraMat.uniforms.uTime.value = t;
     for (const l of locks) if (l.mark) l.mark.position.y = BOARD_Y + 0.55 + Math.sin(t * 4) * 0.06;
     auraMat.uniforms.uOn.value += ((auraOn ? 1 : 0) - auraMat.uniforms.uOn.value) * Math.min(1, dt * 4);
+    terrMat.uniforms.uTime.value = t;
+    if (terr) {
+      let changed = false;
+      for (let i = 0; i < terrCur.length; i++) {
+        const d = terrTarget[i] - terrCur[i]; if (Math.abs(d) > 0.002) { terrCur[i] += d * Math.min(1, dt * 2.5); changed = true; } else if (d !== 0) { terrCur[i] = terrTarget[i]; changed = true; }
+        if (terrFlash[i] > 0) { terrFlash[i] = Math.max(0, terrFlash[i] - dt * 1.6); changed = true; }
+      }
+      if (changed) { terr.geometry.attributes.aOwn.needsUpdate = true; terr.geometry.attributes.aFlash.needsUpdate = true; }
+    }
     if (aura && auraTarget) {
       let changed = false;
       for (let i = 0; i < auraCur.length; i++) { const d = auraTarget[i] - auraCur[i]; if (Math.abs(d) > 0.002) { auraCur[i] += d * Math.min(1, dt * 3); changed = true; } }
@@ -119,7 +170,18 @@ export function createRuleFx({ stage, board, particles }) {
       if (!aura || aura.count !== board.n * board.n) buildAura(board.n);
       if (ownership) auraTarget.set(ownership);
     },
-    resize() { buildAura(board.n); this.setAtari([]); this.setKo(-1); },
+    /** 地盤流光：terr 為每個點的值（黑方 >0、白方 <0、非地盤 0）。新佔領（或易主）的點會閃一下並回傳數量 */
+    setTerritory(values) {
+      if (!terr || terr.count !== board.n * board.n) buildTerr(board.n);
+      let fresh = 0;
+      for (let i = 0; i < terrTarget.length; i++) {
+        const v = values ? values[i] || 0 : 0;
+        if (v !== 0 && (terrTarget[i] === 0 || Math.sign(v) !== Math.sign(terrTarget[i]))) { terrFlash[i] = 1; fresh++; }
+        terrTarget[i] = v;
+      }
+      return fresh;
+    },
+    resize() { buildAura(board.n); buildTerr(board.n); this.setAtari([]); this.setKo(-1); },
   };
 }
 
