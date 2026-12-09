@@ -171,6 +171,24 @@ function updateRules() {
   prevKo = ko;
   ruleFx.setKo(ko);
   if (auraOn) ai.ownership(game).then((o) => ruleFx.setAura(true, o));
+  updateTerritory();
+}
+
+// 地盤流光：電腦判斷「確定屬於某方」的空點（|ownership| ≥ 0.6）才亮，開局前幾手不亮
+let terrSeq = 0;
+function updateTerritory() {
+  const g = game, seq = ++terrSeq;
+  if (!g || g.over || g.moves.length < 6) { ruleFx.setTerritory(null); return; }
+  ai.ownership(g).then((o) => {
+    if (seq !== terrSeq || g !== game || g.over || !o) return;
+    const st = g.board.stones, v = new Float32Array(o.length);
+    for (let i = 0; i < o.length; i++) {
+      if (st[i] !== 0) continue;
+      const a = Math.abs(o[i]);
+      if (a >= 0.6) v[i] = Math.sign(o[i]) * Math.min(1, 0.55 + (a - 0.6) * 1.2);
+    }
+    ruleFx.setTerritory(v);
+  }).catch(() => {});
 }
 
 /** 落一手（含特效）。回傳提子數 */
@@ -275,7 +293,7 @@ $('btnResign').onclick = async () => {
   if (Date.now() - resignArmed > 3000) { resignArmed = Date.now(); toast('再按一次「認輸」確認', 'warn', 3000); return; }
   game.over = true; ai.stop(); updateHud();
   busy = true;
-  ruleFx.setAtari([]); ruleFx.setKo(-1);
+  ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null);
   // 認輸也走同一段「螺旋丸 vs 麒麟」對撞（電腦勝），最後畫面中央打出「敗北」
   let s = null;
   try { const own = await ai.ownership(game); s = game.score(deadFromOwnership(game.board, own)); } catch { s = null; }
@@ -292,7 +310,7 @@ $('btnResign').onclick = async () => {
 async function startGame() {
   const size = 9;
   game = new Game(size, KOMI);
-  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false);
+  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null);
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
   $('hudBar').style.width = '50%'; board.setBias(0);
   prevAtariKey = ''; prevKo = -1; lastSummary = null; clashResult?.clear(); clashResult = null;
@@ -320,7 +338,7 @@ $('startBtn').onclick = async () => {
 };
 
 async function endGame() {
-  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1);
+  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null);
   toast('雙方虛手，進入終局結算', '', 2000);
   const own = await ai.ownership(game);
   const dead = deadFromOwnership(game.board, own);
@@ -368,7 +386,7 @@ $('coverBtn').onclick = () => {
   coverCam = true; stage.freeCamera(true); stage.controls.enabled = false;
   cover.setCharge(false); pauseBehindCover();
   $('startBtn').disabled = false;
-  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); clashResult?.clear();
+  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); clashResult?.clear();
 };
 
 // 開發用
