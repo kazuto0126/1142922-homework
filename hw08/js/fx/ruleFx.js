@@ -89,10 +89,18 @@ export function createRuleFx({ stage, board, particles }) {
         float sh = n(vW * 3.0 + vec2(uTime * 0.9 * sgn, uTime * 0.4));
         vec2 q = abs(vUv - 0.5); float edge = 1.0 - smoothstep(0.36, 0.5, max(q.x, q.y));   // 格子邊緣稍微收一點，不會糊成一片
         float pulse = 1.0 - smoothstep(0.0, 0.5, length(vUv - 0.5)) ;
-        float a = o * edge * (0.30 + 0.08 * sh + band * 0.4 + band2 * 0.15) + vFlash * (0.2 + pulse * 0.6);
-        a = min(a, 0.85);
+        float a = o * edge * (0.32 + 0.08 * sh + band * 0.45 + band2 * 0.15) + vFlash * (0.2 + pulse * 0.6);
+        a = min(a, 0.9);
         a *= uOn;
-        vec3 c = col * (0.75 + band * 0.9 + band2 * 0.4 + sh * 0.2) + vec3(1.0) * (vFlash * pulse * 0.8 + band * 0.15);
+        // 閃爍的光點：每一小格隨機亮起又熄滅，像星屑在地盤上跳
+        vec2 sg = vW * 3.2, si = floor(sg), sf = fract(sg) - 0.5;
+        float sr = h(si), tw = 0.5 + 0.5 * sin(uTime * (3.0 + sr * 5.0) + sr * 40.0);
+        vec2 sp = sf + (vec2(h(si + 3.1), h(si + 7.7)) - 0.5) * 0.5;
+        float star = smoothstep(0.22, 0.0, length(sp)) + smoothstep(0.03, 0.0, abs(sp.x)) * smoothstep(0.42, 0.0, abs(sp.y)) + smoothstep(0.03, 0.0, abs(sp.y)) * smoothstep(0.42, 0.0, abs(sp.x));   // 圓點＋十字星芒
+        float spark = star * step(0.5, sr) * pow(tw, 5.0);
+        float breathe = 0.85 + 0.15 * sin(uTime * 2.4 + (vW.x - vW.y) * 0.8);
+        vec3 c = col * (1.0 + band * 1.6 + band2 * 0.6 + sh * 0.3) * breathe + mix(col, vec3(1.0), 0.6) * (spark * 2.2 * o + band * 0.35) + vec3(1.0) * vFlash * pulse * 1.2;
+        a = max(a, spark * o * 0.95 * uOn);
         gl_FragColor = vec4(c, a); }`,
   });
   let terr = null, terrCur = null, terrTarget = null, terrFlash = null;
