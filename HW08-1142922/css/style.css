@@ -153,10 +153,26 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .hud-toast.warn { border-color: rgba(255, 59, 74, .6); color: #ffd0d4; }
 .hud-toast.ko { border-color: rgba(201, 214, 255, .6); }
 .hud-bottom { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
-.hud-btn { display: inline-flex; gap: 6px; align-items: center; padding: 9px 14px; background: rgba(11, 14, 22, .62); border: 1px solid var(--line); border-radius: 5px; backdrop-filter: blur(6px); font-size: 13px; color: var(--text); }
-.hud-btn:hover { border-color: rgba(233, 236, 244, .5); }
-.hud-btn.on { border-color: var(--white); }
-.hud-btn:disabled { opacity: .4; cursor: default; }
+.hud-bottom { gap: 12px; }
+.hud-btn {
+  --c: 233, 236, 244;
+  display: inline-flex; gap: 8px; align-items: center; padding: 11px 18px;
+  background: linear-gradient(180deg, rgba(var(--c), .32), rgba(var(--c), .14)), rgba(11, 14, 22, .7);
+  border: 1.5px solid rgba(var(--c), .85); border-radius: 7px; backdrop-filter: blur(6px);
+  font-size: 15px; font-weight: 700; letter-spacing: .08em; color: #fff;
+  text-shadow: 0 0 8px rgba(var(--c), .9);
+  box-shadow: 0 0 14px rgba(var(--c), .45), inset 0 0 10px rgba(var(--c), .25);
+  transition: transform .15s, box-shadow .15s, background .15s;
+}
+.hud-btn svg { width: 20px; height: 20px; stroke: rgb(var(--c)); stroke-width: 2; filter: drop-shadow(0 0 4px rgba(var(--c), .9)); }
+.hud-btn:hover { transform: translateY(-2px); background: linear-gradient(180deg, rgba(var(--c), .5), rgba(var(--c), .22)), rgba(11, 14, 22, .7); box-shadow: 0 0 22px rgba(var(--c), .75), inset 0 0 12px rgba(var(--c), .35); }
+.hud-btn:active { transform: translateY(0) scale(.96); }
+.hud-btn.on { background: linear-gradient(180deg, rgba(var(--c), .7), rgba(var(--c), .35)), rgba(11, 14, 22, .7); box-shadow: 0 0 26px rgba(var(--c), .9), inset 0 0 14px rgba(255, 255, 255, .25); }
+.hud-btn:disabled { opacity: .4; cursor: default; transform: none; box-shadow: none; }
+#btnPass { --c: 64, 222, 150; }
+#btnAura { --c: 178, 102, 255; }
+#btnView { --c: 64, 170, 255; }
+#btnResign { --c: 255, 72, 88; }
 @media (max-width: 720px) {
   .hud-top { grid-template-columns: 1fr 1fr; }
   .hud-center { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
