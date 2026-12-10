@@ -11,6 +11,8 @@ import { createPlaceFx } from './fx/placeFx.js';
 import { createPhantoms } from './fx/phantoms.js';
 import { createCaptureFx, captureTier } from './fx/captureFx.js';
 import { createRuleFx, findAtari } from './fx/ruleFx.js';
+import { createRuleTeach } from './fx/ruleTeach.js';
+import { analyzeLife } from './go/life.js';
 import { createClash } from './fx/clash.js';
 import { createFinale } from './fx/finale.js';
 import { showVerdict } from './fx/verdict.js';
@@ -62,6 +64,7 @@ const placeFx = createPlaceFx(stage, board, stones, particles);
 const phantoms = createPhantoms(stage);
 const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, phantoms, valley });
 const ruleFx = createRuleFx({ stage, board, particles });
+const teach = createRuleTeach({ stage, board, particles });
 const clash = createClash({ stage, board, particles, placeFx, valley });
 const finale = createFinale({ stage, board, particles, placeFx, valley });
 
@@ -162,16 +165,37 @@ function updateRules() {
   const key = at.map((a) => a.liberty).sort().join(',');
   if (key && key !== prevAtariKey) {
     const mine = at.some((a) => a.color === HUMAN);
-    toast(mine ? '叫吃：你的棋只剩最後一口氣' : '叫吃：對方的棋只剩最後一口氣', 'warn', 1800);
+    toast(mine ? '打吃：你的棋只剩最後一口氣' : '打吃：對方的棋只剩最後一口氣', 'warn', 1800);
     sound.atari();
+    for (const a of at) if (!prevAtariKey.split(',').includes(String(a.liberty)))
+      teach.label('打吃', board.pos(a.liberty, BOARD_Y + 1.2), { color: 0xff4d5e, sub: '只剩一口氣', size: 1.2, ms: 1900 });
   }
   prevAtariKey = key;
   const ko = game.over ? -1 : game.board.ko;
-  if (ko >= 0 && ko !== prevKo) sound.ko();
+  if (ko >= 0 && ko !== prevKo) { sound.ko(); teach.label('打劫', board.pos(ko, BOARD_Y + 1.0), { color: 0xffc35a, sub: '對方不能立刻回提', size: 1.1, ms: 2000 }); }
   prevKo = ko;
   ruleFx.setKo(ko);
   if (auraOn) ai.ownership(game).then((o) => ruleFx.setAura(true, o));
   updateTerritory();
+  updateLife();
+}
+
+// 眼與活棋：真眼常駐記號；一塊棋第一次擁有兩個真眼 → 活棋演出
+let aliveStones = new Set();
+function updateLife() {
+  if (!game || game.over) { teach.setEyes([]); aliveStones = new Set(); return; }
+  const life = analyzeLife(game.board);
+  teach.setEyes(life.eyes);
+  const next = new Set();
+  for (const bl of life.alive) {
+    const isNew = !bl.stones.some((p) => aliveStones.has(p));
+    bl.stones.forEach((p) => next.add(p));
+    if (isNew) {
+      teach.aliveBurst(bl);
+      toast(bl.color === HUMAN ? '活棋：你這塊棋有兩個真眼，不會被吃掉' : '活棋：電腦這塊棋有兩個真眼', '', 2400);
+    }
+  }
+  aliveStones = next;
 }
 
 // 地盤流光：電腦判斷「確定屬於某方」的空點（|ownership| ≥ 0.6）才亮，開局前幾手不亮
@@ -203,6 +227,14 @@ async function applyMove(move, color) {
   }
   stones.add(move, color);
   const fx = placeFx.play(move, color);
+  // 氣：剛下的這塊棋還有幾口氣，氣點冒出綠光
+  if (game.board.stones[move]) {
+    const lp = game.board.libPoints(move);
+    setTimeout(() => {
+      teach.showLiberties(lp, { ms: 1900 });
+      teach.label(`氣 ×${lp.length}`, board.pos(move, BOARD_Y + 0.9), { color: 0x8dffc4, size: 0.75, ms: 1500, rise: 0.5 });
+    }, LAND_MS + 60);
+  }
   sound.place(color, panOf(move));
   let capFx = Promise.resolve();
   if (captured.length) {
@@ -210,6 +242,8 @@ async function applyMove(move, color) {
     await new Promise((r) => setTimeout(r, LAND_MS + 20));   // 落子的衝擊之後才開始提子演出
     const tier = captureTier(pts.length);
     if (tier >= 2) toast(color === HUMAN ? `提子 ${pts.length} 顆` : `被提 ${pts.length} 顆`, '', 1600);
+    const mid = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length).setY(BOARD_Y + 1.3);
+    teach.label(`提子 ×${pts.length}`, mid, { color: color === BLACK ? 0xc08cff : 0x6fd0ff, sub: '氣被全部堵住', size: 1.3, ms: 2000 });
     sound.capture(tier, color, panOf(move));
     capFx = captureFx.play(pts, color, captured);
   }
@@ -243,7 +277,8 @@ async function humanMove(i) {
   const why = game.whyIllegal(i);
   if (why === 'occupied') return;
   if (why) {
-    if (why === 'suicide') ruleFx.barrier(i);
+    if (why === 'suicide') { ruleFx.barrier(i); teach.label('禁著點', board.pos(i, BOARD_Y + 1.0), { color: 0xff4d5e, sub: '下了自己沒氣', size: 1.1 }); }
+    else if (why === 'ko' || why === 'superko') teach.label('打劫', board.pos(i, BOARD_Y + 1.0), { color: 0xffc35a, sub: '先在別處下一手', size: 1.1 });
     sound.illegal();
     toast(REASON[why] || why, why === 'suicide' ? 'warn' : 'ko');
     return;
@@ -270,6 +305,10 @@ canvas.addEventListener('pointerup', (e) => {
   if (i >= 0) humanMove(i);
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (game && !game.over && !e.buttons) {   // 滑鼠停在棋上：顯示那塊棋的氣
+    const h = board.pick(e.clientX, e.clientY);
+    if (h >= 0 && game.board.stones[h]) teach.showLiberties(game.board.libPoints(h), { hold: true }); else teach.hideLiberties();
+  }
   if (!game || game.over || busy || aiThinking || game.toPlay !== HUMAN || e.buttons) { board.showGhost(-1); return; }
   const i = board.pick(e.clientX, e.clientY);
   board.showGhost(i >= 0 && game.board.stones[i] === 0 ? i : -1, 0x8f7cff);
@@ -293,7 +332,7 @@ $('btnResign').onclick = async () => {
   if (Date.now() - resignArmed > 3000) { resignArmed = Date.now(); toast('再按一次「認輸」確認', 'warn', 3000); return; }
   game.over = true; ai.stop(); updateHud();
   busy = true;
-  ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null);
+  ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
   // 認輸也走同一段「螺旋丸 vs 麒麟」對撞（電腦勝），最後畫面中央打出「敗北」
   let s = null;
   try { const own = await ai.ownership(game); s = game.score(deadFromOwnership(game.board, own)); } catch { s = null; }
@@ -310,7 +349,7 @@ $('btnResign').onclick = async () => {
 async function startGame() {
   const size = 9;
   game = new Game(size, KOMI);
-  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null);
+  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
   $('hudBar').style.width = '50%'; board.setBias(0);
   prevAtariKey = ''; prevKo = -1; lastSummary = null; clashResult?.clear(); clashResult = null;
@@ -338,7 +377,7 @@ $('startBtn').onclick = async () => {
 };
 
 async function endGame() {
-  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null);
+  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
   toast('雙方虛手，進入終局結算', '', 2000);
   const own = await ai.ownership(game);
   const dead = deadFromOwnership(game.board, own);
@@ -386,8 +425,8 @@ $('coverBtn').onclick = () => {
   coverCam = true; stage.freeCamera(true); stage.controls.enabled = false;
   cover.setCharge(false); pauseBehindCover();
   $('startBtn').disabled = false;
-  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); clashResult?.clear();
+  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); clashResult?.clear();
 };
 
 // 開發用
-window.__hw08 = { playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, phantoms, valley, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, phantoms, valley, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
