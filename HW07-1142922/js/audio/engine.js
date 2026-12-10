@@ -8,6 +8,7 @@ const muted = { music: false, sfx: false };
 export const isUnlocked = () => !!ctx;
 export const getCtx = () => ctx;
 export const getSfxBus = () => sfxBus;
+export const getMusicBus = () => musicBus;
 
 /**
  * 先建立音訊引擎（暫停狀態）：建立 AudioContext 在這台電腦上要同步卡約 0.5 秒，
