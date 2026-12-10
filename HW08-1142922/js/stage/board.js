@@ -99,7 +99,36 @@ export function createBoard(stage) {
   ghost.rotation.x = -Math.PI / 2;
   root.add(ghost);
 
+  // 禁著點警示：整塊棋盤染紅（滑鼠停在禁著點上＝持續偏紅；按下去＝閃一下更紅再退回）
+  const base = { grid: gridMat.color.clone(), gridE: gridMat.emissive.clone(), gridEI: gridMat.emissiveIntensity, slab: slabMat.color.clone() };
+  const RED = { grid: new THREE.Color(0xc23440), gridE: new THREE.Color(0xff2a35), slab: new THREE.Color(0x8a2228) };
+  let danger = 0, dangerHold = 0, dangerFlash = 0;
+  // 紅色警示層：蓋在盤面上一層半透明的紅光（中間淡、邊緣濃），石材再暗也看得出變紅
+  const dangerMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false,
+    uniforms: { uK: { value: 0 }, uTime: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uK, uTime; varying vec2 vUv;
+      void main(){ vec2 q = abs(vUv - 0.5) * 2.0; float edge = smoothstep(0.55, 1.0, max(q.x, q.y));
+        float scan = 0.5 + 0.5 * sin((vUv.x + vUv.y) * 40.0 - uTime * 10.0);
+        float a = uK * (0.42 + edge * 0.45 + scan * 0.06);
+        gl_FragColor = vec4(mix(vec3(0.62, 0.02, 0.06), vec3(1.0, 0.15, 0.18), edge), a); }`,
+  });
+  const dangerPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dangerMat);
+  dangerPlane.renderOrder = 2; dangerPlane.visible = false; root.add(dangerPlane);
   stage.onFrame((dt, t) => {
+    dangerFlash = Math.max(0, dangerFlash - dt * 1.6);
+    const want = Math.max(dangerHold, dangerFlash);
+    danger += (want - danger) * Math.min(1, dt * (want > danger ? 18 : 6));
+    if (danger < 0.002) danger = 0;
+    const k = danger * (0.9 + 0.1 * Math.sin(t * 14));   // 帶一點警報閃爍
+    gridMat.color.copy(base.grid).lerp(RED.grid, k);
+    gridMat.emissive.copy(base.gridE).lerp(RED.gridE, k);
+    gridMat.emissiveIntensity = base.gridEI + k * 0.55;
+    slabMat.color.copy(base.slab).lerp(RED.slab, k * 0.8);
+    dangerMat.uniforms.uK.value = k; dangerMat.uniforms.uTime.value = t;
+    dangerPlane.visible = k > 0.003;
+    if (dangerPlane.visible) { dangerPlane.position.set(0, BOARD_Y + 0.003, 0); dangerPlane.scale.set(half * 2, 1, half * 2); }
     barrier.material.uniforms.uTime.value = t;
     barrier.material.uniforms.uPulse.value *= Math.pow(0.1, dt);
   });
@@ -134,6 +163,10 @@ export function createBoard(stage) {
       ghost.material.color.set(color); ghost.material.opacity = 0.35;
     },
     setBias(b) { barrier.material.uniforms.uBias.value = b; },
+    /** 禁著點警示：hold＝持續強度（0 關閉），flash()＝按到禁著點時閃一下 */
+    setDanger(hold) { dangerHold = hold; },
+    dangerPlane,
+    flashDanger() { dangerFlash = 1; },
     pulse(k = 1) { barrier.material.uniforms.uPulse.value = Math.max(barrier.material.uniforms.uPulse.value, k); },
   };
   return api;

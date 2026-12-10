@@ -138,6 +138,7 @@ export function createRuleFx({ stage, board, particles }) {
   });
 
   return {
+    group,
     /** 更新叫吃標記。groups: [{ stones:[i...], liberty:i }]。回傳是否有新的叫吃（給鏡頭／音效用） */
     setAtari(groups) {
       for (const l of locks) { group.remove(l.ring); if (l.mark) group.remove(l.mark); }
