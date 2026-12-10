@@ -16,7 +16,7 @@ export function createHud(root) {
       <div class="who"><b>固拉多</b><small class="role">玩家・先手</small></div>
       <div class="num" data-n="red">2</div>
     </div>
-    <div class="tug"><i class="tug-red"></i><i class="tug-blue"></i></div>
+    <div class="tug"><i class="tug-red"></i><i class="tug-blue"></i><b class="tug-clash"><u></u><s></s><s></s><s></s><s></s><s></s><s></s></b></div>
     <div class="hud-side blue">
       <img class="emblem" alt="α" src="${emblemDataURL('blue')}">
       <div class="who"><b>蓋歐卡</b><small class="role">電腦・後手</small></div>
@@ -72,6 +72,12 @@ export function createHud(root) {
       const p = red + blue ? (red / (red + blue)) * 100 : 50;
       $('.tug-red').style.width = p + '%';
       $('.tug-blue').style.width = 100 - p + '%';
+      const tug = $('.tug');
+      const prev = parseFloat(tug.style.getPropertyValue('--p'));
+      tug.style.setProperty('--p', p + '%');
+      if (!Number.isNaN(prev) && Math.abs(prev - p) > 0.01) { // 子數有變 → 碰撞點猛撞一下
+        tug.classList.remove('slam'); void tug.offsetWidth; tug.classList.add('slam');
+      }
     },
     /** 玩家扮演哪一方（RED／BLUE），更新雙方的身分標籤 */
     setPlayer(side) {
