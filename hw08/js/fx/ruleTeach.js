@@ -16,7 +16,7 @@ function textTexture(text, color, sub) {
   const hex = '#' + new THREE.Color(color).getHexString();
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '900 120px "Noto Serif TC","Microsoft JhengHei",serif';
-  g.shadowColor = hex; g.shadowBlur = 36;
+  g.shadowColor = hex; g.shadowBlur = 20;
   g.lineWidth = 14; g.strokeStyle = 'rgba(10,8,20,0.9)'; g.strokeText(text, 256, sub ? 108 : 128);
   g.fillStyle = '#ffffff'; g.fillText(text, 256, sub ? 108 : 128);
   g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = hex; g.strokeText(text, 256, sub ? 108 : 128);
@@ -151,5 +151,5 @@ export function createRuleTeach({ stage, board, particles }) {
   });
 
   function clear() { setEyes([]); hideLiberties(true); }
-  return { label, showLiberties, hideLiberties, setEyes, aliveBurst, clear, COL };
+  return { group, label, showLiberties, hideLiberties, setEyes, aliveBurst, clear, COL };
 }

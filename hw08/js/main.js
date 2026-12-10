@@ -17,6 +17,7 @@ import { createClash } from './fx/clash.js';
 import { createFinale } from './fx/finale.js';
 import { showVerdict } from './fx/verdict.js';
 import { playOpening } from './fx/opening.js';
+import { warmupEffects } from './fx/warmup.js';
 import { createCover } from './cover/cover.js';
 import { hardwareTier, tierSettings, bootTier, nextPixelRatio } from './core/autoQuality.js';
 import { sound } from './audio/sound.js';
@@ -89,10 +90,10 @@ const panOf = (i) => Math.max(-0.8, Math.min(0.8, board.pos(i).x / (board.half |
 // ---------- AI ----------
 const ai = new AiClient();
 let aiMode = 'nn';
-ai.ready.then((r) => {
-  aiMode = r.mode;
-  $('startBtn').disabled = false; $('startBtn').querySelector('span').textContent = '開始對決';
-});
+let aiReady = false;
+ai.ready.then((r) => { aiMode = r.mode; aiReady = true; if (r.mode === 'fallback' && game) toast('神經網路無法載入，電腦改用後備引擎', 'warn', 3000); });
+// 不再等 AI（27 MB 的神經網路＋WASM）載完才給按：封面一畫好就能開始，AI 在開場動畫和玩家第一手期間於背景載完
+function enableStart() { if (!$('startBtn').disabled || $('cover').classList.contains('hidden')) return; $('startBtn').disabled = false; $('startBtn').querySelector('span').textContent = '開始對決'; }
 
 // ---------- 封面：鏡頭在峽谷中緩慢環繞 ----------
 const cover = createCover($('coverFx'));
@@ -103,6 +104,8 @@ function pauseBehindCover() {
   cover.onReady(() => { coverPauseTimer = setTimeout(() => { if (coverCam) stage.setPaused(true); }, 1200); });
 }
 pauseBehindCover();
+cover.onReady(enableStart);
+setTimeout(enableStart, 4000);   // 封面美術萬一載不到也不要卡住
 for (const [ev, on] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) {
   $('startBtn').addEventListener(ev, () => { if (!$('startBtn').disabled) cover.setCharge(on); });
 }
@@ -256,6 +259,7 @@ async function applyMove(move, color) {
 async function aiTurn() {
   if (game.over) return endGame();
   aiThinking = true; updateHud();
+  if (!aiReady) toast('電腦正在載入棋力，請稍候…', '', 2500);
   const t0 = performance.now();
   const r = await ai.think(game, { timeMs: AI_TIME_MS[game.n], minVisits: 24 });
   setWinrate(r.summary);
@@ -277,13 +281,14 @@ async function humanMove(i) {
   const why = game.whyIllegal(i);
   if (why === 'occupied') return;
   if (why) {
+    board.flashDanger();
     if (why === 'suicide') { ruleFx.barrier(i); teach.label('禁著點', board.pos(i, BOARD_Y + 1.0), { color: 0xff4d5e, sub: '下了自己沒氣', size: 1.1 }); }
     else if (why === 'ko' || why === 'superko') teach.label('打劫', board.pos(i, BOARD_Y + 1.0), { color: 0xffc35a, sub: '先在別處下一手', size: 1.1 });
     sound.illegal();
     toast(REASON[why] || why, why === 'suicide' ? 'warn' : 'ko');
     return;
   }
-  busy = true; board.showGhost(-1);
+  busy = true; board.showGhost(-1); board.setDanger(0);
   ai.stop();
   const aiPromise = (async () => { await applyMove(i, HUMAN); })();
   await aiPromise;
@@ -304,14 +309,20 @@ canvas.addEventListener('pointerup', (e) => {
   const i = board.pick(e.clientX, e.clientY);
   if (i >= 0) humanMove(i);
 });
+let hoverKey = '', hoverBad = false;
 canvas.addEventListener('pointermove', (e) => {
   if (game && !game.over && !e.buttons) {   // 滑鼠停在棋上：顯示那塊棋的氣
     const h = board.pick(e.clientX, e.clientY);
     if (h >= 0 && game.board.stones[h]) teach.showLiberties(game.board.libPoints(h), { hold: true }); else teach.hideLiberties();
   }
-  if (!game || game.over || busy || aiThinking || game.toPlay !== HUMAN || e.buttons) { board.showGhost(-1); return; }
+  if (!game || game.over || busy || aiThinking || game.toPlay !== HUMAN || e.buttons) { board.showGhost(-1); board.setDanger(0); return; }
   const i = board.pick(e.clientX, e.clientY);
-  board.showGhost(i >= 0 && game.board.stones[i] === 0 ? i : -1, 0x8f7cff);
+  const empty = i >= 0 && game.board.stones[i] === 0;
+  const hk = i + ':' + game.moves.length;   // 同一點同一手只判斷一次（全局同形檢查不便宜）
+  if (hk !== hoverKey) { hoverKey = hk; hoverBad = empty && !!game.whyIllegal(i); }
+  const bad = hoverBad;   // 禁著點／打劫不能下：棋盤先染紅、游標變紅
+  board.setDanger(bad ? 0.6 : 0);
+  board.showGhost(empty ? i : -1, bad ? 0xff3344 : 0x8f7cff);
 });
 
 $('btnPass').onclick = async () => {
@@ -366,7 +377,7 @@ $('startBtn').onclick = async () => {
   coverCam = false;
   stage.flashSky(0xffffff, 700);
   $('skipHint').classList.remove('hidden');
-  placeFx.warmup().catch(() => {});   // 開場動畫時先編譯落子特效的 Shader，避免第一手卡頓
+  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
   await playOpening(stage, { valley, particles, placeFx });
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();

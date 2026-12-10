@@ -6,7 +6,7 @@ import { softDot } from '../stage/textures.js';
 
 const RINGS = 90, RADIAL = 12;
 
-function electricMaterial(base = new THREE.Color(0.42, 0.36, 1.0)) {
+export function electricMaterial(base = new THREE.Color(0.42, 0.36, 1.0)) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
     uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uBase: { value: base } },

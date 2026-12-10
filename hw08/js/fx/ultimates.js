@@ -113,7 +113,7 @@ export function intakeStream(count = 600) {
 }
 
 // ---------- 萬花筒寫輪眼 ----------
-function mangekyoMat() {
+export function mangekyoMat() {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false,
     uniforms: { uOpen: { value: 0 }, uSpin: { value: 0 }, uK: { value: 0 }, uTime: { value: 0 } },
@@ -155,7 +155,7 @@ function mangekyoMat() {
   });
 }
 /** 天照黑炎：豎立的火焰片（不是加亮，是真的黑色），邊緣透出暗紫紅 */
-function blackFlameMat() {
+export function blackFlameMat() {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSeed: { value: Math.random() * 10 } },
