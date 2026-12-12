@@ -14,6 +14,11 @@ import { createPlaceFx } from './fx/placeFx.js';
 import { createCaptureFx, captureTier } from './fx/captureFx.js';
 import { createRuleFx, findAtari } from './fx/ruleFx.js';
 import { createRuleTeach } from './fx/ruleTeach.js';
+import { createChakraLinks } from './fx/chakraLinks.js';
+import { createRainSplash } from './fx/rainSplash.js';
+import { createEdgeFire } from './fx/edgeFire.js';
+import { edgeOwners } from './go/links.js';
+import { endgameHeat } from './core/staging.js';
 import { analyzeLife } from './go/life.js';
 import { createClash } from './fx/clash.js';
 import { createFinale } from './fx/finale.js';
@@ -69,6 +74,9 @@ const placeFx = createPlaceFx(stage, board, stones, particles);
 const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, valley });
 const ruleFx = createRuleFx({ stage, board, particles });
 const teach = createRuleTeach({ stage, board, particles });
+const links = createChakraLinks({ stage, board });
+const splash = createRainSplash({ stage, board });
+const edgeFire = createEdgeFire({ stage, board });
 const clash = createClash({ stage, board, particles, placeFx, valley });
 const finale = createFinale({ stage, board, particles, placeFx, valley });
 
@@ -198,6 +206,7 @@ function updateRules() {
   prevKo = ko;
   ruleFx.setKo(ko);
   if (auraOn) ai.ownership(game).then((o) => ruleFx.setAura(true, o));
+  links.update(game.over ? null : game.board);
   updateTerritory();
   updateLife();
 }
@@ -224,7 +233,7 @@ function updateLife() {
 let terrSeq = 0;
 function updateTerritory() {
   const g = game, seq = ++terrSeq;
-  if (!g || g.over || g.moves.length < 6) { ruleFx.setTerritory(null); return; }
+  if (!g || g.over || g.moves.length < 6) { ruleFx.setTerritory(null); edgeFire.set(null, 0); return; }
   ai.ownership(g).then((o) => {
     if (seq !== terrSeq || g !== game || g.over || !o) return;
     const st = g.board.stones, v = new Float32Array(o.length);
@@ -234,6 +243,9 @@ function updateTerritory() {
       if (a >= 0.6) v[i] = Math.sign(o[i]) * Math.min(1, 0.55 + (a - 0.6) * 1.2);
     }
     ruleFx.setTerritory(v);
+    // 終盤：棋盤外框燒起雙色火焰，交界跟著邊上的地盤歸屬推進
+    let empties = 0; for (let i = 0; i < st.length; i++) if (st[i] === 0) empties++;
+    edgeFire.set(edgeOwners(o, g.n), endgameHeat(empties, st.length));
   }).catch(() => {});
 }
 
@@ -363,7 +375,7 @@ $('btnResign').onclick = async () => {
   if (Date.now() - resignArmed > 3000) { resignArmed = Date.now(); toast('再按一次「認輸」確認', 'warn', 3000); return; }
   game.over = true; ai.stop(); updateHud(); camFeel.setEnabled(false);
   busy = true;
-  ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
+  ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear();
   // 認輸也走同一段「螺旋丸 vs 麒麟」對撞（電腦勝），最後畫面中央打出「敗北」
   let s = null;
   try { const own = await ai.ownership(game); s = game.score(deadFromOwnership(game.board, own)); } catch { s = null; }
@@ -380,7 +392,7 @@ $('btnResign').onclick = async () => {
 async function startGame() {
   const size = 9;
   game = new Game(size, KOMI);
-  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
+  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear();
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
   $('hudBar').style.width = '50%'; board.setBias(0);
   prevAtariKey = ''; prevKo = -1; lastSummary = null; setWinrate.prev = undefined; lastSwingMove = -99; clashResult?.clear(); clashResult = null;
@@ -397,7 +409,7 @@ $('startBtn').onclick = async () => {
   coverCam = false;
   stage.flashSky(0xffffff, 700);
   $('skipHint').classList.remove('hidden');
-  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
+  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
   await playOpening(stage, { valley, particles, placeFx });
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();
@@ -410,7 +422,7 @@ $('startBtn').onclick = async () => {
 
 async function endGame() {
   camFeel.setEnabled(false);
-  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
+  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear();
   toast('雙方虛手，進入終局結算', '', 2000);
   const own = await ai.ownership(game);
   const dead = deadFromOwnership(game.board, own);
@@ -466,8 +478,8 @@ $('coverBtn').onclick = () => {
   coverCam = true; stage.freeCamera(true); stage.controls.enabled = false; camFeel.setEnabled(false);
   cover.setCharge(false); pauseBehindCover();
   $('startBtn').disabled = false;
-  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); clashResult?.clear();
+  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); clashResult?.clear();
 };
 
 // 開發用
-window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };

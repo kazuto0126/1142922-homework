@@ -55,3 +55,9 @@ export function wetness(storm) {
   const x = Math.max(0, Math.min(1, (storm - 0.25) / 0.65));
   return x * x * (3 - 2 * x);
 }
+
+/** 終盤熱度 0..1：空點還剩六成以上時是 0，剩不到 38% 時全開（棋盤邊緣的雙色火焰用） */
+export function endgameHeat(empties, area) {
+  const x = Math.max(0, Math.min(1, (0.6 - empties / area) / 0.22));
+  return x * x * (3 - 2 * x);
+}

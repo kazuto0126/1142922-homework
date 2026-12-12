@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { rasenCoreMat, rasenShellMat, windRingMat, intakeStream, mangekyoMat, blackFlameMat } from './ultimates.js';
 import { electricMaterial } from './kirin.js';
 
-export async function warmupEffects({ stage, ruleFx, teach, n, board }) {
+export async function warmupEffects({ stage, ruleFx, teach, n, board, extra = [] }) {
+  for (const o of extra) { if (!stage.compileAsync) break; const v = o.visible; o.visible = true; stage.compileAsync(o).finally(() => { o.visible = v; }); }
   if (board?.dangerPlane && stage.compileAsync) { const v = board.dangerPlane.visible; board.dangerPlane.visible = true; stage.compileAsync(board.dangerPlane).finally(() => { board.dangerPlane.visible = v; }); }
   const area = n * n;
   // 1) 規則教學＆地盤：真的打開一次（之後立刻清掉），整組暫時移到台座底下看不到的地方

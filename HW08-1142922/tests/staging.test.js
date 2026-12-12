@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { captureTier, stormLevel, openingEase, nightLevel, NIGHT_CAP, sunElevation, keyLightMix, wetness } from '../js/core/staging.js';
+import { captureTier, stormLevel, openingEase, nightLevel, NIGHT_CAP, sunElevation, keyLightMix, wetness, endgameHeat } from '../js/core/staging.js';
 
 test('capture tiers follow the spec table', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 9].map(captureTier), [0, 1, 2, 2, 3, 3]);
@@ -54,4 +54,12 @@ test('board wetness: dry until the rain starts, fully wet in a heavy storm', () 
   assert.equal(wetness(1), 1);
   let prev = -1;
   for (let s = 0; s <= 1.0001; s += 0.05) { const w = wetness(s); assert.ok(w >= prev); prev = w; }
+});
+
+test('end-game heat: none while the board is open, full once it is mostly filled', () => {
+  assert.equal(endgameHeat(81, 81), 0);
+  assert.equal(endgameHeat(50, 81), 0);
+  assert.equal(endgameHeat(30, 81), 1);
+  let prev = -1;
+  for (let e = 81; e >= 0; e--) { const h = endgameHeat(e, 81); assert.ok(h >= prev && h <= 1); prev = h; }
 });
