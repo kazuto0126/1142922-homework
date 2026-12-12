@@ -1,6 +1,7 @@
 // 3D 棋盤：石材盤面＋發光格線（9 路／13 路即時切換）、座標換算、點擊判定、游標預覽。
 import * as THREE from 'three';
 import { graniteTextures } from './textures.js';
+import { wetness } from '../core/staging.js';
 
 export const BOARD_Y = 0.36;          // 盤面高度（棋子底部）
 
@@ -103,6 +104,10 @@ export function createBoard(stage) {
   const base = { grid: gridMat.color.clone(), gridE: gridMat.emissive.clone(), gridEI: gridMat.emissiveIntensity, slab: slabMat.color.clone() };
   const RED = { grid: new THREE.Color(0xc23440), gridE: new THREE.Color(0xff2a35), slab: new THREE.Color(0x8a2228) };
   let danger = 0, dangerHold = 0, dangerFlash = 0;
+  // 雨越大盤面越濕：石頭變深、表面變得像鏡子一樣反光（天光、閃電、棋子的光都會映在上面）
+  let wet = 0;
+  const DRY = { slabR: slabMat.roughness, slabCC: slabMat.clearcoat, slabCCR: slabMat.clearcoatRoughness, gridR: gridMat.roughness, gridCC: gridMat.clearcoat, gridCCR: gridMat.clearcoatRoughness };
+  const wetCol = { grid: new THREE.Color(), slab: new THREE.Color() };
   // 紅色警示層：蓋在盤面上一層半透明的紅光（中間淡、邊緣濃），石材再暗也看得出變紅
   const dangerMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
@@ -116,16 +121,22 @@ export function createBoard(stage) {
   });
   const dangerPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dangerMat);
   dangerPlane.renderOrder = 2; dangerPlane.visible = false; root.add(dangerPlane);
-  stage.onFrame((dt, t) => {
+  stage.onFrame((dt, t, storm = 0) => {
+    const wantWet = wetness(storm);
+    wet += (wantWet - wet) * Math.min(1, dt * (wantWet > wet ? 0.18 : 2));   // 慢慢淋濕；重新開局時很快變乾
+    const lerp = (a, b) => a + (b - a) * wet;
+    slabMat.roughness = lerp(DRY.slabR, 0.2); slabMat.clearcoat = lerp(DRY.slabCC, 1); slabMat.clearcoatRoughness = lerp(DRY.slabCCR, 0.04);
+    gridMat.roughness = lerp(DRY.gridR, 0.16); gridMat.clearcoat = lerp(DRY.gridCC, 1); gridMat.clearcoatRoughness = lerp(DRY.gridCCR, 0.035);
+    wetCol.grid.copy(base.grid).multiplyScalar(1 - 0.38 * wet); wetCol.slab.copy(base.slab).multiplyScalar(1 - 0.35 * wet);
     dangerFlash = Math.max(0, dangerFlash - dt * 1.6);
     const want = Math.max(dangerHold, dangerFlash);
     danger += (want - danger) * Math.min(1, dt * (want > danger ? 18 : 6));
     if (danger < 0.002) danger = 0;
     const k = danger * (0.9 + 0.1 * Math.sin(t * 14));   // 帶一點警報閃爍
-    gridMat.color.copy(base.grid).lerp(RED.grid, k);
+    gridMat.color.copy(wetCol.grid).lerp(RED.grid, k);
     gridMat.emissive.copy(base.gridE).lerp(RED.gridE, k);
     gridMat.emissiveIntensity = base.gridEI + k * 0.55;
-    slabMat.color.copy(base.slab).lerp(RED.slab, k * 0.8);
+    slabMat.color.copy(wetCol.slab).lerp(RED.slab, k * 0.8);
     dangerMat.uniforms.uK.value = k; dangerMat.uniforms.uTime.value = t;
     dangerPlane.visible = k > 0.003;
     if (dangerPlane.visible) { dangerPlane.position.set(0, BOARD_Y + 0.003, 0); dangerPlane.scale.set(half * 2, 1, half * 2); }
@@ -149,7 +160,11 @@ export function createBoard(stage) {
     pick(clientX, clientY) {
       const r = stage.renderer.domElement.getBoundingClientRect();
       ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(ndc, stage.camera);
+      // 畫面上看到的是加了運鏡位移（camOffset）的鏡頭，點擊判定也要用同一個位置
+      const cam = stage.camera, off = stage.camOffset;
+      if (off) { cam.position.add(off); cam.updateMatrixWorld(); }
+      ray.setFromCamera(ndc, cam);
+      if (off) { cam.position.sub(off); cam.updateMatrixWorld(); }
       if (!ray.ray.intersectPlane(plane, hit)) return -1;
       const x = Math.round(hit.x / cell + (n - 1) / 2), z = Math.round(hit.z / cell + (n - 1) / 2);
       if (x < 0 || z < 0 || x >= n || z >= n) return -1;

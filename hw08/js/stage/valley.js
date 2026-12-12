@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { graniteTextures, runeRingTexture, softDot } from './textures.js';
 import { loadModel } from './models.js';
+import { wetness } from '../core/staging.js';
 import { createHighlands, makeFloatingPlatform, LAYER_FAR } from './highlands.js';
 
 /** 整個峽谷（河、瀑布、石像）往下沉這麼多：棋盤所在的懸浮石台在世界原點，大約和石像的頭同高 */
@@ -345,6 +346,25 @@ function makeMist(count = 1400) {
 }
 
 /**
+ * 石像材質加料（不換掉美術交付的貼圖）：
+ *  - 陣營色的邊緣光：左紫右橙，勾出石像輪廓，天越黑越明顯，三階提子時跟著雙眼一起亮
+ *  - 下雨變濕：石頭變深、表面變亮滑
+ */
+function upgradeStatueMaterial(mat, side) {
+  const u = { uRim: { value: new THREE.Color(side < 0 ? 0x8f7cff : 0xff8a1f) }, uRimK: { value: 0.2 }, uWet: { value: 0 } };
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = 'uniform vec3 uRim; uniform float uRimK, uWet;\n' + sh.fragmentShader
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.35, uWet);\n  diffuseColor.rgb *= 1.0 - 0.32 * uWet;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { float rim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+    totalEmissiveRadiance += uRim * pow(rim, 5.0) * uRimK; }`);
+  };
+  mat.customProgramCacheKey = () => 'statue-upgrade';
+  return u;
+}
+
+/**
  * 原創的程序化守護石像（美術模型交付前的頂替）：長袍立像、雙手在胸前結印、
  * 頭部是無五官的圓弧盔面，只在眼縫處有可點亮的光。高度約 30m。
  */
@@ -456,7 +476,7 @@ export function createValley(stage) {
       if (!gltf) return;
       const m = gltf.scene;
       // 交付的石材比崖壁亮，壓暗一些讓兩者看起來是同一種岩石
-      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (!/eye/i.test(o.name) && o.material?.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.74); } } });
+      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (!/eye/i.test(o.name) && o.material?.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.74); statues[key].fx = upgradeStatueMaterial(o.material, side); } } });
       const box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y;
       m.scale.setScalar(30 / Math.max(h, 0.001));
       holder.remove(fallback); holder.add(m);
@@ -470,7 +490,7 @@ export function createValley(stage) {
   stage.scene.add(root);
   const sunNow = new THREE.Color();
 
-  let eyeGlow = { left: 0, right: 0 };
+  let eyeGlow = { left: 0, right: 0 }, statueWet = 0;
   const dusk = new THREE.Color(1, 0.8, 0.65), nightTint = new THREE.Color(0.2, 0.25, 0.38), moonTint = new THREE.Color(0.46, 0.55, 0.78);
   const skyDusk = new THREE.Color(0.95, 0.55, 0.32), skyTw = new THREE.Color(0.38, 0.26, 0.4), skyNight = new THREE.Color(0.05, 0.08, 0.14), skyMoon = new THREE.Color(0.12, 0.17, 0.28), skyStorm = new THREE.Color(0.18, 0.22, 0.3);
   const c1 = new THREE.Color(), c2 = new THREE.Color(), white = new THREE.Color(1, 1, 1);
@@ -511,7 +531,10 @@ export function createValley(stage) {
     P.dust.material.uniforms.uTint.value.copy(fallLight).multiplyScalar(0.8);
     sunNow.copy(stage.lights.sun.color).multiplyScalar(stage.lights.sun.intensity / 2.2);
     highlands.update({ t, sky: ru.uSkyRef.value, sun: sunNow, night, storm, moon });
+    statueWet += (wetness(storm) - statueWet) * Math.min(1, dt * 0.2);
     for (const k of ['left', 'right']) {
+      const fx = statues[k].fx;
+      if (fx) { fx.uWet.value = statueWet; fx.uRimK.value = (0.12 + 0.3 * t1 + 0.12 * moon) * (1 - 0.4 * storm) + eyeGlow[k] * 1.5; }
       const e = statues[k].eyes;
       if (!e) continue;
       if (e.isMeshBasicMaterial) e.opacity = eyeGlow[k];

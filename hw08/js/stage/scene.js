@@ -236,6 +236,32 @@ const GRADE = {
     }`,
 };
 
+// 光束（螢幕空間）：太陽／月亮在畫面裡時，亮處沿著光源方向拉出放射狀的光柱（開場、月出、對決等鏡頭）
+const SHAFTS = {
+  uniforms: { tDiffuse: { value: null }, uLight: { value: new THREE.Vector2(0.5, 0.8) }, uK: { value: 0 }, uColor: { value: new THREE.Color(1, 0.8, 0.6) }, uAspect: { value: 1.6 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uLight; uniform float uK, uAspect; uniform vec3 uColor; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      if (uK > 0.001) {
+        vec2 d = (vUv - uLight) * (0.9 / 24.0);
+        vec2 uv = vUv - d * hash(vUv * 731.0);
+        float decay = 1.0; vec3 acc = vec3(0.0);
+        for (int i = 0; i < 24; i++) {
+          uv -= d;
+          vec3 sm = texture2D(tDiffuse, clamp(uv, 0.001, 0.999)).rgb;
+          float l = dot(sm, vec3(0.2126, 0.7152, 0.0722));
+          acc += sm * smoothstep(0.4, 1.4, l) * decay;
+          decay *= 0.93;
+        }
+        float fall = smoothstep(1.3, 0.0, length((vUv - uLight) * vec2(uAspect, 1.0)));
+        c += acc * (1.0 / 24.0) * uColor * uK * fall * 3.5;
+      }
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+};
+
 function makeRain() {
   const N = 9000, pos = new Float32Array(N * 6), seed = new Float32Array(N * 2);
   for (let i = 0; i < N; i++) {
@@ -330,10 +356,12 @@ export function createScene(canvas) {
   const bloomSetSize = bloom.setSize.bind(bloom);
   bloom.setSize = (w, h) => bloomSetSize(Math.max(2, Math.round(w * bloomScale)), Math.max(2, Math.round(h * bloomScale)));
   composer.addPass(bloom);
+  const shafts = new ShaderPass(SHAFTS); composer.addPass(shafts);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GRADE); composer.addPass(grade);
 
-  let quality = { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), bloom: true, bloomScale: 1, shadows: true, particles: 1 };
+  let quality = { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), bloom: true, bloomScale: 1, shadows: true, particles: 1, godRays: true };
+  const shaftDir = new THREE.Vector3(), shaftP = new THREE.Vector3();
   let baseFov = 40;
   const lens = { fov: 1, roll: 0 };
   function resize() {
@@ -342,7 +370,7 @@ export function createScene(canvas) {
     composer.setPixelRatio(quality.pixelRatio); composer.setSize(w, h);
     camera.aspect = w / h;
     const a = w / h;
-    grade.uniforms.uAspect.value = a;
+    grade.uniforms.uAspect.value = a; shafts.uniforms.uAspect.value = a;
     baseFov = a < 0.9 ? Math.min(85, Math.max(40, 2 * Math.atan(Math.tan(22 * Math.PI / 180) / a) * 180 / Math.PI)) : 40;
     camera.fov = baseFov * lens.fov; camera.updateProjectionMatrix();
   }
@@ -367,6 +395,7 @@ export function createScene(canvas) {
   }
   const frameFns = new Set();
   const shake = { amount: 0 };
+  const camOffset = new THREE.Vector3();   // 運鏡手感的位移（推鏡、呼吸）：只在畫的時候加上去，不影響軌道控制
   let paused = false, timeScale = 1, last = performance.now(), frameTimes = [];
   const gl = renderer.getContext();
   const timerExt = gl.getExtension?.('EXT_disjoint_timer_query_webgl2') || null;
@@ -438,6 +467,19 @@ export function createScene(canvas) {
     grade.uniforms.uVignette.value = 0.42 + 0.1 * night;
     rain.material.uniforms.uTint.value.setRGB(0.62, 0.7, 0.85).multiplyScalar(1 - 0.45 * t2);
     maybeRebuildEnv();
+    // 光束：主光是太陽還是月亮就跟著誰；光源在畫面外越遠越淡，暴雨時被雲遮住；萬花筒血紅時關掉
+    {
+      const su = shafts.uniforms, useMoon = key.moon > key.sun;
+      shaftDir.copy(useMoon ? MOON_DIR : sunDir);
+      shaftP.copy(camera.position).addScaledVector(shaftDir, 400).project(camera);
+      const inFront = shaftP.z < 1;
+      su.uLight.value.set(shaftP.x * 0.5 + 0.5, shaftP.y * 0.5 + 0.5);
+      const off = Math.max(0, Math.abs(shaftP.x) - 1, Math.abs(shaftP.y) - 1);
+      const k = (useMoon ? 0.7 * key.moon : key.sun) * (1 - 0.85 * s) * Math.max(0, 1 - off * 1.5) * (1 - grade.uniforms.uRed.value);
+      su.uK.value = quality.godRays && inFront ? k : 0;
+      shafts.enabled = su.uK.value > 0.002;
+      su.uColor.value.copy(sun.color);
+    }
     rain.material.uniforms.uTime.value = t;
     rain.material.uniforms.uAmount.value = Math.max(0, (s - 0.25) / 0.75) * quality.particles;
     rain.material.uniforms.uCam.value.copy(camera.position);
@@ -453,8 +495,10 @@ export function createScene(canvas) {
       camera.position.x += ox; camera.position.y += oy;
       shake.amount *= Math.pow(0.9, dt0 / 16.7);
     }
+    camera.position.add(camOffset);
     if (timerExt) collectGpu();
     if (!paused) timedRender();
+    camera.position.sub(camOffset);
     camera.position.x -= ox; camera.position.y -= oy;
     if (lens.roll) camera.rotateZ(-lens.roll);
   }
@@ -467,7 +511,7 @@ export function createScene(canvas) {
   requestAnimationFrame(frame);
 
   const api = {
-    renderer, scene, camera, controls, sky, bloom, grade, lens, rain,
+    renderer, scene, camera, controls, sky, bloom, grade, lens, rain, shafts, camOffset,
     lights: { sun, hemi, rimL, rimR, boltLight, skyKey },
     home: { pos: HOME, target: HOME_TARGET },
     onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); },

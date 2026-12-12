@@ -49,3 +49,9 @@ export function openingEase(t) {
   const u = (t - 0.7) / 0.3;
   return 0.72 + 0.28 * (1 - Math.pow(1 - u, 3));
 }
+
+/** 盤面濕度 0..1：雨開始下（暴雨 0.25）以前是乾的，暴雨 0.9 以上全濕 */
+export function wetness(storm) {
+  const x = Math.max(0, Math.min(1, (storm - 0.25) / 0.65));
+  return x * x * (3 - 2 * x);
+}
