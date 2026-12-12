@@ -34,9 +34,9 @@ export function pickTier(stats, kind = 'frame') {
  *  pixelRatioCap／minPixelRatio：解析度倍率上限與動態下限；bloomScale：光暈用幾倍解析度算；
  *  particles：粒子數量倍率；cornerFps：記分板四個角的 3D 小畫面每秒畫幾次。 */
 export function tierSettings(tier) {
-  if (tier === 'smooth') return { pixelRatioCap: 1, minPixelRatio: 0.5, bloom: true, bloomScale: 0.5, shadows: false, particles: 0.5, cornerFps: 30 };
-  if (tier === 'reduced') return { pixelRatioCap: 1.25, minPixelRatio: 0.65, bloom: true, bloomScale: 0.75, shadows: false, particles: 0.7, cornerFps: 60 };
-  return { pixelRatioCap: 1.5, minPixelRatio: 0.85, bloom: true, bloomScale: 1, shadows: true, particles: 1, cornerFps: 60 };
+  if (tier === 'smooth') return { pixelRatioCap: 1, minPixelRatio: 0.5, bloom: true, bloomScale: 0.5, shadows: false, particles: 0.5, cornerFps: 30, godRays: true };
+  if (tier === 'reduced') return { pixelRatioCap: 1.25, minPixelRatio: 0.65, bloom: true, bloomScale: 0.75, shadows: false, particles: 0.7, cornerFps: 60, godRays: true };
+  return { pixelRatioCap: 1.5, minPixelRatio: 0.85, bloom: true, bloomScale: 1, shadows: true, particles: 1, cornerFps: 60, godRays: true };
 }
 
 /** 從 WebGL 回報的顯示晶片名稱分類：'software' | 'integrated' | 'discrete' | 'unknown' */

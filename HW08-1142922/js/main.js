@@ -4,6 +4,7 @@ import { Game, PASS, BLACK, WHITE, toGtp, deadFromOwnership } from './go/board.j
 import { AiClient } from './ai/client.js';
 import { createScene } from './stage/scene.js';
 import { createValley } from './stage/valley.js';
+import { createBeams } from './stage/beams.js';
 import { createBoard, BOARD_Y } from './stage/board.js';
 import { createStones, LAND_MS } from './stage/stones.js';
 import { createParticles } from './fx/particles.js';
@@ -38,7 +39,7 @@ const stage = createScene($('stage'));
   let saved = null; try { saved = localStorage.getItem('hw08-quality'); } catch { /* 私密模式 */ }
   const tier = bootTier({ hw, saved, override: new URLSearchParams(location.search).get('q') });
   const s = tierSettings(tier);
-  stage.setQuality({ pixelRatio: Math.min(window.devicePixelRatio || 1, s.pixelRatioCap), bloom: s.bloom, bloomScale: s.bloomScale, shadows: s.shadows, particles: s.particles });
+  stage.setQuality({ pixelRatio: Math.min(window.devicePixelRatio || 1, s.pixelRatioCap), bloom: s.bloom, bloomScale: s.bloomScale, shadows: s.shadows, particles: s.particles, godRays: s.godRays });
   stage.qualityTier = tier;
   stage.qualityLimits = { cap: s.pixelRatioCap, min: s.minPixelRatio };
 })();
@@ -56,6 +57,7 @@ const stage = createScene($('stage'));
   }, 2000);
 })();
 const valley = createValley(stage);
+const beams = createBeams(stage);
 const board = createBoard(stage);
 const stones = createStones(stage, board);
 const particles = createParticles(stage);
@@ -445,4 +447,4 @@ $('coverBtn').onclick = () => {
 };
 
 // 開發用
-window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
