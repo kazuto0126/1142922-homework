@@ -41,6 +41,14 @@ function chidoriMaterial() {
         vec3 core = vec3(0.92, 0.86, 1.0), violet = vec3(0.62, 0.38, 1.0);
         vec3 col = body;
         col += (core * arc + violet * (arc2 * 0.8 + halo)) * 0.95 * flick * uPower;
+        // 深度：沿視線往球心再取三層電流，越深越暗、越偏紫，看起來電是在球「裡面」竄
+        for (int l = 1; l <= 2; l++) {
+          float fl = float(l), d = fl * 0.22;
+          vec3 pi = (vL - V * d) * 2.6 + vW * 1.7 + vec3(fl * 3.7);
+          float ni = n3(pi + vec3(0.0, t * 1.3 + fl, t * 0.7));
+          float ai = smoothstep(0.011 + fl * 0.004, 0.0, abs(ni - 0.5));
+          col += mix(core, violet, 0.55 + fl * 0.15) * ai * (0.3 / (fl * fl)) * flick * uPower * (1.0 - fres);
+        }
         col += violet * pow(fres, 4.0) * 0.75 * (0.85 + 0.15 * flick);
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -75,6 +83,17 @@ function rasenganMaterial() {
         vec3 core = vec3(0.12, 0.42, 1.0), deep = vec3(0.01, 0.05, 0.26), mid = vec3(0.03, 0.2, 0.7);
         vec3 col = mix(core, mix(deep, mid, swirl), smoothstep(0.0, 0.5, fres)) * 0.55;
         col += vec3(0.75, 0.9, 1.0) * blade * 1.9 * uPower;
+        // 半透明的旋風：往球裡看進去，還有幾層轉得更快的氣流，越靠中心越亮
+        for (int l = 1; l <= 3; l++) {
+          float fl = float(l);
+          vec3 qi = vL - V * (fl * 0.2);
+          float ri = length(qi); vec3 pn = qi / max(ri, 1e-3);
+          float ai = atan(pn.z, pn.x), li = pn.y;
+          float ui = fract((ai + li * (5.0 + fl)) / 6.28318 * (2.0 + fl) - uTime * (1.4 + fl * 0.5));
+          float bi = smoothstep(0.0, 0.05, ui) * pow(1.0 - ui, 10.0) * smoothstep(1.0, 0.25, ri);
+          col += mix(vec3(0.1, 0.4, 1.0), vec3(0.6, 0.85, 1.0), bi) * bi * (0.32 / fl) * uPower;
+        }
+        col += vec3(0.1, 0.45, 1.0) * exp(-dot(vL, vL) * 2.5) * 0.08 * (1.0 - fres);
         col += vec3(0.18, 0.5, 1.0) * pow(fres, 3.5) * 0.7;
         gl_FragColor = vec4(col, 1.0);
       }`,
