@@ -14,6 +14,13 @@ import { createPlaceFx } from './fx/placeFx.js';
 import { createCaptureFx, captureTier } from './fx/captureFx.js';
 import { createRuleFx, findAtari } from './fx/ruleFx.js';
 import { createRuleTeach } from './fx/ruleTeach.js';
+import { createChakraLinks } from './fx/chakraLinks.js';
+import { createRainSplash } from './fx/rainSplash.js';
+import { createEdgeFire } from './fx/edgeFire.js';
+import { createSealArray } from './fx/sealArray.js';
+import { createCornerPillars } from './fx/cornerPillars.js';
+import { edgeOwners } from './go/links.js';
+import { endgameHeat } from './core/staging.js';
 import { analyzeLife } from './go/life.js';
 import { createClash } from './fx/clash.js';
 import { createFinale } from './fx/finale.js';
@@ -69,6 +76,11 @@ const placeFx = createPlaceFx(stage, board, stones, particles);
 const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, valley });
 const ruleFx = createRuleFx({ stage, board, particles });
 const teach = createRuleTeach({ stage, board, particles });
+const links = createChakraLinks({ stage, board });
+const splash = createRainSplash({ stage, board });
+const edgeFire = createEdgeFire({ stage, board });
+const seal = createSealArray({ stage, valley });
+const pillars = createCornerPillars({ stage, board, particles });
 const clash = createClash({ stage, board, particles, placeFx, valley });
 const finale = createFinale({ stage, board, particles, placeFx, valley });
 
@@ -156,6 +168,7 @@ function setWinrate(summary) {
   }
   const prev = setWinrate.prev;
   setWinrate.prev = blackWin;
+  seal.setWin(blackWin);   // 法陣往佔上風那一方的顏色染過去
   board.setBias((0.5 - blackWin) * 2);
   return { prev, next: blackWin };
 }
@@ -167,6 +180,7 @@ async function maybeSwing(w) {
   lastSwingMove = game.moves.length;
   const blackUp = w.next > w.prev;
   toast(blackUp ? '形勢逆轉！黑方（你）佔上風' : '形勢逆轉！白方（電腦）佔上風', blackUp ? '' : 'warn', 2200);
+  pillars.takeover(blackUp ? BLACK : WHITE); seal.flash(1);
   await camFeel.swing(blackUp ? 0x8f7cff : 0x6fd0ff);
 }
 
@@ -198,8 +212,22 @@ function updateRules() {
   prevKo = ko;
   ruleFx.setKo(ko);
   if (auraOn) ai.ownership(game).then((o) => ruleFx.setAura(true, o));
+  links.update(game.over ? null : game.board);
+  updateForbidden();
   updateTerritory();
   updateLife();
+}
+
+// 禁著點：輪到玩家時，所有現在不能下的空點（自殺、打劫、全局同形）那一格變紅；可以下了就退掉
+function updateForbidden() {
+  if (!game || game.over || game.toPlay !== HUMAN) { ruleFx.setForbidden([]); return; }
+  const bad = [];
+  for (let i = 0; i < game.board.area; i++) {
+    if (game.board.stones[i]) continue;
+    const why = game.whyIllegal(i);
+    if (why === 'suicide' || why === 'ko' || why === 'superko') bad.push(i);
+  }
+  ruleFx.setForbidden(bad);
 }
 
 // 眼與活棋：真眼常駐記號；一塊棋第一次擁有兩個真眼 → 活棋演出
@@ -224,7 +252,7 @@ function updateLife() {
 let terrSeq = 0;
 function updateTerritory() {
   const g = game, seq = ++terrSeq;
-  if (!g || g.over || g.moves.length < 6) { ruleFx.setTerritory(null); return; }
+  if (!g || g.over || g.moves.length < 6) { ruleFx.setTerritory(null); edgeFire.set(null, 0); return; }
   ai.ownership(g).then((o) => {
     if (seq !== terrSeq || g !== game || g.over || !o) return;
     const st = g.board.stones, v = new Float32Array(o.length);
@@ -234,6 +262,9 @@ function updateTerritory() {
       if (a >= 0.6) v[i] = Math.sign(o[i]) * Math.min(1, 0.55 + (a - 0.6) * 1.2);
     }
     ruleFx.setTerritory(v);
+    // 終盤：棋盤外框燒起雙色火焰，交界跟著邊上的地盤歸屬推進
+    let empties = 0; for (let i = 0; i < st.length; i++) if (st[i] === 0) empties++;
+    edgeFire.set(edgeOwners(o, g.n), endgameHeat(empties, st.length));
   }).catch(() => {});
 }
 
@@ -268,6 +299,7 @@ async function applyMove(move, color) {
     const mid = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length).setY(BOARD_Y + 1.3);
     teach.label(`提子 ×${pts.length}`, mid, { color: color === BLACK ? 0xc08cff : 0x6fd0ff, sub: '氣被全部堵住', size: 1.3, ms: 2000 });
     sound.capture(tier, color, panOf(move));
+    pillars.flare(color, 0.6 + 0.2 * tier); seal.flash(0.3 + 0.2 * tier);   // 提子：那一方的燈柱火竄高、法陣亮一下
     capFx = captureFx.play(pts, color, captured);
   }
   updateStorm();
@@ -301,7 +333,7 @@ async function humanMove(i) {
   const why = game.whyIllegal(i);
   if (why === 'occupied') return;
   if (why) {
-    board.flashDanger();
+    ruleFx.hitForbidden(i);
     if (why === 'suicide') { ruleFx.barrier(i); teach.label('禁著點', board.pos(i, BOARD_Y + 1.0), { color: 0xff4d5e, sub: '下了自己沒氣', size: 1.1 }); }
     else if (why === 'ko' || why === 'superko') teach.label('打劫', board.pos(i, BOARD_Y + 1.0), { color: 0xffc35a, sub: '先在別處下一手', size: 1.1 });
     sound.illegal();
@@ -341,7 +373,6 @@ canvas.addEventListener('pointermove', (e) => {
   const hk = i + ':' + game.moves.length;   // 同一點同一手只判斷一次（全局同形檢查不便宜）
   if (hk !== hoverKey) { hoverKey = hk; hoverBad = empty && !!game.whyIllegal(i); }
   const bad = hoverBad;   // 禁著點／打劫不能下：棋盤先染紅、游標變紅
-  board.setDanger(bad ? 0.6 : 0);
   board.showGhost(empty ? i : -1, bad ? 0xff3344 : 0x8f7cff);
 });
 
@@ -363,7 +394,7 @@ $('btnResign').onclick = async () => {
   if (Date.now() - resignArmed > 3000) { resignArmed = Date.now(); toast('再按一次「認輸」確認', 'warn', 3000); return; }
   game.over = true; ai.stop(); updateHud(); camFeel.setEnabled(false);
   busy = true;
-  ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
+  ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   // 認輸也走同一段「螺旋丸 vs 麒麟」對撞（電腦勝），最後畫面中央打出「敗北」
   let s = null;
   try { const own = await ai.ownership(game); s = game.score(deadFromOwnership(game.board, own)); } catch { s = null; }
@@ -380,10 +411,10 @@ $('btnResign').onclick = async () => {
 async function startGame() {
   const size = 9;
   game = new Game(size, KOMI);
-  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
+  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
   $('hudBar').style.width = '50%'; board.setBias(0);
-  prevAtariKey = ''; prevKo = -1; lastSummary = null; setWinrate.prev = undefined; lastSwingMove = -99; clashResult?.clear(); clashResult = null;
+  prevAtariKey = ''; prevKo = -1; lastSummary = null; setWinrate.prev = undefined; lastSwingMove = -99; seal.reset(); clashResult?.clear(); clashResult = null;
 }
 
 let clashResult = null;
@@ -397,7 +428,7 @@ $('startBtn').onclick = async () => {
   coverCam = false;
   stage.flashSky(0xffffff, 700);
   $('skipHint').classList.remove('hidden');
-  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
+  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh, seal.mesh, pillars.group] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
   await playOpening(stage, { valley, particles, placeFx });
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();
@@ -410,7 +441,7 @@ $('startBtn').onclick = async () => {
 
 async function endGame() {
   camFeel.setEnabled(false);
-  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
+  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   toast('雙方虛手，進入終局結算', '', 2000);
   const own = await ai.ownership(game);
   const dead = deadFromOwnership(game.board, own);
@@ -466,8 +497,8 @@ $('coverBtn').onclick = () => {
   coverCam = true; stage.freeCamera(true); stage.controls.enabled = false; camFeel.setEnabled(false);
   cover.setCharge(false); pauseBehindCover();
   $('startBtn').disabled = false;
-  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); clashResult?.clear();
+  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]); clashResult?.clear();
 };
 
 // 開發用
-window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, seal, pillars, setWinrate, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
