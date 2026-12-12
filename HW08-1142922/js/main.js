@@ -349,7 +349,7 @@ $('btnResign').onclick = async () => {
   const b = s?.black ?? 0, w = Math.max(s?.white ?? 1, b + 1);
   sound.clash();
   clashResult = await clash.play({ black: b, white: w }, owner);
-  await Promise.all([showVerdict(stage, false), fadeEnemy()]);
+  await Promise.all([showVerdict(stage, false), fadeLoser(HUMAN)]);
   busy = false;
   showResult({ resigned: true });
 };
@@ -395,14 +395,14 @@ async function endGame() {
   await playMoonrise(stage, { onReveal: () => sound.moonrise() });
   sound.clash();
   clashResult = await clash.play({ black: s.black, white: s.white }, s.owner);
-  await Promise.all([showVerdict(stage, s.margin > 0), s.margin > 0 ? null : fadeEnemy()]);   // 畫面中央打出「勝利／敗北」；敗北時電腦的子逐漸消散
+  await Promise.all([showVerdict(stage, s.margin > 0), fadeLoser(s.margin > 0 ? AI_COLOR : HUMAN)]);   // 畫面中央打出「勝利／敗北」；輸的那方的子逐漸消散
   showResult({ score: s, dead: dead.length });
 }
 
-/** 敗北：敵方（電腦、白）的子一顆接一顆化成藍色光點散掉 */
-function fadeEnemy() {
-  return stones.dissolve(AI_COLOR, {
-    onEach: (at) => particles.burst({ at, count: 22, speed: 0.8, up: 1.2, color: 0x6fd0ff, color2: 0xffffff, size: 0.07, life: 1.3, drag: 0.3, gravity: -0.8 }),
+/** 終局：輸的那方的子一顆接一顆化成光點散掉（黑＝紫光、白＝藍光） */
+function fadeLoser(color) {
+  return stones.dissolve(color, {
+    onEach: (at) => particles.burst({ at, count: 22, speed: 0.8, up: 1.2, color: color === BLACK ? 0xb48cff : 0x6fd0ff, color2: 0xffffff, size: 0.07, life: 1.3, drag: 0.3, gravity: -0.8 }),
   });
 }
 
