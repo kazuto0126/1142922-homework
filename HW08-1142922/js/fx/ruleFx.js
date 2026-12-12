@@ -49,7 +49,7 @@ export function createRuleFx({ stage, board, particles }) {
     vertexShader: 'attribute float aOwn; varying float vOwn; varying vec2 vUv; void main(){ vUv = uv; vOwn = aOwn; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.0); }',
     fragmentShader: `uniform float uOn, uTime; varying float vOwn; varying vec2 vUv;
       void main(){ vec2 q = vUv - 0.5; float d = 1.0 - smoothstep(0.1, 0.5, length(q));
-        vec3 col = vOwn > 0.0 ? vec3(0.27, 0.23, 0.75) : vec3(1.0, 0.54, 0.12);
+        vec3 col = vOwn > 0.0 ? vec3(0.42, 0.12, 0.9) : vec3(1.0, 0.48, 0.05);
         float a = d * min(abs(vOwn), 1.0) * 0.28 * uOn * (0.85 + 0.15 * sin(uTime * 1.5 + vUv.x * 6.0));
         gl_FragColor = vec4(col * a * 2.0, a); }`,
   });
@@ -81,7 +81,11 @@ export function createRuleFx({ stage, board, particles }) {
       void main(){
         float o = abs(vOwn); if (o < 0.01) discard;
         float sgn = vOwn > 0.0 ? 1.0 : -1.0;
-        vec3 col = vOwn > 0.0 ? vec3(0.62, 0.22, 1.0) : vec3(0.1, 0.62, 1.0);   // 黑＝千鳥紫、白＝螺旋丸藍（跟棋子同色系）
+        bool mine = vOwn > 0.0;
+        // 玩家（黑）＝高級紫：深紫水晶底、流光是亮紫，星芒帶一點香檳金；電腦（白）＝亮橘：飽和的橘底、流光偏金黃
+        vec3 col = mine ? vec3(0.26, 0.02, 0.6) : vec3(1.0, 0.27, 0.0);
+        vec3 hi = mine ? vec3(0.6, 0.22, 1.0) : vec3(1.0, 0.5, 0.02);
+        vec3 sparkCol = mine ? vec3(1.0, 0.88, 0.62) : vec3(1.0, 0.95, 0.75);
         // 世界座標上的斜向流光帶：相鄰格子接得起來，整片地盤像一條光河；黑白兩方流向相反
         float ph = (vW.x * 0.8 + vW.y * 0.55) * 1.6 - uTime * 2.2 * sgn;
         float band = pow(0.5 + 0.5 * sin(ph), 10.0);
@@ -89,7 +93,7 @@ export function createRuleFx({ stage, board, particles }) {
         float sh = n(vW * 3.0 + vec2(uTime * 0.9 * sgn, uTime * 0.4));
         vec2 q = abs(vUv - 0.5); float edge = 1.0 - smoothstep(0.36, 0.5, max(q.x, q.y));   // 格子邊緣稍微收一點，不會糊成一片
         float pulse = 1.0 - smoothstep(0.0, 0.5, length(vUv - 0.5)) ;
-        float a = o * edge * (0.32 + 0.08 * sh + band * 0.45 + band2 * 0.15) + vFlash * (0.2 + pulse * 0.6);
+        float a = o * edge * (0.74 + 0.06 * sh + band * 0.18 + band2 * 0.06) + vFlash * (0.2 + pulse * 0.6);
         a = min(a, 0.9);
         a *= uOn;
         // 閃爍的光點：每一小格隨機亮起又熄滅，像星屑在地盤上跳
@@ -99,11 +103,45 @@ export function createRuleFx({ stage, board, particles }) {
         float star = smoothstep(0.22, 0.0, length(sp)) + smoothstep(0.03, 0.0, abs(sp.x)) * smoothstep(0.42, 0.0, abs(sp.y)) + smoothstep(0.03, 0.0, abs(sp.y)) * smoothstep(0.42, 0.0, abs(sp.x));   // 圓點＋十字星芒
         float spark = star * step(0.5, sr) * pow(tw, 5.0);
         float breathe = 0.85 + 0.15 * sin(uTime * 2.4 + (vW.x - vW.y) * 0.8);
-        vec3 c = col * (1.0 + band * 1.6 + band2 * 0.6 + sh * 0.3) * breathe + mix(col, vec3(1.0), 0.6) * (spark * 2.2 * o + band * 0.35) + vec3(1.0) * vFlash * pulse * 1.2;
+        vec3 c = mix(col, hi, clamp(band * 0.9 + band2 * 0.4 + sh * 0.15, 0.0, 1.0)) * breathe + sparkCol * spark * 1.6 * o + hi * vFlash * pulse * 0.9;
         a = max(a, spark * o * 0.95 * uOn);
         gl_FragColor = vec4(c, a); }`,
   });
   let terr = null, terrCur = null, terrTarget = null, terrFlash = null;
+
+  // ---------- 禁著點：現在不能下的那一格整格變紅（斜紋警示＋脈動外框），變成可以下就退掉 ----------
+  const forbidMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `attribute float aOn, aHit; varying float vOn, vHit; varying vec2 vUv, vW;
+      void main(){ vUv = uv; vOn = aOn; vHit = aHit; vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = wp.xz;
+        gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform float uTime; varying float vOn, vHit; varying vec2 vUv, vW;
+      void main(){
+        if (vOn < 0.01) discard;
+        vec2 q = abs(vUv - 0.5); float m = max(q.x, q.y);
+        float fill = 1.0 - smoothstep(0.44, 0.5, m);
+        float border = smoothstep(0.36, 0.44, m) * fill;
+        float stripe = step(0.5, fract((vW.x + vW.y) * 3.2 - uTime * 0.6));
+        float pulse = 0.75 + 0.25 * sin(uTime * 5.0);
+        vec3 deep = vec3(0.7, 0.0, 0.0), hot = vec3(1.0, 0.02, 0.04);
+        vec3 c = mix(deep, hot, stripe * 0.35 + border * pulse) + vec3(1.0, 0.55, 0.55) * vHit * 0.8;
+        float a = fill * (0.88 + 0.06 * stripe + border * 0.1 * pulse + vHit * 0.1) * vOn;
+        gl_FragColor = vec4(c, min(a, 0.95)); }`,
+  });
+  let forbid = null, forbidCur = null, forbidTarget = null, forbidHit = null;
+  function buildForbid(n) {
+    if (forbid) { group.remove(forbid); forbid.geometry.dispose(); }
+    const geo = flat.clone();
+    forbidCur = new Float32Array(n * n); forbidTarget = new Float32Array(n * n); forbidHit = new Float32Array(n * n);
+    geo.setAttribute('aOn', new THREE.InstancedBufferAttribute(forbidCur, 1));
+    geo.setAttribute('aHit', new THREE.InstancedBufferAttribute(forbidHit, 1));
+    forbid = new THREE.InstancedMesh(geo, forbidMat, n * n);
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < n * n; i++) { const p = board.pos(i, BOARD_Y + 0.008); m.makeScale(board.cell * 0.96, 1, board.cell * 0.96).setPosition(p); forbid.setMatrixAt(i, m); }
+    forbid.frustumCulled = false; forbid.renderOrder = 2;
+    group.add(forbid);
+  }
   function buildTerr(n) {
     if (terr) { group.remove(terr); terr.geometry.dispose(); }
     const geo = flat.clone();
@@ -121,7 +159,15 @@ export function createRuleFx({ stage, board, particles }) {
     lockMat.uniforms.uTime.value = t; sealMat.uniforms.uTime.value = t; auraMat.uniforms.uTime.value = t;
     for (const l of locks) if (l.mark) l.mark.position.y = BOARD_Y + 0.55 + Math.sin(t * 4) * 0.06;
     auraMat.uniforms.uOn.value += ((auraOn ? 1 : 0) - auraMat.uniforms.uOn.value) * Math.min(1, dt * 4);
-    terrMat.uniforms.uTime.value = t;
+    terrMat.uniforms.uTime.value = t; forbidMat.uniforms.uTime.value = t;
+    if (forbid) {
+      let changed = false;
+      for (let i = 0; i < forbidCur.length; i++) {
+        const d = forbidTarget[i] - forbidCur[i]; if (Math.abs(d) > 0.002) { forbidCur[i] += d * Math.min(1, dt * 9); changed = true; } else if (d !== 0) { forbidCur[i] = forbidTarget[i]; changed = true; }
+        if (forbidHit[i] > 0) { forbidHit[i] = Math.max(0, forbidHit[i] - dt * 1.8); changed = true; }
+      }
+      if (changed) { forbid.geometry.attributes.aOn.needsUpdate = true; forbid.geometry.attributes.aHit.needsUpdate = true; }
+    }
     if (terr) {
       let changed = false;
       for (let i = 0; i < terrCur.length; i++) {
@@ -190,7 +236,14 @@ export function createRuleFx({ stage, board, particles }) {
       }
       return fresh;
     },
-    resize() { buildAura(board.n); buildTerr(board.n); this.setAtari([]); this.setKo(-1); },
+    resize() { buildAura(board.n); buildTerr(board.n); buildForbid(board.n); this.setAtari([]); this.setKo(-1); },
+    /** 禁著點：list＝現在不能下的點（空陣列＝全部退掉） */
+    setForbidden(list) {
+      if (!forbid || forbid.count !== board.n * board.n) buildForbid(board.n);
+      forbidTarget.fill(0); for (const i of list) forbidTarget[i] = 1;
+    },
+    /** 點了禁著點：那一格閃亮一下 */
+    hitForbidden(i) { if (forbidHit && i >= 0 && i < forbidHit.length) { forbidHit[i] = 1; forbidTarget[i] = 1; } },
   };
 }
 

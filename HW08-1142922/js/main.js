@@ -207,8 +207,21 @@ function updateRules() {
   ruleFx.setKo(ko);
   if (auraOn) ai.ownership(game).then((o) => ruleFx.setAura(true, o));
   links.update(game.over ? null : game.board);
+  updateForbidden();
   updateTerritory();
   updateLife();
+}
+
+// 禁著點：輪到玩家時，所有現在不能下的空點（自殺、打劫、全局同形）那一格變紅；可以下了就退掉
+function updateForbidden() {
+  if (!game || game.over || game.toPlay !== HUMAN) { ruleFx.setForbidden([]); return; }
+  const bad = [];
+  for (let i = 0; i < game.board.area; i++) {
+    if (game.board.stones[i]) continue;
+    const why = game.whyIllegal(i);
+    if (why === 'suicide' || why === 'ko' || why === 'superko') bad.push(i);
+  }
+  ruleFx.setForbidden(bad);
 }
 
 // 眼與活棋：真眼常駐記號；一塊棋第一次擁有兩個真眼 → 活棋演出
@@ -313,7 +326,7 @@ async function humanMove(i) {
   const why = game.whyIllegal(i);
   if (why === 'occupied') return;
   if (why) {
-    board.flashDanger();
+    ruleFx.hitForbidden(i);
     if (why === 'suicide') { ruleFx.barrier(i); teach.label('禁著點', board.pos(i, BOARD_Y + 1.0), { color: 0xff4d5e, sub: '下了自己沒氣', size: 1.1 }); }
     else if (why === 'ko' || why === 'superko') teach.label('打劫', board.pos(i, BOARD_Y + 1.0), { color: 0xffc35a, sub: '先在別處下一手', size: 1.1 });
     sound.illegal();
@@ -353,7 +366,6 @@ canvas.addEventListener('pointermove', (e) => {
   const hk = i + ':' + game.moves.length;   // 同一點同一手只判斷一次（全局同形檢查不便宜）
   if (hk !== hoverKey) { hoverKey = hk; hoverBad = empty && !!game.whyIllegal(i); }
   const bad = hoverBad;   // 禁著點／打劫不能下：棋盤先染紅、游標變紅
-  board.setDanger(bad ? 0.6 : 0);
   board.showGhost(empty ? i : -1, bad ? 0xff3344 : 0x8f7cff);
 });
 
@@ -375,7 +387,7 @@ $('btnResign').onclick = async () => {
   if (Date.now() - resignArmed > 3000) { resignArmed = Date.now(); toast('再按一次「認輸」確認', 'warn', 3000); return; }
   game.over = true; ai.stop(); updateHud(); camFeel.setEnabled(false);
   busy = true;
-  ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear();
+  ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   // 認輸也走同一段「螺旋丸 vs 麒麟」對撞（電腦勝），最後畫面中央打出「敗北」
   let s = null;
   try { const own = await ai.ownership(game); s = game.score(deadFromOwnership(game.board, own)); } catch { s = null; }
@@ -392,7 +404,7 @@ $('btnResign').onclick = async () => {
 async function startGame() {
   const size = 9;
   game = new Game(size, KOMI);
-  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear();
+  board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
   $('hudBar').style.width = '50%'; board.setBias(0);
   prevAtariKey = ''; prevKo = -1; lastSummary = null; setWinrate.prev = undefined; lastSwingMove = -99; clashResult?.clear(); clashResult = null;
@@ -422,7 +434,7 @@ $('startBtn').onclick = async () => {
 
 async function endGame() {
   camFeel.setEnabled(false);
-  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear();
+  updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   toast('雙方虛手，進入終局結算', '', 2000);
   const own = await ai.ownership(game);
   const dead = deadFromOwnership(game.board, own);
@@ -478,7 +490,7 @@ $('coverBtn').onclick = () => {
   coverCam = true; stage.freeCamera(true); stage.controls.enabled = false; camFeel.setEnabled(false);
   cover.setCharge(false); pauseBehindCover();
   $('startBtn').disabled = false;
-  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); clashResult?.clear();
+  game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]); clashResult?.clear();
 };
 
 // 開發用
