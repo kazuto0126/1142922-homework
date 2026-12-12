@@ -8,7 +8,6 @@ import { createBoard, BOARD_Y } from './stage/board.js';
 import { createStones, LAND_MS } from './stage/stones.js';
 import { createParticles } from './fx/particles.js';
 import { createPlaceFx } from './fx/placeFx.js';
-import { createPhantoms } from './fx/phantoms.js';
 import { createCaptureFx, captureTier } from './fx/captureFx.js';
 import { createRuleFx, findAtari } from './fx/ruleFx.js';
 import { createRuleTeach } from './fx/ruleTeach.js';
@@ -62,8 +61,7 @@ const stones = createStones(stage, board);
 const particles = createParticles(stage);
 particles.setScale(stage.getQuality().particles);
 const placeFx = createPlaceFx(stage, board, stones, particles);
-const phantoms = createPhantoms(stage);
-const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, phantoms, valley });
+const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, valley });
 const ruleFx = createRuleFx({ stage, board, particles });
 const teach = createRuleTeach({ stage, board, particles });
 const clash = createClash({ stage, board, particles, placeFx, valley });
@@ -351,7 +349,7 @@ $('btnResign').onclick = async () => {
   const b = s?.black ?? 0, w = Math.max(s?.white ?? 1, b + 1);
   sound.clash();
   clashResult = await clash.play({ black: b, white: w }, owner);
-  await showVerdict(stage, false);
+  await Promise.all([showVerdict(stage, false), fadeEnemy()]);
   busy = false;
   showResult({ resigned: true });
 };
@@ -397,8 +395,15 @@ async function endGame() {
   await playMoonrise(stage, { onReveal: () => sound.moonrise() });
   sound.clash();
   clashResult = await clash.play({ black: s.black, white: s.white }, s.owner);
-  await showVerdict(stage, s.margin > 0);   // 畫面中央打出「勝利／敗北」
+  await Promise.all([showVerdict(stage, s.margin > 0), s.margin > 0 ? null : fadeEnemy()]);   // 畫面中央打出「勝利／敗北」；敗北時電腦的子逐漸消散
   showResult({ score: s, dead: dead.length });
+}
+
+/** 敗北：敵方（電腦、白）的子一顆接一顆化成藍色光點散掉 */
+function fadeEnemy() {
+  return stones.dissolve(AI_COLOR, {
+    onEach: (at) => particles.burst({ at, count: 22, speed: 0.8, up: 1.2, color: 0x6fd0ff, color2: 0xffffff, size: 0.07, life: 1.3, drag: 0.3, gravity: -0.8 }),
+  });
 }
 
 function showResult({ score, resigned, dead = 0 }) {
@@ -440,4 +445,4 @@ $('coverBtn').onclick = () => {
 };
 
 // 開發用
-window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, phantoms, valley, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };

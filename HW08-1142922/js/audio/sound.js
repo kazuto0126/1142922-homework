@@ -54,7 +54,7 @@ export const sound = {
     const L = LINES[side === 1 ? 1 : 2];
     if (tier === 1) { if (Math.random() < 0.5) A.voice(L.t1[0], { cooldown: 8000 }); }
     else if (tier === 2) { const list = L.t2; A.voice(list[t2Turn[side === 1 ? 1 : 2]++ % list.length], { cooldown: 0 }); }
-    else A.voiceChain([L.t3, L.spirit], { delay: 0.15, gap: 0.35 });   // 招式喊聲 → 幻影的一句
+    else A.voice(L.t3, { cooldown: 0 });   // 招式喊聲（不再有幻影，所以不接幻影的台詞）
   },
 
   /** 叫吃：心跳（同一局面只響一次，冷卻 4 秒） */
@@ -77,20 +77,20 @@ export const sound = {
 
   /** 終局月出：雨停、音樂稍微壓低讓和弦浮出來 */
   moonrise() {
-    A.duck(5, 0.55);
+    A.duck(5, 0.8);   // 音樂只稍微讓開，不要像是停掉
     sound.storm(0.05);
     either('moonrise', S.moonrise);
   },
 
   clash() {
-    A.duck(7, 0.35);
+    A.duck(7, 0.7);
     either('clash', S.clash);
-    A.voiceChain(['sasuke_naruto', 'naruto_sasuke'], { delay: 0.4, gap: 0.05 });   // 終結谷互喊
+    A.voiceChain(['sasuke_naruto', 'naruto_sasuke'], { delay: 0.4, gap: 0.05, duckTo: 0.6 });   // 終結谷互喊（音樂不壓太低）
   },
 
   result(playerWon) {
     either(playerWon ? 'win' : 'lose', () => S.result(playerWon));
-    A.voice(playerWon ? 'sasuke_victory' : 'naruto_nindo', { delay: 0.6, cooldown: 0 });
+    A.voice(playerWon ? 'sasuke_victory' : 'naruto_nindo', { delay: 0.6, cooldown: 0, duckTo: 0.6 });
   },
 
   /** 暴風強度 0..1：雨聲、環境音 */

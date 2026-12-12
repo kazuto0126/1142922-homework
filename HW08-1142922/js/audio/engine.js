@@ -74,7 +74,7 @@ async function buffer(name) {
 export function preload(names) { return Promise.all(names.filter(hasFile).map(buffer)); }
 
 /** 播放音檔；回傳 true 表示有檔案並已播放 */
-export async function playFile(name, { busName = 'sfx', gain = 1, delay = 0 } = {}) {
+export async function playFile(name, { busName = 'sfx', gain = 1, delay = 0, duckTo = DUCK.voice } = {}) {
   const buf = await buffer(name);
   if (!buf || !ctx) return false;
   const src = ctx.createBufferSource(); src.buffer = buf;
@@ -84,7 +84,7 @@ export async function playFile(name, { busName = 'sfx', gain = 1, delay = 0 } = 
   if (busName === 'voice') {
     try { voiceSrc?.stop(); } catch { /* 已結束 */ }
     voiceSrc = src;
-    duck(buf.duration + delay + 0.2, DUCK.voice);
+    duck(buf.duration + delay + 0.2, duckTo);
   }
   return true;
 }
@@ -93,22 +93,22 @@ export async function playFile(name, { busName = 'sfx', gain = 1, delay = 0 } = 
  * 人聲台詞：同一句 cooldown 毫秒內不重複；人聲比撞擊晚 0.15 秒。
  * 回傳這句的長度（秒），沒播就回傳 0（方便接下一句）。
  */
-export async function voice(name, { delay = 0.15, cooldown = 15000 } = {}) {
+export async function voice(name, { delay = 0.15, cooldown = 15000, duckTo } = {}) {
   if (!hasFile(`voice/${name}`)) return 0;
   const now = performance.now();
   if (now - (lastVoice.get(name) || -1e9) < cooldown) return 0;
   lastVoice.set(name, now);
   const buf = await buffer(`voice/${name}`);
   if (!buf) return 0;
-  await playFile(`voice/${name}`, { busName: 'voice', delay });
+  await playFile(`voice/${name}`, { busName: 'voice', delay, ...(duckTo != null && { duckTo }) });
   return buf.duration + delay;
 }
 
 /** 依序播放幾句台詞：前一句講完（再隔 gap 秒）才接下一句 */
-export async function voiceChain(names, { delay = 0.15, gap = 0.12 } = {}) {
+export async function voiceChain(names, { delay = 0.15, gap = 0.12, duckTo } = {}) {
   let d0 = delay;
   for (const n of names) {
-    const d = await voice(n, { delay: d0, cooldown: 4000 });
+    const d = await voice(n, { delay: d0, cooldown: 4000, duckTo });
     if (!d) continue;
     await new Promise((r) => setTimeout(r, (d + gap) * 1000));
     d0 = 0;

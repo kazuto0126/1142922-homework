@@ -217,6 +217,22 @@ export function createStones(stage, board) {
         if (c && !stones.has(i)) api.add(i, c, { animate: false });
       }
     },
+    /**
+     * 某一方的子一顆接一顆慢慢消散（往上飄、縮小），從離中心最遠的開始。
+     * onEach(worldPos) 每顆開始消散時呼叫（放粒子用）。回傳全部消失後 resolve。
+     */
+    dissolve(color, { ms = 1500, stagger = 220, onEach } = {}) {
+      const list = [...stones].filter(([, s]) => s.color === color)
+        .sort((a, b) => b[1].group.position.lengthSq() - a[1].group.position.lengthSq());
+      return Promise.all(list.map(([i, s], n) => new Promise((res) => setTimeout(() => {
+        if (stones.get(i) !== s) return res();   // 中途被清掉（再戰一局）
+        stones.delete(i);
+        const p = s.group.position.clone();
+        onEach?.(p.clone().setY(p.y + s.radius));
+        tween(ms, (k) => { s.group.scale.setScalar(1 - k); s.group.position.y = p.y + k * 0.9; s.shadow.material.opacity = 0.78 * (1 - k); s.glow.material.opacity = 0.3 * (1 - k); }, { ease: ease.inOutCubic })
+          .then(() => { root.remove(s.group); res(); });
+      }, n * stagger))));
+    },
     clear() { for (const i of [...stones.keys()]) api.remove(i, { instant: true }); order.length = 0; },
     /** 被氣浪推得微晃（白子落下時周圍棋子） */
     wobble(center, radius = 2.5, amount = 0.12) {
