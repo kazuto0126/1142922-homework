@@ -17,6 +17,8 @@ import { createRuleTeach } from './fx/ruleTeach.js';
 import { createChakraLinks } from './fx/chakraLinks.js';
 import { createRainSplash } from './fx/rainSplash.js';
 import { createEdgeFire } from './fx/edgeFire.js';
+import { createSealArray } from './fx/sealArray.js';
+import { createCornerPillars } from './fx/cornerPillars.js';
 import { edgeOwners } from './go/links.js';
 import { endgameHeat } from './core/staging.js';
 import { analyzeLife } from './go/life.js';
@@ -77,6 +79,8 @@ const teach = createRuleTeach({ stage, board, particles });
 const links = createChakraLinks({ stage, board });
 const splash = createRainSplash({ stage, board });
 const edgeFire = createEdgeFire({ stage, board });
+const seal = createSealArray({ stage, valley });
+const pillars = createCornerPillars({ stage, board, particles });
 const clash = createClash({ stage, board, particles, placeFx, valley });
 const finale = createFinale({ stage, board, particles, placeFx, valley });
 
@@ -164,6 +168,7 @@ function setWinrate(summary) {
   }
   const prev = setWinrate.prev;
   setWinrate.prev = blackWin;
+  seal.setWin(blackWin);   // 法陣往佔上風那一方的顏色染過去
   board.setBias((0.5 - blackWin) * 2);
   return { prev, next: blackWin };
 }
@@ -175,6 +180,7 @@ async function maybeSwing(w) {
   lastSwingMove = game.moves.length;
   const blackUp = w.next > w.prev;
   toast(blackUp ? '形勢逆轉！黑方（你）佔上風' : '形勢逆轉！白方（電腦）佔上風', blackUp ? '' : 'warn', 2200);
+  pillars.takeover(blackUp ? BLACK : WHITE); seal.flash(1);
   await camFeel.swing(blackUp ? 0x8f7cff : 0x6fd0ff);
 }
 
@@ -293,6 +299,7 @@ async function applyMove(move, color) {
     const mid = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length).setY(BOARD_Y + 1.3);
     teach.label(`提子 ×${pts.length}`, mid, { color: color === BLACK ? 0xc08cff : 0x6fd0ff, sub: '氣被全部堵住', size: 1.3, ms: 2000 });
     sound.capture(tier, color, panOf(move));
+    pillars.flare(color, 0.6 + 0.2 * tier); seal.flash(0.3 + 0.2 * tier);   // 提子：那一方的燈柱火竄高、法陣亮一下
     capFx = captureFx.play(pts, color, captured);
   }
   updateStorm();
@@ -407,7 +414,7 @@ async function startGame() {
   board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
   $('hudBar').style.width = '50%'; board.setBias(0);
-  prevAtariKey = ''; prevKo = -1; lastSummary = null; setWinrate.prev = undefined; lastSwingMove = -99; clashResult?.clear(); clashResult = null;
+  prevAtariKey = ''; prevKo = -1; lastSummary = null; setWinrate.prev = undefined; lastSwingMove = -99; seal.reset(); clashResult?.clear(); clashResult = null;
 }
 
 let clashResult = null;
@@ -421,7 +428,7 @@ $('startBtn').onclick = async () => {
   coverCam = false;
   stage.flashSky(0xffffff, 700);
   $('skipHint').classList.remove('hidden');
-  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
+  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh, seal.mesh, pillars.group] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
   await playOpening(stage, { valley, particles, placeFx });
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();
@@ -494,4 +501,4 @@ $('coverBtn').onclick = () => {
 };
 
 // 開發用
-window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, seal, pillars, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
