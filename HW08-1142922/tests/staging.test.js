@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { captureTier, stormLevel, openingEase, nightLevel, NIGHT_CAP, sunElevation, keyLightMix } from '../js/core/staging.js';
+import { captureTier, stormLevel, openingEase, nightLevel, NIGHT_CAP, sunElevation, keyLightMix, wetness } from '../js/core/staging.js';
 
 test('capture tiers follow the spec table', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 9].map(captureTier), [0, 1, 2, 2, 3, 3]);
@@ -46,4 +46,12 @@ test('key light hands over from sun to moon; storm dims both', () => {
   assert.ok(lateStorm.sun === 0 && lateStorm.moon < 0.05);
   const moonrise = keyLightMix({ night: 1, moon: 1, storm: 0.1 });
   assert.ok(moonrise.moon > 0.85 && moonrise.sun === 0);
+});
+
+test('board wetness: dry until the rain starts, fully wet in a heavy storm', () => {
+  assert.equal(wetness(0), 0);
+  assert.equal(wetness(0.25), 0);
+  assert.equal(wetness(1), 1);
+  let prev = -1;
+  for (let s = 0; s <= 1.0001; s += 0.05) { const w = wetness(s); assert.ok(w >= prev); prev = w; }
 });
