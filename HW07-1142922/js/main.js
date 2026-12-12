@@ -12,7 +12,8 @@ import { Game } from './core/game.js';
 import { RED, BLUE, other, flipsFor, count } from './core/rules.js';
 import { createAiClient } from './core/aiClient.js';
 import { createSequencer } from './core/sequencer.js';
-import { unlock, prepare as prepareAudio, duck, setMuted, getMuted } from './audio/engine.js';
+import { unlock, prepare as prepareAudio, duck, setMuted, getMuted, getCtx, getMusicBus } from './audio/engine.js';
+import { createPickTheme } from './audio/pickTheme.js';
 import { startBattleAudio } from './audio/battleMusic.js';
 import { preloadCries } from './audio/cries.js';
 import { createHud } from './ui/hud.js';
@@ -261,8 +262,28 @@ let stopTitleCam = stage.onFrame(titleCam);
   // 第一次繪製（後製著色器、渲染目標、陰影貼圖）約 0.3 秒：趁模型還在下載、瀏覽器空檔時先做掉，不要和神獸暖機疊在一起
   (globalThis.requestIdleCallback || setTimeout)(() => stage.renderOnce());
   // 音訊引擎與寶可夢叫聲也趁空檔先準備（建立 AudioContext 約 0.5 秒，不要等到點擊那一下才做）
-  (globalThis.requestIdleCallback || setTimeout)(() => { prepareAudio(); preloadCries(); }, { timeout: 2000 });
-  const picked = await showBoot(ui);
+  // 選陣營配樂：音訊引擎一建好就開始排（瀏覽器允許自動播放就直接出聲，否則等第一次點擊／按鍵）
+  let pickTheme = null;
+  (globalThis.requestIdleCallback || setTimeout)(() => {
+    prepareAudio(); preloadCries();
+    const ctx = getCtx();
+    if (ctx && !pickTheme) { pickTheme = createPickTheme(ctx, getMusicBus()); pickTheme.start();
+      ctx.resume().then(() => { const b = document.querySelector('.pick .snd'); if (b && !getMuted().music) { b.classList.add('on'); b.textContent = '🎵 音樂'; } }).catch(() => {}); }
+  }, { timeout: 2000 });
+  const firstGesture = () => { unlock(); window.removeEventListener('keydown', firstGesture); };
+  window.addEventListener('keydown', firstGesture);
+  const picked = await showBoot(ui, {
+    onLean: v => pickTheme?.setLean(v),
+    onSound: on => {
+      unlock();
+      if (!pickTheme) { pickTheme = createPickTheme(getCtx(), getMusicBus()); pickTheme.start(); }
+      setMuted({ music: !on });
+      return on;
+    },
+  });
+  window.removeEventListener('keydown', firstGesture);
+  pickTheme?.stop(1.5); // 選定後淡出，開場動畫的音效接手
+  { const m = getMuted().music, b = hud.el.querySelector('[data-a="music"]'); b.classList.toggle('off', m); b.textContent = m ? '🔇 音樂' : '🎵 音樂'; }
   stage.setPaused(false);
   unlock(); preloadCries(); // 叫聲先解碼好，召喚時才不會慢半拍
   PLAYER = picked === 'blue' ? BLUE : RED; CPU = other(PLAYER);

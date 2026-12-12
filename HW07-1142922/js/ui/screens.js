@@ -4,7 +4,7 @@ import { RED, BLUE } from '../core/rules.js';
 
 /** 點擊進入：瀏覽器要使用者先點一下才能放聲音，所以開場動畫前先有這一頁。 */
 /** 進入畫面：螢幕沿斜線分成兩半，點哪一半就扮演那一方（不論選哪邊都是玩家先手）。回傳 'red' 或 'blue'。 */
-export function showBoot(root) {
+export function showBoot(root, { onLean = () => {}, onSound = () => {} } = {}) {
   const el = document.createElement('section');
   el.className = 'screen boot pick';
   el.innerHTML = `
@@ -21,8 +21,20 @@ export function showBoot(root) {
       <span class="name">蓋歐卡</span><span class="tag">海洋 ・ α</span>
     </button>
     <i class="seam"></i>
-    <p class="hint">選擇你的陣營 ・ 都由你先手（建議開啟聲音）</p>`;
+    <p class="hint">選擇你的陣營 ・ 都由你先手（建議開啟聲音）</p>
+    <button class="snd" aria-label="開啟背景音樂">🔊 開啟音樂</button>`;
   root.appendChild(el);
+  // 滑到哪一半，配樂就偏向哪一方
+  el.querySelectorAll('.half').forEach(h => {
+    h.addEventListener('pointerenter', () => onLean(h.dataset.side === 'red' ? 1 : -1));
+    h.addEventListener('pointerleave', () => onLean(0));
+  });
+  // 瀏覽器規定要先點一下才能出聲：這顆按鈕只開關音樂，不會選到陣營
+  const snd = el.querySelector('.snd');
+  snd.addEventListener('click', () => {
+    const on = onSound(!snd.classList.contains('on'));
+    snd.classList.toggle('on', on); snd.textContent = on ? '🎵 音樂' : '🔇 音樂';
+  });
   return new Promise(resolve => {
     el.querySelectorAll('.half').forEach(h => h.addEventListener('click', () => {
       el.classList.add('chosen', h.dataset.side);

@@ -183,6 +183,13 @@ b.r { color: var(--red-hot); } b.b { color: var(--blue-hot); }
   background: linear-gradient(90deg, transparent, rgba(255, 90, 20, .35) 30%, rgba(255, 150, 60, .8) 46%, rgba(255, 255, 255, .95) 50%, rgba(80, 190, 255, .8) 54%, rgba(40, 170, 255, .35) 70%, transparent); }
 .pick .seam::after { /* 白熱的線本身 */
   left: calc(50% - 1.5px); width: 3px; background: linear-gradient(180deg, #ffd7a0, #fff 50%, #c8f4ff); }
+.pick .snd { position: absolute; right: 2.4vw; bottom: 4.2vh; z-index: 3; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .35);
+  background: rgba(0, 0, 0, .45); color: #fff; font: inherit; font-size: 14px; letter-spacing: .1em; cursor: pointer; backdrop-filter: blur(6px);
+  animation: sndPulse 1.6s ease-in-out infinite; transition: background .2s, border-color .2s; }
+.pick .snd:hover { background: rgba(255, 255, 255, .15); border-color: #fff; }
+.pick .snd.on { animation: none; opacity: .75; }
+.pick.chosen .snd { opacity: 0; pointer-events: none; transition: opacity .2s; }
+@keyframes sndPulse { 50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, .12), 0 0 18px rgba(255, 220, 150, .35); } }
 .pick .hint { position: absolute; left: 50%; bottom: 5vh; translate: -50% 0; margin: 0; white-space: nowrap; font-size: 14px; letter-spacing: .2em;
   opacity: .7; pointer-events: none; text-shadow: 0 1px 8px #000; transition: opacity .3s; }
 .pick.chosen .hint, .pick.chosen .seam { opacity: 0; }
