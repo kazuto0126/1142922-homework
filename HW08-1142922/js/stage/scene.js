@@ -395,6 +395,7 @@ export function createScene(canvas) {
   }
   const frameFns = new Set();
   const shake = { amount: 0 };
+  const camOffset = new THREE.Vector3();   // 運鏡手感的位移（推鏡、呼吸）：只在畫的時候加上去，不影響軌道控制
   let paused = false, timeScale = 1, last = performance.now(), frameTimes = [];
   const gl = renderer.getContext();
   const timerExt = gl.getExtension?.('EXT_disjoint_timer_query_webgl2') || null;
@@ -494,8 +495,10 @@ export function createScene(canvas) {
       camera.position.x += ox; camera.position.y += oy;
       shake.amount *= Math.pow(0.9, dt0 / 16.7);
     }
+    camera.position.add(camOffset);
     if (timerExt) collectGpu();
     if (!paused) timedRender();
+    camera.position.sub(camOffset);
     camera.position.x -= ox; camera.position.y -= oy;
     if (lens.roll) camera.rotateZ(-lens.roll);
   }
@@ -508,7 +511,7 @@ export function createScene(canvas) {
   requestAnimationFrame(frame);
 
   const api = {
-    renderer, scene, camera, controls, sky, bloom, grade, lens, rain, shafts,
+    renderer, scene, camera, controls, sky, bloom, grade, lens, rain, shafts, camOffset,
     lights: { sun, hemi, rimL, rimR, boltLight, skyKey },
     home: { pos: HOME, target: HOME_TARGET },
     onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); },

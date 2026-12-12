@@ -160,7 +160,11 @@ export function createBoard(stage) {
     pick(clientX, clientY) {
       const r = stage.renderer.domElement.getBoundingClientRect();
       ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(ndc, stage.camera);
+      // 畫面上看到的是加了運鏡位移（camOffset）的鏡頭，點擊判定也要用同一個位置
+      const cam = stage.camera, off = stage.camOffset;
+      if (off) { cam.position.add(off); cam.updateMatrixWorld(); }
+      ray.setFromCamera(ndc, cam);
+      if (off) { cam.position.sub(off); cam.updateMatrixWorld(); }
       if (!ray.ray.intersectPlane(plane, hit)) return -1;
       const x = Math.round(hit.x / cell + (n - 1) / 2), z = Math.round(hit.z / cell + (n - 1) / 2);
       if (x < 0 || z < 0 || x >= n || z >= n) return -1;

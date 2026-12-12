@@ -5,6 +5,8 @@ import { AiClient } from './ai/client.js';
 import { createScene } from './stage/scene.js';
 import { createValley } from './stage/valley.js';
 import { createBeams } from './stage/beams.js';
+import { createCamFeel } from './stage/camfeel.js';
+import { isSwing } from './core/camfeel.js';
 import { createBoard, BOARD_Y } from './stage/board.js';
 import { createStones, LAND_MS } from './stage/stones.js';
 import { createParticles } from './fx/particles.js';
@@ -58,6 +60,7 @@ const stage = createScene($('stage'));
 })();
 const valley = createValley(stage);
 const beams = createBeams(stage);
+const camFeel = createCamFeel(stage);
 const board = createBoard(stage);
 const stones = createStones(stage, board);
 const particles = createParticles(stage);
@@ -151,8 +154,20 @@ function setWinrate(summary) {
   if (Math.abs(blackWin - (setWinrate.prev ?? blackWin)) > 0.06) {   // 形勢大幅變動時整條閃一下
     const bar = $('hudBar').parentElement; bar.classList.remove('surge'); void bar.offsetWidth; bar.classList.add('surge');
   }
+  const prev = setWinrate.prev;
   setWinrate.prev = blackWin;
   board.setBias((0.5 - blackWin) * 2);
+  return { prev, next: blackWin };
+}
+
+// 形勢大翻盤：慢動作環繞（開局前 6 手勝率還不穩不演；演過之後至少隔 6 手）
+let lastSwingMove = -99;
+async function maybeSwing(w) {
+  if (!w || !isSwing(w.prev, w.next) || game.moves.length < 6 || game.moves.length - lastSwingMove < 6) return;
+  lastSwingMove = game.moves.length;
+  const blackUp = w.next > w.prev;
+  toast(blackUp ? '形勢逆轉！黑方（你）佔上風' : '形勢逆轉！白方（電腦）佔上風', blackUp ? '' : 'warn', 2200);
+  await camFeel.swing(blackUp ? 0x8f7cff : 0x6fd0ff);
 }
 
 function updateStorm() {
@@ -161,12 +176,16 @@ function updateStorm() {
   stage.setNight(nightLevel(game.moves.length, game.n));   // 每一手天色更暗一點
 }
 
-let prevAtariKey = '', prevKo = -1;
+let prevAtariKey = '', prevKo = -1, leanSince = -99;
 function updateRules() {
   const at = findAtari(game.board);
   ruleFx.setAtari(at);
   const key = at.map((a) => a.liberty).sort().join(',');
+  // 鏡頭壓低、靠近快被吃的那塊棋：新的打吃出現時靠過去，打吃解除或已經過了兩手就退回
+  if (!key || (game.moves.length - leanSince > 2)) camFeel.lean(null);
   if (key && key !== prevAtariKey) {
+    const a0 = at.find((a) => !prevAtariKey.split(',').includes(String(a.liberty))) || at[0];
+    camFeel.lean(board.pos(a0.liberty, BOARD_Y)); leanSince = game.moves.length;
     const mine = at.some((a) => a.color === HUMAN);
     toast(mine ? '打吃：你的棋只剩最後一口氣' : '打吃：對方的棋只剩最後一口氣', 'warn', 1800);
     sound.atari();
@@ -229,6 +248,7 @@ async function applyMove(move, color) {
     return 0;
   }
   stones.add(move, color);
+  { const at = board.pos(move, BOARD_Y); setTimeout(() => camFeel.push(at, color === HUMAN ? 0.065 : 0.05), LAND_MS - 140); }   // 推鏡的最高點對齊落地衝擊
   const fx = placeFx.play(move, color);
   // 氣：剛下的這塊棋還有幾口氣，氣點冒出綠光
   if (game.board.stones[move]) {
@@ -262,7 +282,7 @@ async function aiTurn() {
   if (!aiReady) toast('電腦正在載入棋力，請稍候…', '', 2500);
   const t0 = performance.now();
   const r = await ai.think(game, { timeMs: AI_TIME_MS[game.n], minVisits: 24 });
-  setWinrate(r.summary);
+  await maybeSwing(setWinrate(r.summary));
   const minDelay = 600 - (performance.now() - t0);
   if (minDelay > 0) await new Promise((res) => setTimeout(res, minDelay));
   aiThinking = false;
@@ -341,7 +361,7 @@ $('btnAura').onclick = () => {
 $('btnResign').onclick = async () => {
   if (!game || game.over || busy) return;
   if (Date.now() - resignArmed > 3000) { resignArmed = Date.now(); toast('再按一次「認輸」確認', 'warn', 3000); return; }
-  game.over = true; ai.stop(); updateHud();
+  game.over = true; ai.stop(); updateHud(); camFeel.setEnabled(false);
   busy = true;
   ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
   // 認輸也走同一段「螺旋丸 vs 麒麟」對撞（電腦勝），最後畫面中央打出「敗北」
@@ -363,7 +383,7 @@ async function startGame() {
   board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
   $('hudBar').style.width = '50%'; board.setBias(0);
-  prevAtariKey = ''; prevKo = -1; lastSummary = null; clashResult?.clear(); clashResult = null;
+  prevAtariKey = ''; prevKo = -1; lastSummary = null; setWinrate.prev = undefined; lastSwingMove = -99; clashResult?.clear(); clashResult = null;
 }
 
 let clashResult = null;
@@ -382,12 +402,14 @@ $('startBtn').onclick = async () => {
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();
   $('hud').classList.remove('hidden');
+  camFeel.setEnabled(true);
   updateHud();
   ai.ponder(game);
   toast(aiMode === 'fallback' ? '神經網路無法載入，電腦改用後備引擎。你執黑先下' : '你執黑先下，點擊棋盤交叉點落子', '', 3000);
 };
 
 async function endGame() {
+  camFeel.setEnabled(false);
   updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set();
   toast('雙方虛手，進入終局結算', '', 2000);
   const own = await ai.ownership(game);
@@ -433,6 +455,7 @@ $('againBtn').onclick = async () => {
   finale.clear();
   await startGame();
   stage.resetView();
+  camFeel.setEnabled(true);
   updateHud(); ai.ponder(game);
   toast('新的一局：你執黑先下', '', 2400);
 };
@@ -440,11 +463,11 @@ $('coverBtn').onclick = () => {
   sound.ui(); sound.stopMusic(1.2);
   $('result').classList.add('hidden'); $('hud').classList.add('hidden'); finale.clear();
   $('cover').classList.remove('hidden', 'leaving'); cover.start();
-  coverCam = true; stage.freeCamera(true); stage.controls.enabled = false;
+  coverCam = true; stage.freeCamera(true); stage.controls.enabled = false; camFeel.setEnabled(false);
   cover.setCharge(false); pauseBehindCover();
   $('startBtn').disabled = false;
   game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); clashResult?.clear();
 };
 
 // 開發用
-window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
