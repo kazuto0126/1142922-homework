@@ -2,8 +2,9 @@
 // 匯流排：master（壓縮器防破音）← music／sfx／voice／ambience。
 // 音檔只載入 assets/audio/manifest.json 列出的檔案；沒有的音效改用 synth.js 程序化合成，人聲沒有就不出聲（不用 TTS）。
 
-export const LEVELS = { music: 0.45, sfx: 1.0, voice: 0.9, ambience: 0.35 };
-export const DUCK = { voice: 0.2, tier3: 0.3 };
+// 伴奏音檔本身偏小聲（約 −20 LUFS、峰值 −11 dBFS），音樂匯流排給到 1.0 才不會被音效蓋過
+export const LEVELS = { music: 1.0, sfx: 1.0, voice: 0.9, ambience: 0.35 };
+export const DUCK = { voice: 0.2, tier3: 0.3, stone: 0.3 };
 
 const AUDIO_BASE = new URL('../../assets/audio/', import.meta.url);
 let ctx = null, master = null;
@@ -11,7 +12,7 @@ const bus = {};
 const vol = { music: 1, sfx: 1, voice: 1, muted: false };
 let manifest = { files: [], loops: {} };
 const buffers = new Map();
-let ambDuck = null;
+let ambDuck = null, musicDuck = null;
 let musicSrc = null, ambienceSrc = null, voiceSrc = null;
 const lastVoice = new Map();
 
@@ -33,6 +34,8 @@ export function prepare() {
   for (const k of Object.keys(LEVELS)) { bus[k] = ctx.createGain(); bus[k].connect(master); }
   // 環境音（雨、瀑布）多一級閃避用的增益：每次有音效時短暫讓開
   ambDuck = ctx.createGain(); bus.ambience.disconnect(); bus.ambience.connect(ambDuck).connect(master);
+  // 音樂也多一級：棋子落下／提子的音效出來時短暫讓開（和台詞的 duck 各自獨立、相乘，不會互相打斷）
+  musicDuck = ctx.createGain(); bus.music.disconnect(); bus.music.connect(musicDuck).connect(master);
   applyVolumes();
   fetch(new URL('manifest.json', AUDIO_BASE)).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) manifest = m; }).catch(() => {});
   return ctx;
@@ -122,6 +125,15 @@ export function duckAmbience(to = 0.45, hold = 0.35) {
   g.cancelScheduledValues(now);
   g.setTargetAtTime(to, now, 0.015);
   g.setTargetAtTime(1, now + hold, 0.35);
+}
+
+/** 棋子音效出聲時讓音樂退開，聽清楚落子／提子：to 是退到幾成、hold 秒後回來 */
+export function duckMusicForSfx(to = DUCK.stone, hold = 0.45) {
+  if (!ctx || !musicDuck) return;
+  const g = musicDuck.gain, now = ctx.currentTime;
+  g.cancelScheduledValues(now);
+  g.setTargetAtTime(to, now, 0.02);
+  g.setTargetAtTime(1, now + hold, 0.3);
 }
 
 /** 暫時壓低音樂 */

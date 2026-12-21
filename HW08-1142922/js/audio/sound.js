@@ -43,12 +43,14 @@ export const sound = {
   },
 
   place(color, pan = 0) {
+    A.duckMusicForSfx(A.DUCK.stone, 0.45);   // 落子時音樂讓開，專心聽棋子聲
     if (color === 1) either('placeBlack', () => S.placeBlack(pan));
     else either('placeWhite', () => S.placeWhite(pan));
   },
 
   capture(tier, side, pan = 0) {
     if (!tier) return;
+    A.duckMusicForSfx(A.DUCK.stone, tier >= 3 ? 1.6 : tier === 2 ? 1.1 : 0.8);
     if (tier >= 3) A.duck(3.2, A.DUCK.tier3);
     either(`cap${Math.min(3, tier)}`, () => S.capture(tier, side, pan));
     const L = LINES[side === 1 ? 1 : 2];
