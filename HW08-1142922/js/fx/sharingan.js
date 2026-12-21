@@ -121,5 +121,18 @@ export function createSharingan({ stage, board, particles }) {
     }
   });
 
-  return { awaken, show, hide, group, get active() { return clones.some((c) => !c.dying); } };
+  /** 暖機用：和影分身一樣設定的三種材質（開場時先編譯，第一次開寫輪眼才不會頓一下） */
+  let warm = null;
+  function warmTarget() {
+    if (warm) return warm;   // 每次開新局都會呼叫，只建一次
+    const g = warm = new THREE.Group();
+    const mk = (m, geo) => { const o = geo ? new THREE.Mesh(geo, m) : new THREE.Sprite(m); g.add(o); return o; };
+    mk(new THREE.MeshBasicMaterial({ color: 0xff4048, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), stoneGeo);
+    mk(new THREE.MeshBasicMaterial({ map: ringTex, color: 0xff4048, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), ringGeo);
+    mk(new THREE.SpriteMaterial({ map: ringTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 }));
+    g.visible = false; group.add(g);
+    return g;
+  }
+
+  return { awaken, show, hide, group, warmTarget, get active() { return clones.some((c) => !c.dying); } };
 }

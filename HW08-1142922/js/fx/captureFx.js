@@ -22,6 +22,7 @@ export function createCaptureFx({ stage, board, stones, particles, placeFx, vall
   });
   const flying = new Set();
   stage.onFrame((dt) => {
+    if (flying.size) stage.markShadows?.();   // 飛石有投影
     for (const r of flying) {
       r.t += dt;
       r.v.y -= 9.8 * dt;

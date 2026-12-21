@@ -95,11 +95,15 @@ export class Search {
 
   /**
    * Run the search. stop() can be polled via shouldStop(). Returns a result summary.
-   * opts: { timeMs, maxVisits, shouldStop, onProgress }
+   * opts: { timeMs, maxVisits, shouldStop, onProgress, earlyStop, minMs, targetVisits }
+   * earlyStop: end before timeMs once the most-visited move can no longer be overtaken in the time
+   * that is left (same move as searching to the end), or once the root holds targetVisits
+   * (counting visits reused from pondering).
    */
   async run(opts = {}) {
     const t0 = Date.now(), timeMs = opts.timeMs ?? 2000, maxVisits = opts.maxVisits ?? 1e9;
     const root = this.root;
+    const n0 = root.n, minMs = opts.minMs ?? 150, targetVisits = opts.targetVisits ?? Infinity;
     if (!root.eval) {
       const [ev] = await this.evaluate([this.rootGame]); this.nnEvals++;
       this._expand(root, this.rootGame, ev);
@@ -145,8 +149,20 @@ export class Search {
         });
       }
       if (opts.onProgress && Date.now() - lastReport > 200) { lastReport = Date.now(); opts.onProgress(this.summary()); }
+      if (opts.earlyStop && this._settled(Date.now() - t0, timeMs, minMs, n0, targetVisits)) break;
     }
     return this.summary();
+  }
+
+  /** True when searching on cannot change the chosen move (or the root already has enough visits). */
+  _settled(elapsed, timeMs, minMs, n0, targetVisits) {
+    if (elapsed < minMs || !this.root.children) return false;
+    const root = this.root;
+    if (root.n >= targetVisits) return true;
+    let b1 = 0, b2 = 0;
+    for (const c of root.children) { if (c.n > b1) { b2 = b1; b1 = c.n; } else if (c.n > b2) b2 = c.n; }
+    const rate = (root.n - n0) / Math.max(1, elapsed);   // visits per ms in this run
+    return b1 - b2 > rate * (timeMs - elapsed) + 2;
   }
 
   summary() {

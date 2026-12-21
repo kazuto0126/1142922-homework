@@ -6,8 +6,24 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { updateTweens, tween, ease } from './tween.js';
+import { updateTweens, tween, ease, tweenCount } from './tween.js';
 import { sunElevation, keyLightMix } from '../core/staging.js';
+
+// ---- 著色器只編譯一次 ----
+// 特效（衝擊環、光柱、風漏斗、電弧…）每次用完就把材質 dispose；three.js 會連帶刪掉編譯好的程式，
+// 下一手同一個特效又要重新編譯（Windows 的 ANGLE 一支 20～100 ms）→ 每次落子都頓一下。
+// 對策：自訂 Shader 的材質，同一份程式碼第一次 dispose 時留一個「代表」不釋放，程式碼的編號才不會被回收；
+// 編譯好的程式則在建立時就釘住（見 createScene 裡 renderer.info.programs 的 push；整個遊戲只有約 40 種，常駐也很省）。
+{
+  const keep = new Map(), dispose0 = THREE.ShaderMaterial.prototype.dispose;
+  // three.js 在材質取得程式之前一定會呼叫 onBeforeCompile：用它標記「這個材質真的編譯過」（沒畫過的不能當代表）
+  THREE.ShaderMaterial.prototype.onBeforeCompile = function () { this.__compiled = true; };
+  THREE.ShaderMaterial.prototype.dispose = function () {
+    const key = `${this.vertexShader}\u0000${this.fragmentShader}\u0000${JSON.stringify(this.defines || {})}`;
+    if (this.__compiled && !keep.has(key)) { keep.set(key, this); return; }
+    dispose0.call(this);
+  };
+}
 
 // 鏡頭壓低一點：棋盤後方要看得到峽谷、石像、遠山與天空（棋盤浮在峽谷上空）
 // 注視點放在棋盤後上方：棋盤的俯角不變，但落在畫面下半，上半留給峽谷、瀑布、遠山與天空
@@ -320,6 +336,13 @@ export function createScene(canvas) {
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;   // 陰影改成「有東西在動才重畫」，見 tick()
+  // 新編譯的程式一放進 three.js 的程式清單就釘住（使用次數多加 1），之後材質 dispose 也不會被刪掉。
+  // 掛在清單的 push 上：連環境貼圖重算（閒置時才跑、用完馬上釋放的暫時材質）產生的程式也釘得到。
+  {
+    const progs = renderer.info.programs;
+    if (Array.isArray(progs)) progs.push = function (...items) { for (const p of items) if (!p.__pinned) { p.__pinned = true; p.usedTimes++; } return Array.prototype.push.apply(this, items); };
+  }
 
   const scene = new THREE.Scene();
   const sky = makeSky();
@@ -357,6 +380,9 @@ export function createScene(canvas) {
   const rimL = new THREE.PointLight(0x8f7cff, 5, 22, 1.8); rimL.position.set(-8, 3.2, -9); scene.add(rimL);
   const rimR = new THREE.PointLight(0xff8a1f, 5, 22, 1.8); rimR.position.set(8, 3.2, -9); scene.add(rimR);
   const boltLight = new THREE.DirectionalLight(0xbcd0ff, 0); boltLight.position.set(-10, 30, -20); scene.add(boltLight);
+  // 特效用的兩顆點光源（螺旋丸、麒麟）：常駐、平常亮度 0。特效自己 new 燈再加進場景的話，
+  // 燈的數量一變，所有有打光的材質（地形、石像、岩石…約 16 種）都要重新編譯，畫面會卡住一下。
+  const fxLights = [0, 1].map(() => { const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.userData.follow = null; scene.add(l); return l; });
   // 天光：太陽下山後，天空最亮的是瀑布後方的殘照，再來是雲後的月光。從那個方向打一盞不投影的柔光。
   // 這個場景的岩石主要靠逆光的光澤顯出質感，所以光要從後方來（從正面打幾乎沒有效果）。
   const skyKey = new THREE.DirectionalLight(0xb4acf0, 0); skyKey.position.set(6, 16, -30); scene.add(skyKey);
@@ -435,6 +461,10 @@ export function createScene(canvas) {
       if (gpuTimes.length > 60) gpuTimes.shift();
     }
   }
+
+  // 陰影圖（2048²）每幀重畫約佔 3 ms；只有棋子／飛石在動、或日月方向在變時才需要
+  const shadowSun = new THREE.Vector3(1e9, 0, 0);
+  let shadowAge = 0, shadowDirty = true;
 
   let simTime = 0;
   function tick(dt0) {
@@ -519,6 +549,10 @@ export function createScene(canvas) {
     }
     camera.position.add(camOffset);
     if (timerExt) collectGpu();
+    if (!paused && renderer.shadowMap.enabled && (shadowDirty || tweenCount() > 0 || shadowSun.distanceToSquared(sun.position) > 1e-4 || ++shadowAge >= 6)) {
+      renderer.shadowMap.needsUpdate = true; shadowAge = 0; shadowDirty = false; shadowSun.copy(sun.position);   // 靜止時每 6 幀補畫一次
+    }
+    for (const l of fxLights) { const f = l.userData.follow; if (f) { f.updateWorldMatrix(true, false); f.getWorldPosition(l.position); } }
     if (!paused) timedRender();
     camera.position.sub(camOffset);
     camera.position.x -= ox; camera.position.y -= oy;
@@ -562,17 +596,33 @@ export function createScene(canvas) {
       return tween(ms, (k) => u.set(c.r, c.g, c.b).multiplyScalar(Math.sin(k * Math.PI) * 0.8));
     },
     setSkyDark(k) { sky.material.uniforms.uDark.value = k; },
-    setPaused(v) { paused = v; },
+    setPaused(v) { paused = v; if (!v) shadowDirty = true; },
+    /** 有投影的東西在動（不是靠補間動畫驅動的，例如飛石）時每幀呼叫 */
+    markShadows() { shadowDirty = true; },
     setTimeScale(k) { timeScale = k; },
-    renderOnce() { composer.render(); },
+    renderOnce() { if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true; composer.render(); },   // 暖機：陰影那一趟的著色器也一起編譯
+    /** 非同步預編 obj 底下所有材質（後製的中間畫布和螢幕兩種輸出都編）。
+     *  不用 three.js 內建的 compileAsync：等待期間如果有材質被 dispose，它的輪詢會丟錯。 */
     compileAsync(obj = scene) {
-      if (!renderer.compileAsync) return Promise.resolve();
-      const prev = renderer.getRenderTarget(), jobs = [];
+      const prev = renderer.getRenderTarget(), mats = new Set();
       for (const rt of [composer.readBuffer, null]) {
         renderer.setRenderTarget(rt);
-        try { jobs.push(renderer.compileAsync(obj, camera, scene)); } finally { renderer.setRenderTarget(prev); }
+        try { for (const m of renderer.compile(obj, camera, scene) || []) mats.add(m); } finally { renderer.setRenderTarget(prev); }
       }
-      return Promise.all(jobs);
+      return new Promise((resolve) => {
+        const check = () => {
+          for (const m of mats) { const p = renderer.properties.get(m)?.currentProgram; if (!p || !p.isReady || p.isReady()) mats.delete(m); }
+          if (mats.size) setTimeout(check, 16); else resolve();
+        };
+        check();
+      });
+    },
+    /** 借一顆特效用的點光源（跟著 follow 移動），用完 release()。都在用的話回傳不發光的替身。 */
+    borrowLight(follow, { color = 0xffffff, distance = 10, decay = 2 } = {}) {
+      const l = fxLights.find((x) => !x.userData.follow);
+      if (!l) return { intensity: 0, color: new THREE.Color(), release() {} };
+      l.userData.follow = follow; l.color.set(color); l.distance = distance; l.decay = decay; l.intensity = 0;
+      return Object.assign(l, { release() { l.intensity = 0; l.userData.follow = null; } });
     },
     debugStep(n = 1, ms = 16.7) { for (let i = 0; i < n; i++) tick(ms); },
     freeCamera(on) {
@@ -605,7 +655,7 @@ export function createScene(canvas) {
     },
     setQuality(q) {
       quality = { ...quality, ...q };
-      renderer.shadowMap.enabled = quality.shadows; sun.castShadow = quality.shadows;
+      renderer.shadowMap.enabled = quality.shadows; sun.castShadow = quality.shadows; shadowDirty = true;
       bloom.enabled = quality.bloom; bloomScale = quality.bloomScale ?? 1;
       resize();
     },

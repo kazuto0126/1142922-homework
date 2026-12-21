@@ -40,7 +40,9 @@ import { GRADES, judgeMove, comboOf, isComboMilestone } from './core/judge.js';
 
 const $ = (id) => document.getElementById(id);
 const KOMI = 7.5, AI_COLOR = WHITE, HUMAN = BLACK;
-const AI_TIME_MS = { 9: 2500, 13: 3500 };
+const AI_TIME_MS = { 9: 1800, 13: 2600 };   // 思考時間上限；最佳手確定了就提早回答（見 search.js 的 earlyStop）
+const AI_TARGET_VISITS = { 9: 250, 13: 320 };   // 搜尋量夠了（含玩家思考時 ponder 累積、可重用的部分）就回答
+const AI_GAP_MS = 500;   // 玩家點下去之後，電腦的棋子至少隔這麼久才落下（兩邊的落地衝擊不要疊在一起）
 
 // ---------- 舞台 ----------
 const stage = createScene($('stage'));
@@ -363,17 +365,24 @@ async function applyMove(move, color) {
   return captured.length;
 }
 
-async function aiTurn() {
-  if (game.over) return endGame();
+/** 電腦開始思考（玩家一落子就呼叫，和落子動畫同時進行，不用等動畫播完） */
+function startThinking() {
   aiThinking = true; updateHud();
   if (!aiReady) toast('電腦正在載入棋力，請稍候…', '', 2500);
-  const t0 = performance.now();
-  const r = await ai.think(game, { timeMs: AI_TIME_MS[game.n], minVisits: 24 });
+  return ai.think(game, { timeMs: AI_TIME_MS[game.n], minVisits: 24, earlyStop: true, targetVisits: AI_TARGET_VISITS[game.n] });
+}
+async function aiTurn(pending = null, since = performance.now()) {
+  if (game.over) { aiThinking = false; return endGame(); }
+  const g0 = game;
+  const stale = () => game !== g0 || game.over;   // 電腦想的時候玩家認輸／回封面／重開了：答案作廢
+  const r = await (pending || startThinking());
+  if (stale()) { aiThinking = false; return; }
   const w = setWinrate(r.summary);
   judgeLast(w);
   await maybeSwing(w);
-  const minDelay = 600 - (performance.now() - t0);
-  if (minDelay > 0) await new Promise((res) => setTimeout(res, minDelay));
+  const gap = AI_GAP_MS - (performance.now() - since);
+  if (gap > 0) await new Promise((res) => setTimeout(res, gap));
+  if (stale()) { aiThinking = false; return; }
   aiThinking = false;
   if (r.move !== PASS && !game.isLegal(r.move)) { console.error('AI illegal move', toGtp(r.move, game.n)); r.move = PASS; }
   busy = true;
@@ -398,12 +407,13 @@ async function humanMove(i) {
     return;
   }
   busy = true; board.showGhost(-1); board.setDanger(0); sharingan.hide();
-  ai.stop();
-  const aiPromise = (async () => { await applyMove(i, HUMAN); })();
-  await aiPromise;
+  const t0 = performance.now();
+  const fx = applyMove(i, HUMAN);   // 棋局在這一行就已經更新（落子動畫還在播）
+  const thinking = game.over ? null : startThinking();   // 電腦馬上開始想，和動畫同時進行
+  await fx;
   busy = false;
   if (game.over) return endGame();
-  await aiTurn();
+  await aiTurn(thinking, t0);
 }
 
 // ---------- 指標：拖曳轉視角、點擊落子 ----------
@@ -420,12 +430,11 @@ canvas.addEventListener('pointerup', (e) => {
 });
 let hoverKey = '', hoverBad = false;
 canvas.addEventListener('pointermove', (e) => {
+  const i = game && !game.over && !e.buttons ? board.pick(e.clientX, e.clientY) : -1;   // 一次事件只算一次落點
   if (game && !game.over && !e.buttons) {   // 滑鼠停在棋上：顯示那塊棋的氣
-    const h = board.pick(e.clientX, e.clientY);
-    if (h >= 0 && game.board.stones[h]) teach.showLiberties(game.board.libPoints(h), { hold: true }); else teach.hideLiberties();
+    if (i >= 0 && game.board.stones[i]) teach.showLiberties(game.board.libPoints(i), { hold: true }); else teach.hideLiberties();
   }
   if (!game || game.over || busy || aiThinking || game.toPlay !== HUMAN || e.buttons) { board.showGhost(-1); board.setDanger(0); return; }
-  const i = board.pick(e.clientX, e.clientY);
   const empty = i >= 0 && game.board.stones[i] === 0;
   const hk = i + ':' + game.moves.length;   // 同一點同一手只判斷一次（全局同形檢查不便宜）
   if (hk !== hoverKey) { hoverKey = hk; hoverBad = empty && !!game.whyIllegal(i); }
@@ -451,7 +460,10 @@ $('btnOrbit').onclick = () => {
   setOrbit(on);
   toast(on ? '360° 環視：鏡頭繞著棋盤慢慢轉（拖曳或再按一次就停）' : '環視停止', '', 1800);
 };
-stage.onFrame(() => { $('orbitNeedle').style.transform = `rotate(${stage.azimuth().toFixed(3)}rad)`; });
+{
+  const needle = $('orbitNeedle'); let shown = NaN;
+  stage.onFrame(() => { const a = stage.azimuth(); if (!(Math.abs(a - shown) < 0.002)) { shown = a; needle.style.transform = `rotate(${a.toFixed(3)}rad)`; } });
+}
 addEventListener('keydown', (e) => {
   if (!game || $('hud').classList.contains('hidden') || stage.camLock || e.target.closest?.('input')) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setOrbit(false); stage.orbitBy((e.key === 'ArrowLeft' ? -1 : 1) * Math.PI / 4); }
@@ -551,7 +563,7 @@ $('startBtn').onclick = async () => {
   coverCam = false;
   stage.flashSky(0xffffff, 700);
   $('skipHint').classList.remove('hidden');
-  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh, seal.mesh, pillars.group] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
+  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh, seal.mesh, pillars.group, sharingan.warmTarget()] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
   await playOpening(stage, { valley, particles, placeFx });
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();

@@ -98,8 +98,10 @@ self.onmessage = async (e) => {
     const thinking = msg.type === 'think';
     busy = engine.think(game, {
       timeMs: thinking ? msg.timeMs : 1e9,
-      maxVisits: thinking ? (msg.maxVisits || 1e9) : 20000,
+      maxVisits: msg.maxVisits || (thinking ? 1e9 : 20000),
       minVisits: thinking ? (msg.minVisits || 0) : 0,
+      earlyStop: thinking && !!msg.earlyStop,
+      targetVisits: msg.targetVisits,
       shouldStop: () => stopFlag,
       onProgress: (s) => self.postMessage({ type: 'progress', id: msg.id, pondering: !thinking, summary: s }),
     });

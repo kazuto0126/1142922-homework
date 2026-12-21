@@ -26,17 +26,19 @@ export class AiClient {
 
   _payload(game) { return { size: game.n, komi: game.komi, moves: game.moves.map((m) => m.move) }; }
 
-  /** Ask for a move. Resolves to { move, summary }. */
-  think(game, { timeMs = 2500, maxVisits, minVisits } = {}) {
+  /** Ask for a move. Resolves to { move, summary }.
+   *  earlyStop／targetVisits：最佳手已經不可能被追上、或（含 ponder 重用的）搜尋量夠了就提早回答。 */
+  think(game, { timeMs = 2500, maxVisits, minVisits, earlyStop = false, targetVisits } = {}) {
     const id = this.nextId++;
     return new Promise((resolve) => {
       this.waiting.set(id, (m) => resolve({ move: m.move ?? PASS, summary: m.summary }));
-      this.worker.postMessage({ type: 'think', id, timeMs, maxVisits, minVisits, ...this._payload(game) });
+      this.worker.postMessage({ type: 'think', id, timeMs, maxVisits, minVisits, earlyStop, targetVisits, ...this._payload(game) });
     });
   }
 
-  /** Keep searching the position while the human thinks (tree is reused by the next think). */
-  ponder(game) { this.worker.postMessage({ type: 'ponder', id: this.nextId++, ...this._payload(game) }); }
+  /** Keep searching the position while the human thinks (tree is reused by the next think).
+   *  maxVisits 封頂：夠用就停，不要整局一直佔滿 CPU（低階電腦上會搶走畫面的效能）。 */
+  ponder(game, { maxVisits = 1500 } = {}) { this.worker.postMessage({ type: 'ponder', id: this.nextId++, maxVisits, ...this._payload(game) }); }
 
   stop() { this.worker.postMessage({ type: 'stop' }); }
 
