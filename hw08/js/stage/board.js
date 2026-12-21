@@ -145,6 +145,11 @@ export function createBoard(stage) {
   });
 
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BOARD_Y), hit = new THREE.Vector3();
+  // 畫布位置快取：視窗大小改變／捲動時才重新量（滑鼠移動時呼叫 getBoundingClientRect 可能強制重排版）
+  let rect = null;
+  const canvasRect = () => rect || (rect = stage.renderer.domElement.getBoundingClientRect());
+  addEventListener('resize', () => { rect = null; });
+  addEventListener('scroll', () => { rect = null; }, { passive: true });
   const api = {
     root,
     get n() { return n; },
@@ -158,7 +163,7 @@ export function createBoard(stage) {
     },
     /** 螢幕座標（clientX/Y）→ 交叉點，盤外回傳 -1 */
     pick(clientX, clientY) {
-      const r = stage.renderer.domElement.getBoundingClientRect();
+      const r = canvasRect();
       ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
       // 畫面上看到的是加了運鏡位移（camOffset）的鏡頭，點擊判定也要用同一個位置
       const cam = stage.camera, off = stage.camOffset;

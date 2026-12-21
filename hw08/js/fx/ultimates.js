@@ -201,10 +201,10 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       ball.add(m); return m;
     });
     const intake = intakeStream(tier === 3 ? 900 : 500);
-    const light = new THREE.PointLight(0x5fb8ff, 0, R * 14, 2);
+    const light = stage.borrowLight(ball, { color: 0x5fb8ff, distance: R * 14, decay: 2 });   // 借常駐的燈（燈數不變，材質不用重編）
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color: 0x3f9dff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     halo.scale.setScalar(5.5);
-    ball.add(core, shell, intake, light, halo);
+    ball.add(core, shell, intake, halo);
     // 鳴人那側（右）、棋盤遠端角落的上空：鏡頭一定看得到
     const start = new THREE.Vector3(board.half * 0.78 + R * 0.3, BOARD_Y + 0.9 + R, -board.half * 0.45);
     ball.position.copy(start); ball.scale.setScalar(R * 0.05);
@@ -296,7 +296,7 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       board.pulse(1 + tier * 0.4);
       await tween(260, (u) => { k = 1 - u; ball.scale.setScalar(R * (1.15 + u * 0.9)); light.intensity = 30 * tier * (1 - u); });
     } finally {
-      off(); group.remove(ball); for (const m of mats) m.dispose(); intake.material.dispose(); intake.geometry.dispose(); halo.material.dispose();
+      off(); light.release(); group.remove(ball); for (const m of mats) m.dispose(); intake.material.dispose(); intake.geometry.dispose(); halo.material.dispose();
       for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
       if (rig) await rig.end(600);   // 鏡頭回到玩家原本的視角後才算演完（才輪到下一手）
     }
