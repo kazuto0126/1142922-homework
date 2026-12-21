@@ -68,6 +68,10 @@ export const sound = {
   illegal() { either('barrier', S.barrier); },
   pass() { either('pass', S.pass); },
   ui() { either('ui', S.ui); },
+  /** 寫輪眼・洞悉：開眼音效＋佐助「寫輪眼」 */
+  sharingan() { A.duckAmbience(0.4, 0.8); S.sharingan(); A.voice('sasuke_sharingan', { delay: 0.25, cooldown: 0, duckTo: 0.5 }); },
+  rewind() { A.duck(1.6, 0.4); S.rewind(); },
+  combo(n) { S.combo(n); },
 
   /** 閃電：光速先到，雷聲隨距離延遲 */
   thunder(power = 1) {

@@ -294,6 +294,25 @@ function makeRain() {
   return rain;
 }
 
+/** 以球座標補間鏡頭（半徑、俯仰、方位分開走），方位取較短的那一邊；dTheta 有給就照它轉 */
+let orbitSeq = 0;
+function orbitTweenFor(camera, controls) {
+  return ({ target, pos, dTheta }, ms) => {
+    const my = ++orbitSeq;
+    const t0 = controls.target.clone();
+    const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(t0));
+    const s1 = new THREE.Spherical().setFromVector3(pos.clone().sub(target));
+    const dt = dTheta ?? Math.atan2(Math.sin(s1.theta - s0.theta), Math.cos(s1.theta - s0.theta));
+    const sph = new THREE.Spherical();
+    return tween(ms, (k) => {
+      if (my !== orbitSeq) return;   // 又按了一次：交給新的補間
+      controls.target.lerpVectors(t0, target, k);
+      sph.set(s0.radius + (s1.radius - s0.radius) * k, s0.phi + (s1.phi - s0.phi) * k, s0.theta + dt * k);
+      camera.position.setFromSpherical(sph).add(controls.target);
+    }, { ease: ease.inOutCubic });
+  };
+}
+
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -317,9 +336,12 @@ export function createScene(canvas) {
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
   controls.target.copy(HOME_TARGET);
-  const LIMITS = { minDistance: 8, maxDistance: 24, minPolarAngle: Math.PI * 0.06, maxPolarAngle: Math.PI * 0.43, minAzimuthAngle: -Math.PI * 0.42, maxAzimuthAngle: Math.PI * 0.42 };
+  // 360° 環繞：水平方向不設限（背面的峽谷下游也有建模），只限制俯仰與遠近
+  const LIMITS = { minDistance: 8, maxDistance: 24, minPolarAngle: Math.PI * 0.06, maxPolarAngle: Math.PI * 0.43, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity };
+  controls.autoRotateSpeed = 1.5;   // 自動環視：約 40 秒轉一圈
   Object.assign(controls, LIMITS);
   controls.update();
+  const orbitTween = orbitTweenFor(camera, controls);
 
   // 燈光：夕陽主光（逆光，從瀑布方向打來）、天光、雙方陣營邊緣光、閃電光
   const hemi = new THREE.HemisphereLight(0xb0a8ff, 0x2a1a14, 0.55); scene.add(hemi);
@@ -484,7 +506,7 @@ export function createScene(canvas) {
     rain.material.uniforms.uAmount.value = Math.max(0, (s - 0.25) / 0.75) * quality.particles;
     rain.material.uniforms.uCam.value.copy(camera.position);
     for (const fn of frameFns) fn(dt / 1000, t, s, weather);
-    if (controls.enabled) controls.update();
+    if (controls.enabled) controls.update(dt / 1000);   // 傳入秒數：自動環視的轉速不受幀率影響
     grade.uniforms.uTime.value = t;
     const fov = baseFov * lens.fov;
     if (Math.abs(camera.fov - fov) > 1e-4) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -557,10 +579,19 @@ export function createScene(canvas) {
       Object.assign(controls, on ? { minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity } : LIMITS);
       controls.enableDamping = !on;
     },
+    /** 回正：沿著棋盤外圍走較短的那一邊轉回正面（不會從棋盤正上方或穿過棋盤直線飛回去） */
     resetView(ms = 700) {
-      const from = camera.position.clone(), tgt = controls.target.clone();
-      return tween(ms, (k) => { camera.position.lerpVectors(from, HOME, k); controls.target.lerpVectors(tgt, HOME_TARGET, k); }, { ease: ease.inOutCubic });
+      return orbitTween({ target: HOME_TARGET, pos: HOME }, ms);
     },
+    /** 繞棋盤水平轉 dTheta 弧度（鍵盤 ← → 每次 45°） */
+    orbitBy(dTheta, ms = 600) {
+      const off = camera.position.clone().sub(controls.target);
+      const sph = new THREE.Spherical().setFromVector3(off);
+      sph.theta += dTheta;
+      return orbitTween({ target: controls.target.clone(), pos: new THREE.Vector3().setFromSpherical(sph).add(controls.target), dTheta }, ms);
+    },
+    /** 鏡頭目前在棋盤的哪個方位（弧度，0＝正面，正值＝往右繞） */
+    azimuth() { return Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z); },
     /** 運鏡到 view（{pos, target} Vector3），回傳把鏡頭送回原位的函式 */
     async cinematic(view, ms = 600) {
       const fromP = camera.position.clone(), fromT = controls.target.clone();

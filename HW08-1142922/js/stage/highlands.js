@@ -29,6 +29,14 @@ export function riverX(z) { return smooth(-46, -110, z) * (Math.sin(z * 0.021 + 
 const riverW = (z) => 6 + (-41 - z) * 0.03 + (fbm(z * 0.04, 5.3) - 0.5) * 5;
 
 /**
+ * 下游（棋盤背後、+z 方向）：360° 旋轉視角時轉到背面看得到的峽谷。
+ * 崖壁方塊一路延伸到 z ≈ 150，峽谷在那之前筆直，之後才往遠處蜿蜒、慢慢變寬，河面跟著走。
+ */
+export const DOWN_BEND = 130;
+export function downX(z) { return smooth(DOWN_BEND, DOWN_BEND + 100, z) * (Math.sin(z * 0.022 + 0.9) * 24 + Math.sin(z * 0.051 + 2) * 7 - (Math.sin(DOWN_BEND * 0.022 + 0.9) * 24 + Math.sin(DOWN_BEND * 0.051 + 2) * 7)); }
+export const canyonHalf = (z) => 12.5 + smooth(DOWN_BEND, 260, z) * 9;
+
+/**
  * 峽谷外高地的高度（valley 的區域座標）。崖頂約 y = 8.6；
  * 瀑布下游（z > -41）是寬約 25 m 的峽谷；上游是越來越寬的河道；遠處逐漸隆起成丘陵。
  */
@@ -40,7 +48,8 @@ export function terrainHeight(x, z) {
   const az = Math.atan2(x, -(z + 60)), da = Math.abs(Math.atan2(Math.sin(az - SUN_AZ), Math.cos(az - SUN_AZ)));
   h += smooth(110, 300, r) * Math.max(0, fbm(x * 0.011 + 7, z * 0.011 + 3, 5) - 0.3) * 75 * mix(0.15, 1, smooth(0.25, 0.9, da));
   if (z > -41) {
-    h = mix(-9, h, smooth(12.5, 17.5, ax));                       // 主峽谷（崖壁本身由 valley.js 的岩壁負責）
+    const hw = canyonHalf(z), dx = Math.abs(x - downX(z));
+    h = mix(-9, h, smooth(hw, hw + 5, dx));                       // 主峽谷（崖壁本身由 valley.js 的岩壁負責），下游往遠處蜿蜒
   } else {
     const w = riverW(z), dx = Math.abs(x - riverX(z));              // 上游河道蜿蜒、往遠處變寬
     h = mix(3.4, h, smooth(w, w + 7, dx));
@@ -50,7 +59,8 @@ export function terrainHeight(x, z) {
 
 // ---------- 高地地形 ----------
 function makeTerrain() {
-  const W = 560, D = 420, SX = 210, SZ = 160, Z0 = -340;
+  // 往 +z（下游）多鋪 168 m，網格間距不變（2.625 m），正面看到的地形和原本一模一樣
+  const W = 560, D = 588, SX = 210, SZ = 224, Z0 = -340;
   const geo = new THREE.PlaneGeometry(W, D, SX, SZ);
   geo.rotateX(-Math.PI / 2);
   geo.translate(0, 0, Z0 + D / 2);
@@ -96,6 +106,23 @@ function makeUpstream() {
   return new THREE.Mesh(geo, mat);
 }
 
+/** 下游的河：近處由 valley.js 的鏡面河負責（到 z ≈ 140），更遠處沿著蜿蜒的峽谷延伸到地平線（遠景，映天色） */
+function makeDownstream() {
+  const Z1 = 130, L = 120, geo = new THREE.PlaneGeometry(1, 1, 1, 120);
+  geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i), v = 0.5 - p.getZ(i);        // v 0..1（近→遠）
+    const z = Z1 + v * L;
+    p.setXYZ(i, downX(z) + u * (canyonHalf(z) + 2.5) * 2, -6.04, z);
+  }
+  geo.computeVertexNormals();
+  const c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const k = 0.5 + 0.5 * smooth(Z1, Z1 + L, p.getZ(i)); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x8a8fa0, vertexColors: true }));
+}
+
 // ---------- 森林 ----------
 function treeGeometry() {
   const parts = [];
@@ -128,7 +155,7 @@ function treeGeometry() {
 function makeForest(statues) {
   const N = 2600, r = rng(77);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true });
-  const mesh = new THREE.InstancedMesh(treeGeometry(), mat, N);
+  const mesh = new THREE.InstancedMesh(treeGeometry(), mat, N + 1100);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Color();
   const greens = [new THREE.Color(0x24321f), new THREE.Color(0x2e3b22), new THREE.Color(0x1d2a22), new THREE.Color(0x3a4026)];
   let n = 0, guard = 0;
@@ -148,6 +175,26 @@ function makeForest(statues) {
     m.compose(v.set(x, h - 0.2, z), q, s.set(k * (0.85 + r() * 0.3), k * (0.9 + r() * 0.5), k * (0.85 + r() * 0.3)));
     mesh.setMatrixAt(n, m);
     c.copy(greens[Math.floor(r() * greens.length)]).multiplyScalar(0.85 + r() * 0.35);
+    mesh.setColorAt(n, c);
+    n++;
+  }
+  // 下游兩岸（棋盤背後）：另外用一組亂數補種，不改動原本那片森林
+  const r2 = rng(78);
+  guard = 0;
+  while (n < N + 1100 && guard++ < 40000) {
+    const x = (r2() - 0.5) * 480, z = 60 + r2() * 190;
+    const dist = Math.hypot(x, z + 40);
+    if (r2() > 1 - smooth(130, 300, dist)) continue;
+    if (Math.abs(x - downX(z)) < canyonHalf(z) + 3) continue;
+    const h = terrainHeight(x, z);
+    const e = 1.5, sl = Math.hypot(terrainHeight(x + e, z) - terrainHeight(x - e, z), terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);
+    if (sl > 0.55 || h > 60) continue;
+    if (fbm(x * 0.02 + 11, z * 0.02) < 0.38) continue;
+    const k = 0.75 + r2() * 0.9;
+    q.setFromAxisAngle(v.set(0, 1, 0), r2() * 6.28);
+    m.compose(v.set(x, h - 0.2, z), q, s.set(k * (0.85 + r2() * 0.3), k * (0.9 + r2() * 0.5), k * (0.85 + r2() * 0.3)));
+    mesh.setMatrixAt(n, m);
+    c.copy(greens[Math.floor(r2() * greens.length)]).multiplyScalar(0.85 + r2() * 0.35);
     mesh.setColorAt(n, c);
     n++;
   }
@@ -243,6 +290,11 @@ function makeClouds() {
   for (let i = 0; i < 50; i++) {
     const a = (r() - 0.5) * Math.PI * 1.6, d = 280 + r() * 80;
     put(Math.sin(a) * d, 4 + r() * 26, -60 - Math.cos(a) * d, 60 + r() * 50, 0.4 + r() * 0.3);
+  }
+  // 棋盤背後（下游方向）的雲堤：360° 轉過去時地平線上也有雲（接在原本的雲後面，前面的雲位置不變）
+  for (let i = 0; i < 22; i++) {
+    const a = Math.PI + (r() - 0.5) * Math.PI * 0.55, d = 270 + r() * 80;
+    put(Math.sin(a) * d, 4 + r() * 24, -60 - Math.cos(a) * d, 60 + r() * 50, 0.35 + r() * 0.3);
   }
   const geo = new THREE.InstancedBufferGeometry();
   geo.copy(new THREE.PlaneGeometry(1, 1));
@@ -427,11 +479,12 @@ export function makeFloatingPlatform() {
 export function createHighlands(root, statues) {
   const terrain = makeTerrain(); root.add(terrain);
   const upstream = makeUpstream(); root.add(upstream);
+  const downstream = makeDownstream(); root.add(downstream);
   const forest = makeForest(statues); root.add(forest);
   const ranges = makeRanges(); root.add(ranges);
   const clouds = makeClouds(); root.add(clouds);
   const rays = makeGodRays(); root.add(rays);
-  for (const o of [terrain, upstream, forest, ranges, clouds, rays]) o.traverse((c) => c.layers.set(LAYER_FAR));
+  for (const o of [terrain, upstream, downstream, forest, ranges, clouds, rays]) o.traverse((c) => c.layers.set(LAYER_FAR));
 
   const hz = new THREE.Color(), tmp = new THREE.Color();
   return {
@@ -444,6 +497,7 @@ export function createHighlands(root, statues) {
       U.uRim.value.copy(sun).multiplyScalar(1 - night * 0.7);
       for (const m of ranges.userData.mats) { m.uniforms.uHaze.value.copy(U.uHaze.value); m.uniforms.uDeep.value.copy(U.uDeep.value); m.uniforms.uRim.value.copy(U.uRim.value); }
       upstream.material.color.copy(sky).multiplyScalar(0.8);
+      downstream.material.color.copy(sky).multiplyScalar(0.62);
       const cu = clouds.material.uniforms;
       cu.uTime.value = t;
       cu.uLit.value.copy(sky).lerp(sun, 0.45 * (1 - night)).multiplyScalar(1.15 - 0.4 * storm);
