@@ -47,7 +47,7 @@ export function createRainSplash({ stage, board }) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.y = BOARD_Y + 0.02; mesh.renderOrder = 3;   // 在地盤琺瑯之上、連線與氣點之下
   mesh.frustumCulled = false;                                // 位置是在頂點著色器裡算的
-  stage.scene.add(mesh);
+  stage.addTop(mesh);
   let wet = 0;
   stage.onFrame((dt, t, storm, w) => {
     wet += (wetness(storm) - wet) * Math.min(1, dt * 0.5);

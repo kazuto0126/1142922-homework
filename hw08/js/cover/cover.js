@@ -52,7 +52,7 @@ export function createCover(canvas) {
   let w = 0, h = 0, dpr = 1, running = true, t0 = performance.now(), lastMove = -1e9;
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   let layers = null, reveal = 0, charge = 0, chargeTarget = 0, flash = 0;
-  const readyCbs = [];
+  const readyCbs = [], opaqueCbs = [];
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -63,7 +63,7 @@ export function createCover(canvas) {
   resize();
   window.addEventListener('pointermove', (e) => { mouse.tx = (e.clientX / w) * 2 - 1; mouse.ty = (e.clientY / h) * 2 - 1; lastMove = performance.now(); });
 
-  const loadImg = (src) => new Promise((res) => { const img = new Image(); img.decoding = 'async'; img.onload = () => res(img); img.onerror = () => res(null); img.src = new URL(src, WEB).href; });
+  const loadImg = (src) => new Promise((res) => { const img = new Image(); img.decoding = 'async'; img.fetchPriority = 'high'; img.onload = () => res(img); img.onerror = () => res(null); img.src = new URL(src, WEB).href; });
 
   // 載入分層：全部解碼完才淡入（避免一層一層跳出來）
   fetch(new URL('manifest.json', WEB)).then((r) => (r.ok ? r.json() : null)).then(async (m) => {
@@ -189,7 +189,7 @@ export function createCover(canvas) {
     mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 3.5); mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 3.5);
     charge += (chargeTarget - charge) * Math.min(1, dt * 4);
     flash *= Math.pow(0.02, dt);
-    if (layers) reveal = Math.min(1, reveal + dt / 0.9);
+    if (layers && reveal < 1) { reveal = Math.min(1, reveal + dt / 0.9); if (reveal === 1) opaqueCbs.splice(0).forEach((f) => f()); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (reveal < 1) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawAbstract(t, 1 - reveal); ctx.setTransform(1, 0, 0, 1, 0, 0); }
@@ -208,14 +208,18 @@ export function createCover(canvas) {
   requestAnimationFrame(loop);
 
   return {
+    /** 停在現在這一格（淡出時用：開場動畫已經開始了，不要還在背後畫四十幾層的封面） */
+    freeze() { running = false; },
     stop() { running = false; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); },
     start() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } },
     /** 滑到開始按鈕：蓄力 */
     setCharge(on) { chargeTarget = on ? 1 : 0; },
     /** 按下開始：中央對撞閃光 */
     clash() { flash = 1; chargeTarget = 1; },
-    /** 分層美術已就緒（封面不再透出 3D 場景，可以暫停 3D 渲染） */
+    /** 分層美術已就緒，開始淡入 */
     onReady(fn) { if (layers) fn(); else readyCbs.push(fn); },
+    /** 淡入完成：整張畫不透明，不再透出後面的 3D 場景 */
+    onOpaque(fn) { if (reveal >= 1) fn(); else opaqueCbs.push(fn); },
     get hasArt() { return !!layers; },
   };
 }

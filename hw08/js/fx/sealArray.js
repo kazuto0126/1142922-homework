@@ -72,7 +72,7 @@ export function createSealArray({ stage, valley }) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 13.6).rotateX(-Math.PI / 2), mat);
   mesh.position.copy(valley.platform.position); mesh.position.y += -0.025;
   mesh.renderOrder = 0;
-  stage.scene.add(mesh);
+  stage.addTop(mesh);
   let win = 0.5, winTarget = 0.5, flash = 0;
   stage.onFrame((dt, t, storm, w) => {
     win += (winTarget - win) * Math.min(1, dt * 1.2);

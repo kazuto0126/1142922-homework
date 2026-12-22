@@ -72,7 +72,7 @@ const BEAD_FRAG = `uniform float uOut; uniform vec3 uBody, uDeep, uHot, uGold; v
     gl_FragColor = vec4(col * a, a); }`;
 
 export function createBreath({ stage, board }) {
-  const group = new THREE.Group(); stage.scene.add(group);
+  const group = new THREE.Group(); stage.addTop(group);
   const U = { uTime: { value: 0 }, uAge: { value: 0 }, uOut: { value: 0 }, uN: { value: 9 }, uCell: { value: 1 }, uField: { value: null }, uBody: { value: SAFETY.safe.body }, uDeep: { value: SAFETY.safe.deep }, uHot: { value: SAFETY.safe.hot }, uGold: { value: tone(0xf0b040) } };
   const opts = { uniforms: U, transparent: true, premultipliedAlpha: true, depthWrite: false, toneMapped: false };
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...opts, fragmentShader: FIELD_FRAG,

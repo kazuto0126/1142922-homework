@@ -35,7 +35,7 @@ function funnelMaterial() {
 }
 
 export function createPlaceFx(stage, board, stones, particles) {
-  const group = new THREE.Group(); stage.scene.add(group);
+  const group = new THREE.Group(); stage.addTop(group);
   const ringGeo = new THREE.PlaneGeometry(1, 1); ringGeo.rotateX(-Math.PI / 2);
   const flash = new THREE.PointLight(0xffffff, 0, 8, 2); stage.scene.add(flash);
   let time = 0;
@@ -120,11 +120,8 @@ export function createPlaceFx(stage, board, stones, particles) {
     board.pulse(0.5);
   }
 
-  /**
-   * 預先編譯落子特效用到的 Shader。第一次用到新材質時 WebGL 要當場編譯，畫面會卡約 0.1 秒，
-   * 而音效照常準時播放，看起來就像音畫不同步。開場動畫期間先編譯好。
-   */
-  async function warmup() {
+  /** 暖機用（fx/warmup.js）：把落子特效的材質和黑白棋子各放一個到地底下，回傳收拾用的函式 */
+  function warmup() {
     const dummy = new THREE.Group();
     const at = board.pos(0);
     dummy.add(new THREE.Mesh(ringGeo, ringMaterial(0xffffff, 0x8f7cff)));
@@ -132,22 +129,15 @@ export function createPlaceFx(stage, board, stones, particles) {
     dummy.add(new THREE.Mesh(new THREE.CylinderGeometry(1, 0.2, 1, 8, 1, true), funnelMaterial()));
     dummy.add(new THREE.Mesh(boltGeometry(boltPath(at.clone().setY(3), at)), boltMaterial()));
     stage.scene.add(dummy);
-    // 黑白棋子本身（球體 Shader、陰影與光暈墊）也要一起編譯
     const tmp = [];
     for (const [i, c] of [[0, 1], [1, 2]]) if (!stones.has(i)) { const s = stones.add(i, c, { animate: false }); tmp.push(i); dummy.attach(s.group); }
-    // 全部移到地底下（看不到），關掉視錐裁切讓它們一定會被畫到
     dummy.position.y -= 60;
-    dummy.traverse((o) => { o.frustumCulled = false; });
-    try {
-      // 用真正的後製流程畫一格：這樣編譯出來的 Shader 版本（色調映射、輸出目標）和實際落子時一模一樣
-      stage.renderOnce();
-      await new Promise((r) => setTimeout(r, 0));
-    } finally {
+    return () => {
       for (const i of tmp) stones.remove(i, { instant: true });
       stage.scene.remove(dummy);
       // 只釋放特效的材質與幾何；棋子用的是共用材質，不能釋放
       for (const o of dummy.children.slice(0, 4)) { o.material.dispose(); if (o.geometry !== ringGeo) o.geometry.dispose(); }
-    }
+    };
   }
 
   return { play: (i, color) => (color === BLACK ? chidori(i) : rasengan(i)), shockRing, flashAt, group, warmup };

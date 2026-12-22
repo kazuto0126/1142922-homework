@@ -95,14 +95,14 @@ export class Search {
 
   /**
    * Run the search. stop() can be polled via shouldStop(). Returns a result summary.
-   * opts: { timeMs, maxVisits, shouldStop, onProgress, earlyStop, minMs, targetVisits }
+   * opts: { timeMs, maxVisits, shouldStop, onProgress, earlyStop, minMs, targetVisits, batch }
    * earlyStop: end before timeMs once the most-visited move can no longer be overtaken in the time
    * that is left (same move as searching to the end), or once the root holds targetVisits
    * (counting visits reused from pondering).
    */
   async run(opts = {}) {
     const t0 = Date.now(), timeMs = opts.timeMs ?? 2000, maxVisits = opts.maxVisits ?? 1e9;
-    const root = this.root;
+    const root = this.root, batch = opts.batch || this.batch;   // batch：一次送幾個局面去推論（＝同時用幾個 Worker）
     const n0 = root.n, minMs = opts.minMs ?? 150, targetVisits = opts.targetVisits ?? Infinity;
     if (!root.eval) {
       const [ev] = await this.evaluate([this.rootGame]); this.nnEvals++;
@@ -112,7 +112,7 @@ export class Search {
     let lastReport = 0;
     while (root.n < maxVisits && Date.now() - t0 < timeMs && !(opts.shouldStop && opts.shouldStop())) {
       const leaves = [];
-      for (let b = 0; b < this.batch; b++) {
+      for (let b = 0; b < batch; b++) {
         const game = this.rootGame.clone();
         const path = [root];
         let node = root;

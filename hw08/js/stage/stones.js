@@ -9,6 +9,7 @@ import { BOARD_Y } from './board.js';
 import { tween, ease } from './tween.js';
 import { shadowDot, softDot } from './textures.js';
 import { PAINT, tone, spark } from './paint.js';
+import { ORDER } from '../core/drawOrder.js';
 
 const NOISE = `
   float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -124,7 +125,7 @@ function windRingMaterial() {
 
 export function createStones(stage, board) {
   const root = new THREE.Group();
-  stage.scene.add(root);
+  stage.addTop(root);
   const matB = chidoriMaterial(), matW = rasenganMaterial(), matRing = windRingMaterial();
   const sphere = new THREE.SphereGeometry(1, 40, 28), ringGeo = new THREE.PlaneGeometry(1, 1);
   // 接觸陰影＋落在盤面上的光：讓棋子「坐」在石頭上，而不是浮著
@@ -189,7 +190,7 @@ export function createStones(stage, board) {
     const ball = new THREE.Mesh(sphere, color === BLACK ? matB : matW);
     ball.scale.set(r, r * 0.88, r);
     ball.position.y = r * 0.88;
-    ball.castShadow = true;
+    ball.castShadow = true; ball.renderOrder = ORDER.stones;
     g.add(ball);
     let ring = null;
     if (color === WHITE) {

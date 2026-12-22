@@ -7,6 +7,7 @@ import { graniteTextures } from '../stage/textures.js';
 import { softDot } from '../stage/textures.js';
 import { tone } from '../stage/paint.js';
 import { QI } from './essence.js';
+import { ORDER, setOrder } from '../core/drawOrder.js';
 
 // 陣營火：外焰、內焰用 vivid 指定螢幕上看到的顏色，才不會被 AgX 洗淡；
 // 光暈是疊加上去的弱光，直接給線性數值（挑過：從中心到邊緣都維持同一個色相，不會往藍或往紅偏）
@@ -52,7 +53,7 @@ function pillarGeometry() {
 }
 
 export function createCornerPillars({ stage, board, particles }) {
-  const group = new THREE.Group(); stage.scene.add(group);
+  const group = new THREE.Group(); stage.addTop(group);
   const t = graniteTextures({ seed: 61, tint: 0x4a4650, repeat: 1, moss: 0.15 });
   const stone = new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 0.8, roughnessMap: t.rough, roughness: 0.8, metalness: 0.0, color: 0x8a8690 });
   const bronze = new THREE.MeshStandardMaterial({ color: 0xb08a55, metalness: 1, roughness: 0.35 });
@@ -78,7 +79,7 @@ export function createCornerPillars({ stage, board, particles }) {
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color: FIRE[side].glow, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     glow.position.y = 1.9; glow.scale.setScalar(1.8);
     root.add(flame, glow);
-    group.add(root);
+    group.add(setOrder(root, ORDER.pillars));
     pillars.push({ root, flame, mat, glow, side, sx, sz, phase: Math.random() * 6, flare: 0, surge: 0, feed: 0, out: mat.uniforms.uOut.value, col: mat.uniforms.uMid.value, aura: FIRE[side].glow.clone() });
   }
   let override = 0, overrideT = 0, builtHalf = -1;

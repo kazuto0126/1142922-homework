@@ -29,9 +29,9 @@ import { showVerdict } from './fx/verdict.js';
 import { playOpening } from './fx/opening.js';
 import { warmupEffects } from './fx/warmup.js';
 import { createCover } from './cover/cover.js';
-import { hardwareTier, tierSettings, bootTier, nextPixelRatio } from './core/autoQuality.js';
+import { FLOOR, gpuClass, hardwareTier, tierSettings, bootTier, pixelRatioCap, startPixelRatio, calibrate, nextPixelRatio } from './core/autoQuality.js';
+import { tween, ease, tweenCount } from './stage/tween.js';
 import { sound } from './audio/sound.js';
-import { tween, ease } from './stage/tween.js';
 import { stormLevel, nightLevel } from './core/staging.js';
 import { playMoonrise } from './fx/moonrise.js';
 import { createSharingan } from './fx/sharingan.js';
@@ -47,32 +47,67 @@ const AI_TARGET_VISITS = { 9: 250, 13: 320 };   // 搜尋量夠了（含玩家�
 const AI_GAP_MS = 500;   // 玩家點下去之後，電腦的棋子至少隔這麼久才落下（兩邊的落地衝擊不要疊在一起）
 
 // ---------- 舞台 ----------
-const stage = createScene($('stage'));
-(function applyQuality() {
+const HOW_TO_GPU = '請到瀏覽器的「設定 → 系統」開啟「圖形加速」（也叫硬體加速），重新啟動瀏覽器再試一次';
+/** 封面按鈕下面的提醒 */
+function coverNote(text) { $('coverNote').textContent = text; $('coverNote').classList.remove('hidden'); }
+const stage = (() => {
+  try { return createScene($('stage')); } catch (e) {   // 瀏覽器不能用 WebGL：說清楚怎麼辦，不要一直停在「載入中」
+    $('startBtn').querySelector('span').textContent = '無法開始';
+    coverNote(`瀏覽器目前不能顯示 3D 畫面。${HOW_TO_GPU}，或改用最新版的 Chrome、Edge。`);
+    throw e;
+  }
+})();
+// 畫質自動調整（規則在 core/autoQuality.js）：先看硬體 → 封面蓋住 3D 時試畫（tuneQuality）→ 對局中動態解析度
+const quality = (() => {
   const gl = stage.renderer.getContext();
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  const gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  let gpu = gl.getParameter(gl.RENDERER);   // Firefox 直接給型號；Chrome 要透過擴充功能問
+  if (/webkit/i.test(gpu)) { const info = gl.getExtension('WEBGL_debug_renderer_info'); if (info) gpu = gl.getParameter(info.UNMASKED_RENDERER_WEBGL); }
   const hw = hardwareTier({ gpu, cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory, mobile: /Mobi|Android/i.test(navigator.userAgent) });
-  let saved = null; try { saved = localStorage.getItem('hw08-quality'); } catch { /* 私密模式 */ }
-  const tier = bootTier({ hw, saved, override: new URLSearchParams(location.search).get('q') });
+  const asked = new URLSearchParams(location.search).get('q');
+  const software = gpuClass(gpu) === 'software';
+  if (software) coverNote(`瀏覽器沒有用到顯示卡，3D 畫面會很慢。${HOW_TO_GPU}。`);
+  return { tier: bootTier({ hw, override: asked }), pr: 1, ceiling: 1, tuned: !!asked || software, software: software && !asked };
+})();
+const win = () => ({ dpr: window.devicePixelRatio, width: window.innerWidth, height: window.innerHeight });
+const capOf = (tier) => pixelRatioCap(tier, win());
+function setTier(tier, pr) {
   const s = tierSettings(tier);
-  stage.setQuality({ pixelRatio: Math.min(window.devicePixelRatio || 1, s.pixelRatioCap), bloom: s.bloom, bloomScale: s.bloomScale, shadows: s.shadows, particles: s.particles, godRays: s.godRays });
-  stage.qualityTier = tier;
-  stage.qualityLimits = { cap: s.pixelRatioCap, min: s.minPixelRatio };
-})();
+  Object.assign(quality, { tier, pr, ceiling: capOf(tier) });
+  stage.setQuality({ pixelRatio: pr, bloom: s.bloom, bloomScale: s.bloomScale, shadows: s.shadows, particles: s.particles, godRays: s.godRays });
+}
+setTier(quality.tier, quality.software ? FLOOR : startPixelRatio(quality.tier, win()));
 
-// 動態解析度：每 2 秒看一次 GPU（沒有計時器就看整幀時間），太慢就降、很快就慢慢升回去（不超過降過的上限）
-(function governor() {
-  let g = { pr: stage.getQuality().pixelRatio, ceiling: stage.getQuality().pixelRatio };
-  setInterval(() => {
-    if (document.hidden || stage.camLock) return;
-    const gpu = stage.gpuStats();
-    const [stats, kind] = gpu && gpu.n >= 20 ? [gpu, 'gpu'] : [stage.frameStats({ ignoreAbove: 100 }), 'frame'];
-    const next = nextPixelRatio(g, stats, stage.qualityLimits, kind);
-    if (next.pr !== g.pr) { stage.setQuality({ pixelRatio: next.pr }); stage.resetFrameStats(); }
-    g = next;
-  }, 2000);
-})();
+// 動態解析度：每 2 秒看一次顯示卡（沒有計時器就看整幀時間），太慢就降；很順、又沒有特效在播時才慢慢升回去
+setInterval(() => {
+  if (document.hidden || stage.paused || stage.camLock || tuning) return;
+  const gpu = stage.gpuStats();
+  const [stats, kind] = gpu && gpu.n >= 20 ? [gpu, 'gpu'] : [stage.frameStats({ ignoreAbove: 100 }), 'frame'];
+  const next = nextPixelRatio(quality, stats, { cap: capOf(quality.tier), calm: tweenCount() === 0 }, kind);
+  if (next.pr !== quality.pr) { stage.setQuality({ pixelRatio: next.pr }); stage.resetFrameStats(); }
+  Object.assign(quality, next);
+}, 2000);
+window.addEventListener('resize', () => {   // 視窗放大：解析度倍率跟著降，總像素數不超過上限
+  const cap = capOf(quality.tier);
+  if (quality.pr > cap) { quality.pr = quality.ceiling = cap; stage.setQuality({ pixelRatio: cap }); }
+});
+
+/** 封面蓋住 3D 畫面的時候，拿對局的鏡頭試畫幾幀，把解析度（必要時連畫質等級）一次調到這台電腦順的大小 */
+let tuning = false;
+async function tuneQuality() {
+  if (quality.tuned) return;
+  quality.tuned = tuning = true;
+  const stop = () => !coverCam;   // 玩家已經按下開始：不量了，用目前的設定
+  for (let k = 0; k < 4 && !stop(); k++) {
+    await stage.compileAsync();
+    const { ms, kind } = await stage.measure({ stop });
+    if (stop()) break;
+    const next = calibrate({ tier: quality.tier, pr: quality.pr, ms, kind, capOf });
+    if (next.tier !== quality.tier || next.pr !== quality.pr) { setTier(next.tier, next.pr); particles.setScale(stage.getQuality().particles); }
+    if (kind === 'sync') quality.ceiling = next.pr;   // 沒有計時器的瀏覽器在對局中看不出餘裕，不超過這裡量好的
+    if (next.done) break;
+  }
+  tuning = false; stage.resetFrameStats();
+}
 const valley = createValley(stage);
 const beams = createBeams(stage);
 const camFeel = createCamFeel(stage);
@@ -114,26 +149,29 @@ const panOf = (i) => Math.max(-0.8, Math.min(0.8, board.pos(i).x / (board.half |
 })();
 
 // ---------- AI ----------
-const ai = new AiClient();
+// 封面和石像先載完，才輪到神經網路和推論引擎：檔案很大、第一手才用到，不和它們搶網路（最多等 4 秒，網路慢也不會一直拖著）
+const cover = createCover($('coverFx'));
+const essentials = Promise.race([Promise.all([new Promise((r) => cover.onReady(r)), valley.ready]), new Promise((r) => setTimeout(r, 4000))]);
+essentials.then(() => {   // 兩個檔案同時下載，電腦更早拿到完整棋力
+  for (const href of ['assets/nn/kata_b10c128.onnx', 'vendor/onnxruntime/ort-wasm-simd-threaded.wasm']) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href }));
+});
+const ai = new AiClient({ after: essentials });
 let aiMode = 'nn';
 let aiReady = false;
 ai.ready.then((r) => { aiMode = r.mode; aiReady = true; if (r.mode === 'fallback' && game) toast('神經網路無法載入，電腦改用後備引擎', 'warn', 3000); });
-// 不再等 AI（27 MB 的神經網路＋WASM）載完才給按：封面一畫好就能開始，AI 在開場動畫和玩家第一手期間於背景載完
+// 不用等 AI（27 MB 的神經網路＋WASM）載完才給按：3D 準備好就能開始（見檔案最後的 prepare），AI 在開場動畫和玩家第一手期間於背景載完
 function enableStart() { if (game || !$('startBtn').disabled || $('cover').classList.contains('hidden')) return; coverButtons(true); $('startBtn').querySelector('span').textContent = '開始對決'; }
 /** 封面的「開始對決」「一鍵展示」：同時開放、同時停用 */
 function coverButtons(on) { $('startBtn').disabled = $('demoBtn').disabled = !on; }
 
 // ---------- 封面：鏡頭在峽谷中緩慢環繞 ----------
-const cover = createCover($('coverFx'));
-// 封面美術是不透明的整張畫：載好後封面期間暫停 3D 渲染（先畫一秒讓著色器編譯好，開場才不會卡）
+/** 回到封面：等封面淡入、完全蓋住 3D 畫面以後，暫停 3D 渲染 */
 let coverPauseTimer = 0;
 function pauseBehindCover() {
   clearTimeout(coverPauseTimer);
-  cover.onReady(() => { coverPauseTimer = setTimeout(() => { if (coverCam) stage.setPaused(true); }, 1200); });
+  cover.onOpaque(() => { coverPauseTimer = setTimeout(() => { if (coverCam) stage.setPaused(true); }, 1200); });
 }
-pauseBehindCover();
-cover.onReady(enableStart);
-setTimeout(enableStart, 4000);   // 封面美術萬一載不到也不要卡住
+setTimeout(enableStart, 15000);   // 保險：準備工作萬一卡住，還是可以開始
 for (const id of ['startBtn', 'demoBtn']) for (const [ev, on] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) {
   $(id).addEventListener(ev, () => { if (!$(id).disabled) cover.setCharge(on); });
 }
@@ -142,6 +180,7 @@ stage.freeCamera(true);
 stage.controls.enabled = false;
 stage.onFrame((dt, t) => {
   if (!coverCam) return;
+  if (tuning) { stage.camera.position.copy(stage.home.pos); stage.controls.target.copy(stage.home.target); stage.camera.lookAt(stage.home.target); return; }   // 試畫：用對局時的鏡頭
   const a = Math.sin(t * 0.08) * 0.35;
   stage.camera.position.set(Math.sin(a) * 10, 5 + Math.sin(t * 0.13) * 1.2, 30 + Math.cos(a) * 2);
   stage.controls.target.set(0, 15, -32);
@@ -177,7 +216,8 @@ function updateHud() {
   const hc = document.querySelector('.hud-center');
   hc.classList.toggle('turn-b', !game.over && game.toPlay === HUMAN);
   hc.classList.toggle('turn-w', !game.over && game.toPlay === AI_COLOR);
-  t.textContent = demo ? '展示中' : game.over ? '終局' : game.toPlay === HUMAN ? '輪到你' : '電腦思考中';
+  const label = demo ? '展示中' : game.over ? '終局' : game.toPlay === HUMAN ? '輪到你' : '電腦思考中';
+  if (t.textContent !== label) t.innerHTML = [...label].map((c, i) => `<i data-c="${c}" style="--i:${i}">${c}</i>`).join('');   // 一字一格，流光才能逐字掃過
   t.classList.toggle('thinking', !demo && !game.over && game.toPlay === AI_COLOR);
   $('btnPass').disabled = busy || game.over || game.toPlay !== HUMAN;
   $('btnHint').disabled = !canAct() || hintsLeft <= 0; $('hintUses').textContent = hintsLeft;
@@ -611,10 +651,8 @@ async function startGame() {
 }
 
 let clashResult = null, warming = null;
-/** 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓（整頁只做一次） */
-const warmUp = () => (warming ??= placeFx.warmup()
-  .then(() => warmupEffects({ stage, ruleFx, teach, n: game?.n ?? 9, board, extra: [links.mesh, splash.mesh, edgeFire.mesh, seal.mesh, pillars.group, essence.mesh, sharingan.warmTarget()] }))
-  .catch((e) => console.warn('warmup', e)));
+/** 整個遊戲用到的著色器先編好、先畫一次，第一次出現時才不會卡頓（整頁只做一次） */
+const warmUp = () => (warming ??= warmupEffects({ stage, placeFx, ruleFx, teach, n: game?.n ?? 9, extra: [sharingan.warmTarget(), captureFx.warmTarget()], ready: valley.ready }).catch((e) => console.warn('warmup', e)));
 
 /** 離開封面：開新局、播開場動畫（short：一鍵展示用的短版）。回傳 { warm }：特效暖機的 promise */
 async function openStage({ short = false } = {}) {
@@ -625,6 +663,7 @@ async function openStage({ short = false } = {}) {
   await startGame();
   $('cover').classList.add('leaving');
   coverCam = false;
+  setTimeout(() => { if (!coverCam) cover.freeze(); }, 400);   // 對撞的閃光過了，封面剩下的只是淡出
   stage.flashSky(0xffffff, 700);
   const warm = warmUp();
   await playOpening(stage, { valley, particles, placeFx, short });
@@ -651,6 +690,7 @@ async function endGame() {
   camFeel.setEnabled(false); sharingan.hide(true); $('combo').classList.remove('show', 'hot');
   updateHud(); clearRules();
   toast('雙方虛手，進入終局結算', '', 2000);
+  sound.prepareMoonrise();
   const own = await ai.ownership(game, { final: true });
   const dead = deadFromOwnership(game.board, own);
   for (const p of dead) { const at = stones.remove(p); if (at) particles.burst({ at, count: 20, speed: 1.5, color: 0xffffff, size: 0.06, life: 0.5 }); }
@@ -736,7 +776,7 @@ const showcase = createShowcase({
   stage, ruleFx, edgeFire, sharingan, sound,
   act: {
     open: () => openStage({ short: true }),
-    enter: enterBoard,
+    enter() { enterBoard(); sound.prepareMoonrise(); },
     load(list) { captureFx.clear(); return loadMoves(list); },
     /** 快轉到同一盤棋後面的局面：盤上還沒有的子一顆接一顆落下 */
     deal(list, gap = 55) {
@@ -797,5 +837,24 @@ $('demoPlay').onclick = () => { sound.ui(); leaveDemo(); $('hud').classList.remo
 $('demoAgain').onclick = startDemo;
 $('demoCover').onclick = () => { sound.ui(); leaveDemo(); toCover(); };
 
+// ---------- 準備工作：全部在封面後面做完，才亮起「開始對決」 ----------
+// 第一次開網頁時，瀏覽器要把幾十個著色器編譯給這台電腦的顯示卡用，可能要好幾秒；沒準備好就開場，動畫會一頓一頓的。
+stage.setPaused(true);   // 還沒編好就畫，整個網頁會停住（封面的動畫也跟著停）
+(async function prepare() {
+  const opaque = new Promise((r) => cover.onOpaque(() => r(true)));
+  sound.warm(() => coverCam);   // 雨聲、殘響也趁現在合成（切成小段，和編譯同時進行）
+  await warmUp();
+  stage.setPaused(false);
+  const covered = await Promise.race([opaque, new Promise((r) => setTimeout(r, 4000))]);
+  if (covered) {   // 試畫要把鏡頭搬到棋盤前，封面要先蓋住；封面美術還沒載到就讓 3D 畫面先當背景
+    const { tier } = quality;
+    await tuneQuality();
+    if (quality.tier !== tier) { warming = null; await warmUp(); }   // 換了等級（影子開關），著色器要重編
+    if (coverCam) stage.setPaused(true);
+  }
+  enableStart();
+  if (!covered) pauseBehindCover();
+})();
+
 // 開發用
-window.__hw08 = { showcase, loadMoves, toast, updateHud, humanMove, setOrbit, sharingan, rewind, judgeLast, get grades() { return grades; }, get winHistory() { return winHistory; }, teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, seal, pillars, essence, setWinrate, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { quality, showcase, loadMoves, toast, updateHud, humanMove, setOrbit, sharingan, rewind, judgeLast, get grades() { return grades; }, get winHistory() { return winHistory; }, teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, seal, pillars, essence, setWinrate, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };

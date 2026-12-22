@@ -10,12 +10,12 @@ import { createUltimates } from './ultimates.js';
 export { captureTier };
 
 export function createCaptureFx({ stage, board, stones, particles, placeFx, valley, essence }) {
-  const group = new THREE.Group(); stage.scene.add(group);
+  const group = new THREE.Group(); stage.addTop(group);
   const ult = createUltimates({ stage, board, stones, particles, placeFx });
 
   // ---- 三階碎岩（美術交付 debris_rocks.glb：rock_0～rock_5；沒有就不出現） ----
   let rockProtos = null;
-  loadModel('debris_rocks').then((g) => {
+  const rocksReady = loadModel('debris_rocks').then((g) => {
     if (!g) return;
     rockProtos = [];
     g.scene.traverse((o) => { if (o.isMesh && /^rock_/.test(o.name)) rockProtos.push(o); });
@@ -99,5 +99,13 @@ export function createCaptureFx({ stage, board, stones, particles, placeFx, vall
   }
   /** 換場時：收掉還在飛的碎岩 */
   function clear() { for (const r of flying) group.remove(r.m); flying.clear(); }
-  return { play, clear, /** 開發用 */ get debrisCount() { return flying.size; }, get debrisReady() { return !!rockProtos?.length; } };
+  /** 暖機用（fx/warmup.js）：飛石的模型載到後，每種各拿一顆當樣品（沒交付模型就是 null） */
+  async function warmTarget() {
+    await rocksReady;
+    if (!rockProtos?.length) return null;
+    const g = new THREE.Group();
+    for (const p of rockProtos) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; g.add(m); }
+    return g;
+  }
+  return { play, clear, warmTarget, /** 開發用 */ get debrisCount() { return flying.size; }, get debrisReady() { return !!rockProtos?.length; } };
 }
