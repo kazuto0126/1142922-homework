@@ -400,7 +400,7 @@ async function applyMove(move, color) {
 function startThinking() {
   aiThinking = true; updateHud();
   if (!aiReady) toast('電腦正在載入棋力，請稍候…', '', 2500);
-  return ai.think(game, { timeMs: AI_TIME_MS[game.n], minVisits: 24, earlyStop: true, targetVisits: AI_TARGET_VISITS[game.n] });
+  return ai.think(game, { timeMs: AI_TIME_MS[game.n], minVisits: 24, earlyStop: true, targetVisits: AI_TARGET_VISITS[game.n], friendlyPass: true });
 }
 async function aiTurn(pending = null, since = performance.now()) {
   if (game.over) { aiThinking = false; return endGame(); }
@@ -410,12 +410,14 @@ async function aiTurn(pending = null, since = performance.now()) {
   if (stale()) { aiThinking = false; return; }
   const w = setWinrate(r.summary);
   judgeLast(w);
-  await maybeSwing(w);
+  const playerPassed = game.passes === 1;
+  if (!(playerPassed && r.move === PASS)) await maybeSwing(w);   // 電腦也虛手就直接進終局，不插播「形勢逆轉」
   const gap = AI_GAP_MS - (performance.now() - since);
   if (gap > 0) await new Promise((res) => setTimeout(res, gap));
   if (stale()) { aiThinking = false; return; }
   aiThinking = false;
   if (r.move !== PASS && !game.isLegal(r.move)) { console.error('AI illegal move', toGtp(r.move, game.n)); r.move = PASS; }
+  if (playerPassed && r.move !== PASS) toast('盤面還沒下完，電腦繼續下（想結束可以再按一次虛手）', '', 3600);
   busy = true;
   await applyMove(r.move, AI_COLOR);
   busy = false;
@@ -609,7 +611,7 @@ async function endGame() {
   camFeel.setEnabled(false); sharingan.hide(true); $('combo').classList.remove('show', 'hot');
   updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   toast('雙方虛手，進入終局結算', '', 2000);
-  const own = await ai.ownership(game);
+  const own = await ai.ownership(game, { final: true });
   const dead = deadFromOwnership(game.board, own);
   for (const p of dead) { const at = stones.remove(p); if (at) particles.burst({ at, count: 20, speed: 1.5, color: 0xffffff, size: 0.06, life: 0.5 }); }
   const s = game.score(dead);
