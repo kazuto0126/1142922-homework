@@ -2,6 +2,7 @@
 // 這些遠景都放在 LAYER_FAR 圖層：主鏡頭會畫，河面的鏡面反射不畫（省一半成本）。
 import * as THREE from 'three';
 import { graniteTextures, runeRingTexture, softDot } from './textures.js';
+import { AIR, enliven } from './lively.js';
 
 export const LAYER_FAR = 1;
 const SUN_AZ = Math.atan2(0.18, 1);   // 夕陽方位（與 scene.js 的 SUN_DIR 一致）：正後方略偏右
@@ -57,6 +58,13 @@ export function terrainHeight(x, z) {
   return h;
 }
 
+/** 岩層的顏色：沿著高度一帶一帶交替（藕紫、玫瑰、藍灰、沙金；偏冷，才襯得出棋盤的暖色），帶一點起伏的歪斜。寫進 out（THREE.Color） */
+const STRATA = [0x9a74c4, 0xb87c9c, 0x6c88cc, 0x9c98a8].map((h) => new THREE.Color(h));
+export function rockColor(out, y, x, z) {
+  const k = (y * 0.34 + (fbm(x * 0.06 + 2, z * 0.06 + 8) - 0.5) * 5 + 40) % 4, i = Math.floor(k), f = smooth(0.25, 0.75, k - i);
+  return out.copy(STRATA[i]).lerp(STRATA[(i + 1) % 4], f).multiplyScalar(0.8 + 0.4 * fbm(x * 0.21, y * 0.4 + z * 0.17));
+}
+
 // ---------- 高地地形 ----------
 function makeTerrain() {
   // 往 +z（下游）多鋪 168 m，網格間距不變（2.625 m），正面看到的地形和原本一模一樣
@@ -66,22 +74,24 @@ function makeTerrain() {
   geo.translate(0, 0, Z0 + D / 2);
   const p = geo.attributes.position, uv = geo.attributes.uv;
   const col = new Float32Array(p.count * 3);
-  const grass = new THREE.Color(0x4a5634), grass2 = new THREE.Color(0x5d5a36), rock = new THREE.Color(0x7a7268), wet = new THREE.Color(0x3a3a36), c = new THREE.Color();
+  const grass = new THREE.Color(0x2cb058), grass2 = new THREE.Color(0x9ccc34), bloom = new THREE.Color(0xe05c9c), wet = new THREE.Color(0x209c94), c = new THREE.Color(), rock = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), h = terrainHeight(x, z);
     p.setY(i, h);
     const e = 1.2, sl = Math.hypot(terrainHeight(x + e, z) - terrainHeight(x - e, z), terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);
-    c.copy(grass).lerp(grass2, fbm(x * 0.05, z * 0.05));
-    c.lerp(rock, smooth(0.35, 0.9, sl));                       // 陡坡露岩
+    c.copy(grass).lerp(grass2, smooth(0.3, 0.7, fbm(x * 0.05, z * 0.05)));
+    c.lerp(bloom, smooth(0.62, 0.74, fbm(x * 0.045 + 31, z * 0.045 + 7)) * 0.55);   // 一片片花田
+    rockColor(rock, h, x, z);
+    c.lerp(rock, smooth(0.45, 1.3, sl) * (1 - 0.85 * smooth(-1, 7.5, h) * smooth(0.3, 0.58, fbm(x * 0.16 + 4, z * 0.13 + 1))));   // 陡坡露岩，崖頂有青苔垂下來
     c.lerp(rock, smooth(35, 70, h) * 0.6);                     // 高處稀疏
-    if (h < 4.2) c.lerp(wet, 0.7);                            // 河道邊濕石
+    if (h < 4.2) c.lerp(wet, 0.6);                            // 河道邊濕石，長著水苔
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-    uv.setXY(i, x / 9, z / 9);
+    uv.setXY(i, (x + (x < 0 ? -h : h)) / 9, z / 9);           // 把高度也攤進貼圖座標：陡坡上的紋理才不會拉成長條
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  const t = graniteTextures({ seed: 51, tint: 0xd8d2c6, repeat: 1, moss: 0.3 });
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: t.map, bumpMap: t.bump, bumpScale: 1.4, roughness: 0.96, metalness: 0 });
+  const t = graniteTextures({ seed: 51, tint: 0xdcd8d4, repeat: 1, moss: 0.12, crackK: 0 });
+  const mat = enliven(new THREE.MeshStandardMaterial({ vertexColors: true, map: t.map, bumpMap: t.bump, bumpScale: 0.9, roughness: 0.96, metalness: 0 }));
   const m = new THREE.Mesh(geo, mat);
   m.receiveShadow = true;
   return m;
@@ -126,18 +136,23 @@ function makeDownstream() {
 // ---------- 森林 ----------
 function treeGeometry() {
   const parts = [];
-  const add = (g, y, color) => {
+  const add = (g, y, color, cone = true) => {
     g.translate(0, y, 0);
     const ng = g.toNonIndexed(); ng.deleteAttribute('uv');
     const n = ng.attributes.position.count, c = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { c[i * 3] = color[0]; c[i * 3 + 1] = color[1]; c[i * 3 + 2] = color[2]; }
+    g.computeBoundingBox(); const y0 = g.boundingBox.min.y, yh = g.boundingBox.max.y - y0;
+    for (let i = 0; i < n; i++) {   // 每一層樹冠：底緣被太陽曬到最亮，往上收進上一層的陰影裡
+      const k = cone ? 1.3 - 0.85 * (ng.attributes.position.getY(i) - y0) / yh : 1;
+      c[i * 3] = color[0] * k; c[i * 3 + 1] = color[1] * k; c[i * 3 + 2] = color[2] * k;
+    }
     ng.setAttribute('color', new THREE.BufferAttribute(c, 3));
     parts.push(ng);
   };
-  add(new THREE.CylinderGeometry(0.12, 0.18, 1.6, 5), 0.8, [0.35, 0.25, 0.18]);
-  add(new THREE.ConeGeometry(1.25, 2.4, 7), 2.3, [1, 1, 1]);
-  add(new THREE.ConeGeometry(0.98, 2.0, 7), 3.4, [1.05, 1.05, 1.05]);
-  add(new THREE.ConeGeometry(0.66, 1.6, 7), 4.4, [1.12, 1.12, 1.1]);
+  add(new THREE.CylinderGeometry(0.12, 0.18, 1.6, 5), 0.8, [0.35, 0.25, 0.18], false);
+  add(new THREE.ConeGeometry(1.35, 1.9, 9), 1.9, [0.72, 0.72, 0.78]);
+  add(new THREE.ConeGeometry(1.12, 1.8, 9), 2.85, [0.86, 0.86, 0.88]);
+  add(new THREE.ConeGeometry(0.86, 1.6, 9), 3.75, [1, 1, 1]);
+  add(new THREE.ConeGeometry(0.56, 1.4, 9), 4.55, [1.16, 1.16, 1.1]);
   let total = 0; for (const g of parts) total += g.attributes.position.count;
   const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), col = new Float32Array(total * 3);
   let o = 0;
@@ -154,10 +169,12 @@ function treeGeometry() {
 
 function makeForest(statues) {
   const N = 2600, r = rng(77);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true });
+  const mat = enliven(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true }), { leaf: 0.03, gain: 0.85, edge: 0.45 });
   const mesh = new THREE.InstancedMesh(treeGeometry(), mat, N + 1100);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Color();
-  const greens = [new THREE.Color(0x24321f), new THREE.Color(0x2e3b22), new THREE.Color(0x1d2a22), new THREE.Color(0x3a4026)];
+  // 深淺翠綠為底，成片的林子裡夾著轉紅、轉金的落葉松（同一片色調相近，不是一棵一棵亂跳）
+  const greens = [0x10784c, 0x2c8c2c, 0x0a6468, 0x4c9420].map((h) => new THREE.Color(h)), autumn = [0xe09400, 0xe8b010, 0xd06808, 0xd8a008].map((h) => new THREE.Color(h));
+  const tint = (x, z, r) => (fbm(x * 0.035 + 50, z * 0.035 + 20) + (r() - 0.5) * 0.22 > 0.6 ? autumn : greens)[Math.floor(r() * 4)];
   let n = 0, guard = 0;
   while (n < N && guard++ < N * 30) {
     const x = (r() - 0.5) * 480, z = -320 + r() * 380;
@@ -174,7 +191,7 @@ function makeForest(statues) {
     q.setFromAxisAngle(v.set(0, 1, 0), r() * 6.28);
     m.compose(v.set(x, h - 0.2, z), q, s.set(k * (0.85 + r() * 0.3), k * (0.9 + r() * 0.5), k * (0.85 + r() * 0.3)));
     mesh.setMatrixAt(n, m);
-    c.copy(greens[Math.floor(r() * greens.length)]).multiplyScalar(0.85 + r() * 0.35);
+    c.copy(tint(x, z, r)).multiplyScalar(0.85 + r() * 0.35);
     mesh.setColorAt(n, c);
     n++;
   }
@@ -194,7 +211,7 @@ function makeForest(statues) {
     q.setFromAxisAngle(v.set(0, 1, 0), r2() * 6.28);
     m.compose(v.set(x, h - 0.2, z), q, s.set(k * (0.85 + r2() * 0.3), k * (0.9 + r2() * 0.5), k * (0.85 + r2() * 0.3)));
     mesh.setMatrixAt(n, m);
-    c.copy(greens[Math.floor(r2() * greens.length)]).multiplyScalar(0.85 + r2() * 0.35);
+    c.copy(tint(x, z, r2)).multiplyScalar(0.85 + r2() * 0.35);
     mesh.setColorAt(n, c);
     n++;
   }
@@ -383,10 +400,21 @@ function makeGodRays() {
 // ---------- 懸浮石台（世界座標，棋盤就在它上面） ----------
 export function makeFloatingPlatform() {
   const g = new THREE.Group();
-  const t = graniteTextures({ seed: 31, tint: 0x6a665f, repeat: 2, moss: 0.25 });
-  const mat = new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.0, roughnessMap: t.rough, roughness: 1, metalness: 0.02 });
-  // 頂面：八角石台
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(6.9, 6.75, 0.7, 8, 1), mat);
+  const t = graniteTextures({ seed: 31, tint: 0x8c84a0, repeat: 2, moss: 0.0, crackK: 0 });
+  const mat = enliven(new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.0, roughnessMap: t.rough, roughness: 0.8, metalness: 0.02 }), { edge: 0.3 });
+  // 頂面：八角石台。深色拋光石面（左邊透著靛紫、右邊透著赭橙），亮的棋盤和刻紋才跳得出來
+  const topMat = new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 0.2, roughness: 0.55, metalness: 0, envMapIntensity: 0.3 });
+  topMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, AIR);
+    sh.vertexShader = 'varying vec2 vTop;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTop = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = 'varying vec2 vTop; uniform vec3 uAir;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float side = smoothstep(-5.5, 5.5, vTop.x), grain = clamp(diffuseColor.g * 4.0, 0.0, 1.0);
+        diffuseColor.rgb = mix(vec3(0.014, 0.008, 0.052), vec3(0.05, 0.01, 0.022), side) * (0.6 + 0.6 * grain);`)
+      .replace('#include <opaque_fragment>', `outgoingLight = outgoingLight * mix(vec3(1.0), uAir, 0.35) + diffuseColor.rgb * 0.1;
+        #include <opaque_fragment>`);
+  };
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(6.9, 6.75, 0.7, 8, 1), [mat, topMat, mat]);
   top.position.y = -0.4; top.rotation.y = Math.PI / 8; top.receiveShadow = true; top.castShadow = true;
   g.add(top);
   // 底部：從大地被硬扯下來的岩塊，往下收成尖錐，表面坑坑疤疤
@@ -400,8 +428,8 @@ export function makeFloatingPlatform() {
     p.setXYZ(i, x * d, y + (vnoise(a * 5, 3.3) - 0.5) * 0.8 * smooth(-3, -12, y), z * d);
   }
   under.computeVertexNormals();
-  const rockT = graniteTextures({ seed: 33, tint: 0x5a544c, repeat: 3, moss: 0.4 });
-  const underMat = new THREE.MeshStandardMaterial({ map: rockT.map, bumpMap: rockT.bump, bumpScale: 1.6, roughnessMap: rockT.rough, roughness: 1 });
+  const rockT = graniteTextures({ seed: 33, tint: 0x8a7c84, repeat: 3, moss: 0.45, crackK: 0.3 });
+  const underMat = enliven(new THREE.MeshStandardMaterial({ map: rockT.map, bumpMap: rockT.bump, bumpScale: 1.6, roughnessMap: rockT.rough, roughness: 1 }));
   const underMesh = new THREE.Mesh(under, underMat);
   underMesh.position.y = -0.75; underMesh.receiveShadow = true;
   g.add(underMesh);

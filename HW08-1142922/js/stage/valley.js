@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { graniteTextures, runeRingTexture, softDot } from './textures.js';
 import { loadModel } from './models.js';
 import { wetness } from '../core/staging.js';
-import { createHighlands, makeFloatingPlatform, LAYER_FAR } from './highlands.js';
+import { createHighlands, makeFloatingPlatform, rockColor, LAYER_FAR } from './highlands.js';
+import { AIR, enliven, createLively } from './lively.js';
+import { vivid } from '../core/vivid.js';
 
 /** 整個峽谷（河、瀑布、石像）往下沉這麼多：棋盤所在的懸浮石台在世界原點，大約和石像的頭同高 */
 export const VALLEY_Y = -20;
@@ -14,6 +16,9 @@ export const RIVER_Y = -6;
 export const FALL_Z = -40;          // 瀑布所在的崖壁
 export const STATUE_X = 17, STATUE_Z = -13, STATUE_BASE_Y = 9;   // 石像（區域座標）：站在兩側崖頂，世界座標約在棋盤兩旁後方
 
+/** 寫螢幕上要看到的 hex，換成線性數值（不要負值） */
+const glow = (hex, k = 1) => new THREE.Color().setRGB(...vivid(hex, k).map((c) => Math.max(0, c)), THREE.LinearSRGBColorSpace);
+
 function stoneMaterial(opts = {}) {
   const t = graniteTextures(opts);
   return new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.0, roughnessMap: t.rough, roughness: 1, metalness: 0.02 });
@@ -22,7 +27,8 @@ function stoneMaterial(opts = {}) {
 /** 兩側崖壁＋瀑布所在的背壁：帶雜訊起伏的盒狀地形 */
 function makeCliffs() {
   const g = new THREE.Group();
-  const mat = stoneMaterial({ seed: 11, tint: 0x5f5a52, repeat: 6, moss: 0.45 });
+  const mat = enliven(stoneMaterial({ seed: 11, tint: 0xdcd6d2, repeat: 6, moss: 0.15, crackK: 0 })); mat.vertexColors = true;
+  const moss = new THREE.Color(0x249a44), mossGold = new THREE.Color(0x8cac20), wet = new THREE.Color(0x14988c), col = new THREE.Color();
   const wall = (w, h, d, x, y, z, seed) => {
     const geo = new THREE.BoxGeometry(w, h, d, Math.ceil(w / 1.5), Math.ceil(h / 1.5), Math.ceil(d / 1.5));
     const p = geo.attributes.position;
@@ -33,6 +39,18 @@ function makeCliffs() {
       p.setX(i, px + n * 0.8); p.setZ(i, pz + n * 0.8); p.setY(i, py + (py > 0 ? n * 0.5 : 0));
     }
     geo.computeVertexNormals();
+    // 頂點色：岩層一帶一帶的暖色、朝上的面長青苔、近水處是泛綠的濕石
+    const nr = geo.attributes.normal, vc = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const wx = p.getX(i) + x, wy = p.getY(i) + y, wz = p.getZ(i) + z;
+      rockColor(col, wy, wx, wz);
+      const patch = Math.sin(wx * 0.5 + wz * 0.23 + seed) * Math.sin(wz * 0.31 - wy * 0.6) * 0.5 + 0.5;
+      const mk = Math.min(1, Math.max(0, nr.getY(i)) * 1.1 + Math.max(0, patch - 0.62) * 1.9);
+      col.lerp(patch > 0.5 ? moss : mossGold, mk * 0.85);
+      col.lerp(wet, Math.min(1, Math.max(0, (-3.2 - wy) / 3)) * 0.75);
+      vc[i * 3] = col.r; vc[i * 3 + 1] = col.g; vc[i * 3 + 2] = col.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(vc, 3));
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = true;
     g.add(m);
@@ -134,7 +152,9 @@ function makeRiver() {
         vec2 ruv = vRef.xy / vRef.w + N.xz * 0.06;
         vec3 refl = uHasRef > 0.5 ? texture2D(tReflect, ruv).rgb : uSkyRef;
         // 水體：深處吸收；淺淺透出一點環境色
-        vec3 deep = mix(mix(vec3(0.012, 0.05, 0.06), vec3(0.004, 0.01, 0.018), uNight), vec3(0.012, 0.022, 0.03), uStorm);
+        vec3 deep = mix(mix(vec3(0.0, 0.17, 0.19), vec3(0.0, 0.11, 0.3), uNight), vec3(0.01, 0.075, 0.23), uStorm);
+        float bank = smoothstep(7.5, 12.5, abs(p.x) + (noise(p * 0.45) - 0.5) * 3.0) * step(p.y, 125.0);   // 越靠岸越淺：碧綠透亮
+        deep += mix(vec3(0.01, 0.16, 0.1), vec3(0.0, 0.1, 0.16), uNight) * bank;
         vec3 body = deep + uAmb * 0.05 * (0.5 + h0);
         vec3 col = mix(body, refl, clamp(F * 1.35 + 0.05, 0.0, 1.0));
         // 主光（夕陽或月亮）的反光：GGX 式的窄高光＋細碎光點
@@ -154,11 +174,24 @@ function makeRiver() {
         float lace = smoothstep(0.5, 0.56, noise(p * vec2(1.1, 0.5) - vec2(0.0, uTime * 1.3))) * smoothstep(0.62, 0.5, noise(p * vec2(1.1, 0.5) - vec2(0.0, uTime * 1.3)) );
         float trail = smoothstep(-6.0, -30.0, p.y) * smoothstep(-44.0, -30.0, p.y) * smoothstep(6.0, 2.0, abs(p.x));
         float foam = clamp(zone * smoothstep(0.62 - zone * 0.35, 0.82, churn) + lace * trail * 0.35, 0.0, 1.0);
-        vec3 foamCol = uAmb * 0.9 + uKeyCol * 0.12;
+        // 岸邊一道道往外推的白浪、河面上順流而下的亮紋與碎光：遠看也知道水是活的
+        float off = abs(p.x) + (noise(vec2(p.y * 0.35, 3.0)) - 0.5) * 2.2 + (noise(p * 1.3) - 0.5) * 0.6;
+        float ln = fract(off * 0.5 - uTime * 0.13);
+        float wash = smoothstep(0.0, 0.1, ln) * smoothstep(0.3, 0.1, ln) * smoothstep(0.34, 0.62, noise(p * vec2(1.7, 0.9) + uTime * 0.2)) * bank;
+        float run = noise(vec2(p.x * 1.5 + noise(p * 0.25) * 3.0, p.y * 0.16 - uTime * 0.75));
+        float vein = smoothstep(0.1, 0.0, abs(run - 0.5)) * smoothstep(90.0, 20.0, dist) * 0.55;
+        // 碎光：每一格水面最多一顆，隨機亮起、熄滅，十字星形
+        vec2 gp = (p + vec2(0.0, -uTime * 0.5)) * 0.62, gc = floor(gp);
+        float gr = hash(gc), tw = pow(max(0.0, sin(uTime * (0.9 + gr * 1.6) + gr * 50.0)), 14.0);
+        vec2 gd = abs(gp - gc - 0.3 - 0.4 * vec2(hash(gc + 7.1), hash(gc + 3.3)));
+        float glint = (exp(-dot(gd, gd) * 260.0) + 0.6 * exp(-gd.x * 60.0 - gd.y * 9.0) + 0.6 * exp(-gd.y * 60.0 - gd.x * 9.0)) * tw * step(0.45, gr) * smoothstep(110.0, 40.0, dist);
+        foam = clamp(foam + wash * 0.6, 0.0, 1.0);
+        vec3 foamCol = uAmb * 0.9 + uKeyCol * 0.12 + mix(vec3(0.42, 0.5, 0.48), vec3(0.16, 0.34, 0.7), uNight);
+        col += mix(vec3(0.05, 0.22, 0.2), vec3(0.02, 0.16, 0.36), uNight) * vein + foamCol * glint * 2.6;
         col = mix(col, foamCol, foam * 0.75);
         col += vec3(0.5, 0.6, 0.85) * uBolt * 0.2 * (F + 0.2);
-        gl_FragColor = vec4(col, 1.0);
-        #include <fog_fragment>
+        // 近處的河不蓋霧（橘粉色的霧會把碧綠的水染成灰的），遠處才慢慢融進天色
+        gl_FragColor = vec4(mix(col, fogColor, (1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth)) * smoothstep(45.0, 150.0, dist)), 1.0);
       }`,
   });
   const m = new THREE.Mesh(geo, mat);
@@ -353,10 +386,13 @@ function makeMist(count = 1400) {
 function upgradeStatueMaterial(mat, side) {
   const u = { uRim: { value: new THREE.Color(side < 0 ? 0x8f7cff : 0xff8a1f) }, uRimK: { value: 0.2 }, uWet: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, u);
-    sh.fragmentShader = 'uniform vec3 uRim; uniform float uRimK, uWet;\n' + sh.fragmentShader
+    Object.assign(sh.uniforms, u, AIR);
+    sh.fragmentShader = 'uniform vec3 uRim, uAir, uEdge; uniform float uRimK, uWet;\n' + sh.fragmentShader
+      .replace('#include <opaque_fragment>', '{ float ek = 1.0 - saturate(dot(normal, normalize(vViewPosition))); outgoingLight = outgoingLight * uAir + uEdge * ek * ek * ek; }\n      #include <opaque_fragment>')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.35, uWet);\n  diffuseColor.rgb *= 1.0 - 0.32 * uWet;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { vec3 wn = inverseTransformDirection(normal, viewMatrix);                                     // 朝天的石面長一層青苔
+    float lum = dot(diffuseColor.rgb, vec3(0.333)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.34, 0.1) * (0.35 + lum * 2.0), smoothstep(0.15, 0.7, wn.y) * 0.8); }
   { float rim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
     totalEmissiveRadiance += uRim * pow(rim, 5.0) * uRimK; }`);
   };
@@ -370,7 +406,7 @@ function upgradeStatueMaterial(mat, side) {
  */
 function makeGuardian(side) {
   const g = new THREE.Group();
-  const mat = stoneMaterial({ seed: side < 0 ? 21 : 22, tint: 0x75716a, repeat: 3, moss: 0.3 });
+  const mat = enliven(stoneMaterial({ seed: side < 0 ? 21 : 22, tint: 0x75716a, repeat: 3, moss: 0.3 }));
   // 長袍：旋轉體輪廓（下擺寬、腰收、肩寬）
   const prof = [[0, 0], [5.2, 0], [5.6, 1.2], [5.0, 4], [4.2, 9], [3.6, 13], [3.9, 16], [4.6, 18.5], [4.4, 20], [2.2, 21.5], [1.4, 22.2], [0, 22.2]]
     .map(([r, y]) => new THREE.Vector2(r, y));
@@ -428,7 +464,7 @@ function makeGuardian(side) {
 function makeBoulders() {
   const g = new THREE.Group();
   const t = graniteTextures({ seed: 41, tint: 0x4a4740, repeat: 1, moss: 0.55 });
-  const mat = new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughnessMap: t.rough, roughness: 0.62, metalness: 0.0, color: 0x9a968e });
+  const mat = enliven(new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughnessMap: t.rough, roughness: 0.62, metalness: 0.0, color: 0xc8c0bc }));
   let s = 9; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const lump = (x, y, z, k) => Math.sin(x * 1.7 + k) * Math.sin(y * 2.1 + k * 2) * Math.sin(z * 1.9 + k * 3) * 0.5
     + Math.sin(x * 4.3 + y * 3.1 + k) * 0.12 + Math.sin(z * 5.7 - x * 2.3 + k * 1.7) * 0.08;
@@ -493,7 +529,7 @@ export function createValley(stage) {
       if (!gltf) return;
       const m = gltf.scene;
       // 交付的石材比崖壁亮，壓暗一些讓兩者看起來是同一種岩石
-      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (!/eye/i.test(o.name) && o.material?.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.74); statues[key].fx = upgradeStatueMaterial(o.material, side); } } });
+      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (!/eye/i.test(o.name) && o.material?.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.95); statues[key].fx = upgradeStatueMaterial(o.material, side); } } });
       const box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y;
       m.scale.setScalar(30 / Math.max(h, 0.001));
       holder.remove(fallback); holder.add(m);
@@ -503,23 +539,30 @@ export function createValley(stage) {
     });
   }
   const highlands = createHighlands(root, [[-STATUE_X, STATUE_Z], [STATUE_X, STATUE_Z]]);
+  const lively = createLively(stage);
   stage.camera.layers.enable(LAYER_FAR);
   stage.scene.add(root);
   const sunNow = new THREE.Color();
 
   let eyeGlow = { left: 0, right: 0 }, statueWet = 0;
-  const dusk = new THREE.Color(1, 0.8, 0.65), nightTint = new THREE.Color(0.2, 0.25, 0.38), moonTint = new THREE.Color(0.46, 0.55, 0.78);
-  const skyDusk = new THREE.Color(0.95, 0.55, 0.32), skyTw = new THREE.Color(0.38, 0.26, 0.4), skyNight = new THREE.Color(0.05, 0.08, 0.14), skyMoon = new THREE.Color(0.12, 0.17, 0.28), skyStorm = new THREE.Color(0.18, 0.22, 0.3);
+  const dusk = new THREE.Color(1, 0.8, 0.65), nightTint = new THREE.Color(0.3, 0.42, 0.85), moonTint = new THREE.Color(0.5, 0.64, 1.05);
+  const skyDusk = glow(0xf6a07c), skyTw = glow(0x9a78d0), skyNight = glow(0x4a6ccc), skyMoon = glow(0x6a92e6), skyStorm = glow(0x6e6abc);
   const c1 = new THREE.Color(), c2 = new THREE.Color(), white = new THREE.Color(1, 1, 1);
-  const twFall = new THREE.Color(0.74, 0.68, 0.82), nightFall = new THREE.Color(0.18, 0.22, 0.33), moonFall = new THREE.Color(0.4, 0.46, 0.64), twMist = new THREE.Color(0.6, 0.5, 0.62);
+  const twFall = new THREE.Color(0.9, 0.78, 1.1), nightFall = new THREE.Color(0.46, 0.62, 1.1), moonFall = new THREE.Color(0.62, 0.78, 1.2), twMist = new THREE.Color(0.74, 0.54, 0.95);
+  // 風景的「空氣色」（打完光再乘上去）與輪廓光：黃昏金暖、藍調時刻粉紫、深夜寶藍、月下銀藍、暴雨電紫
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), airOut = V(0, 0, 0), edgeOut = V(0, 0, 0), vt = V(0, 0, 0);
+  const AIRS = { dusk: V(1.5, 2.4, 2.8), tw: V(2.0, 2.1, 3.3), night: V(1.5, 2.5, 4.6), moon: V(1.9, 2.9, 4.8), storm: V(1.9, 2.1, 3.9) };
+  const EDGES = { dusk: V(0.36, 0.15, 0.05), tw: V(0.3, 0.09, 0.42), night: V(0.02, 0.07, 0.42), moon: V(0.07, 0.17, 0.62), storm: V(0.07, 0.05, 0.36) };
+  const airMix = (out, S, t1, t2, moon, storm) => out.copy(S.dusk).lerp(S.tw, t1).lerp(vt.copy(S.night).lerp(S.moon, moon), t2).lerp(S.storm, storm * 0.85);
   stage.onFrame((dt, t, storm, w) => {
     const night = w?.night ?? 0, moon = w?.moon ?? 0;
     const t1 = Math.min(1, night / 0.55), t2 = Math.max(0, Math.min(1, (night - 0.45) / 0.55));
+    AIR.uAir.value.copy(airMix(airOut, AIRS, t1, t2, moon, storm)); AIR.uEdge.value.copy(airMix(edgeOut, EDGES, t1, t2, moon, storm));
     const ru = river.material.uniforms;
     ru.uTime.value = t; ru.uStorm.value = storm; ru.uNight.value = night;
     ru.uBolt.value = stage.sky.material.uniforms.uBolt.value;
     c1.copy(skyDusk).lerp(skyTw, t1).lerp(c2.copy(skyNight).lerp(skyMoon, moon), t2);
-    ru.uSkyRef.value.copy(c1).lerp(c2.copy(skyStorm).multiplyScalar(1 - 0.7 * t2), storm);
+    ru.uSkyRef.value.copy(c1).lerp(c2.copy(skyStorm).multiplyScalar(1 - 0.35 * t2), storm);
     ru.uKeyDir.value.copy(stage.lights.sun.position).sub(stage.lights.sun.target.position).normalize();
     ru.uKeyCol.value.copy(stage.lights.sun.color).multiplyScalar(stage.lights.sun.intensity / 2.2);
     ru.uAmb.value.copy(stage.lights.hemi.color).multiplyScalar(stage.lights.hemi.intensity);
@@ -528,7 +571,7 @@ export function createValley(stage) {
     const fallLight = c1.copy(white).lerp(twFall, t1).lerp(c2.copy(nightFall).lerp(moonFall, moon), t2).clone();
     for (const L of fall.userData.layers) {
       const u = L.material.uniforms;
-      u.uTime.value = t; u.uStorm.value = storm; u.uLight.value.copy(fallLight).multiplyScalar(1 - 0.35 * storm);
+      u.uTime.value = t; u.uStorm.value = storm; u.uLight.value.copy(fallLight).multiplyScalar(1 - 0.12 * storm);
       u.uKeyCol.value.copy(stage.lights.sun.color).multiplyScalar(stage.lights.sun.intensity / 2.2);
       u.uAmb.value.copy(stage.lights.hemi.color).multiplyScalar(stage.lights.hemi.intensity);
     }
@@ -537,7 +580,7 @@ export function createValley(stage) {
     // 瀑布與水霧：黃昏暖白 → 夜裡冷藍（月出後轉成銀藍）
     mist.material.uniforms.uTime.value = t;
     c1.copy(dusk).lerp(twMist, t1).lerp(c2.copy(nightTint).lerp(moonTint, moon), t2);
-    mist.material.uniforms.uTint.value.copy(c1).lerp(c2.setRGB(0.55, 0.6, 0.7).multiplyScalar(1 - 0.6 * t2), storm);
+    mist.material.uniforms.uTint.value.copy(c1).lerp(c2.setRGB(0.55, 0.58, 0.95).multiplyScalar(1 - 0.3 * t2), storm);
     // 查克拉刻紋：天越黑越亮
     const P = platform.userData;
     P.runes.material.opacity = (0.5 + Math.sin(t * 1.3) * 0.12) * (1 + 0.55 * night);
@@ -561,7 +604,7 @@ export function createValley(stage) {
   });
 
   return {
-    root, statues, platform,
+    root, statues, platform, lively,
     /** 讓某側石像雙眼亮起（三階提子） */
     glowEyes(side, k = 1) { eyeGlow[side] = Math.max(eyeGlow[side], k); },
   };

@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { EXPOSURE } from '../core/vivid.js';
+import { EXPOSURE, vivid } from '../core/vivid.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { updateTweens, tween, ease, tweenCount } from './tween.js';
@@ -34,6 +34,11 @@ export const SUN_DIR = new THREE.Vector3(0.18, 0.07, -1).normalize(); // 夕陽�
 
 // 月亮：在瀑布缺口正上方、左右兩尊守護石像之間（仰角約 15°）
 export const MOON_DIR = new THREE.Vector3(-0.1, 0.27, -1).normalize();
+
+/** 天空的顏色：寫螢幕上要看到的 hex，反推線性數值（負值捨去：環境貼圖會拿去做模糊，不能有負的光） */
+const skyRGB = (hex, k = 1) => vivid(hex, k).map((c) => Math.max(0, c));
+const G3 = (hex, k = 1) => `vec3(${skyRGB(hex, k).map((c) => c.toFixed(4)).join(', ')})`;
+const skyColor = (hex, k = 1) => new THREE.Color().setRGB(...skyRGB(hex, k), THREE.LinearSRGBColorSpace);
 
 function makeSky() {
   const mat = new THREE.ShaderMaterial({
@@ -79,13 +84,13 @@ function makeSky() {
         float moonSky = uMoon * (1.0 - s * 0.7);
 
         // ---- 天空漸層：黃昏、藍調時刻（日落側殘紅、對側紫藍）、深夜（月光下帶藍） ----
-        vec3 duskHor = vec3(1.0, 0.52, 0.2), duskMid = vec3(0.56, 0.22, 0.32), duskTop = vec3(0.1, 0.07, 0.2);
-        vec3 twHor = mix(vec3(0.22, 0.2, 0.36), vec3(0.92, 0.36, 0.14), sunward), twMid = mix(vec3(0.13, 0.12, 0.27), vec3(0.34, 0.16, 0.26), sunward), twTop = vec3(0.035, 0.045, 0.13);
-        vec3 ntHor = mix(vec3(0.03, 0.045, 0.085), vec3(0.05, 0.078, 0.14), moonSky), ntMid = mix(vec3(0.014, 0.022, 0.048), vec3(0.022, 0.036, 0.075), moonSky), ntTop = mix(vec3(0.004, 0.007, 0.02), vec3(0.006, 0.011, 0.03), moonSky);
+        vec3 duskHor = ${G3(0xffc478)}, duskMid = ${G3(0xf47a7c)}, duskTop = ${G3(0x7a50b8)};        // 火燒雲：金橘 → 珊瑚粉 → 靛紫
+        vec3 twHor = mix(${G3(0x8a70dc)}, ${G3(0xff9058)}, sunward), twMid = mix(${G3(0x5a48b8)}, ${G3(0xc85c9c)}, sunward), twTop = ${G3(0x2e2c80)};
+        vec3 ntHor = mix(${G3(0x4668cc)}, ${G3(0x5f86e2)}, moonSky), ntMid = mix(${G3(0x2a409e)}, ${G3(0x3856b4)}, moonSky), ntTop = mix(${G3(0x141c58)}, ${G3(0x1a2670)}, moonSky);   // 夜空是寶藍，不是黑
         vec3 hor = mix(mix(duskHor, twHor, t1), ntHor, t2);
         vec3 mid = mix(mix(duskMid, twMid, t1), ntMid, t2);
         vec3 top = mix(mix(duskTop, twTop, t1), ntTop, t2);
-        vec3 stormHor = mix(vec3(0.16, 0.19, 0.25), vec3(0.035, 0.045, 0.065), t2), stormMid = mix(vec3(0.08, 0.1, 0.15), vec3(0.02, 0.026, 0.04), t2), stormTop = mix(vec3(0.02, 0.025, 0.04), vec3(0.006, 0.008, 0.014), t2);
+        vec3 stormHor = mix(${G3(0x7c78c4)}, ${G3(0x5c56b0)}, t2), stormMid = mix(${G3(0x524e9c)}, ${G3(0x3a3684)}, t2), stormTop = mix(${G3(0x28265c)}, ${G3(0x1c1a4c)}, t2);   // 暴雨是帶電的靛紫
         hor = mix(hor, stormHor, s); mid = mix(mid, stormMid, s); top = mix(top, stormTop, s);
         vec3 col = mix(hor, mid, smoothstep(0.0, 0.22, h));
         col = mix(col, top, smoothstep(0.18, 0.75, h));
@@ -101,8 +106,8 @@ function makeSky() {
         float band = dot(d, mwN);
         vec2 mwUv = vec2(atan(d.z, d.x) * 2.2, band * 9.0);
         float mw = exp(-band * band / 0.03) * (0.45 + 0.55 * fbm(mwUv * 1.6)) * (1.0 - 0.75 * smoothstep(0.45, 0.75, fbm(mwUv * 3.1 + 7.0)));
-        starCol = stars(d, 230.0, 0.06, 0.09) * 1.3 + stars(d, 520.0, 0.11 + mw * 0.25, 0.07) * 0.55;
-        starCol += vec3(0.5, 0.56, 0.72) * mw * 0.06;
+        starCol = stars(d, 230.0, 0.06, 0.09) * 2.0 + stars(d, 520.0, 0.11 + mw * 0.25, 0.07) * 0.9;
+        starCol += mix(vec3(0.42, 0.5, 1.0), vec3(0.9, 0.5, 0.85), fbm(mwUv * 0.7 + 3.0)) * mw * 0.16;
         starCol *= 1.0 - uMoon * (0.15 + 0.8 * pow(max(md, 0.0), 10.0));
         }
 
@@ -142,11 +147,11 @@ function makeSky() {
         cover += uMoon * 0.4 * smoothstep(0.93, 0.995, md);   // 月出時月亮周圍雲散開
         float cloud = smoothstep(cover, cover + 0.3, n) * smoothstep(-0.03, 0.28, d.y);
         float rim = smoothstep(cover, cover + 0.1, n) * (1.0 - smoothstep(cover + 0.1, cover + 0.32, n));
-        vec3 cDusk = mix(vec3(0.32, 0.14, 0.2), vec3(1.0, 0.55, 0.26), pow(sd, 4.0) * (1.0 - n2 * 0.6));
-        vec3 cTw = mix(vec3(0.1, 0.08, 0.15), vec3(0.85, 0.3, 0.15), pow(sd, 3.0) * after * (1.0 - n2 * 0.5));
-        vec3 cNight = mix(vec3(0.022, 0.028, 0.045), vec3(0.085, 0.1, 0.15), moonSky * (1.0 - n2 * 0.8))
+        vec3 cDusk = mix(${G3(0xc4608c)}, ${G3(0xffce80)}, clamp(pow(sd, 3.0) * (1.15 - n2 * 0.6), 0.0, 1.0));
+        vec3 cTw = mix(${G3(0x6a4aa8)}, ${G3(0xff7c5c)}, pow(sd, 3.0) * after * (1.0 - n2 * 0.5));
+        vec3 cNight = mix(${G3(0x34469a)}, ${G3(0x6f86d0)}, moonSky * (1.0 - n2 * 0.8))
           + vec3(0.6, 0.68, 0.88) * rim * (pow(mdc, 10.0) * 1.4 + 0.12) * uMoon;
-        vec3 cStorm = mix(vec3(0.05, 0.06, 0.09) + vec3(0.12, 0.14, 0.2) * n2, vec3(0.012, 0.015, 0.024) + vec3(0.03, 0.036, 0.055) * n2, t2);
+        vec3 cStorm = mix(mix(${G3(0x3c3878)}, ${G3(0x807cc4)}, n2), mix(${G3(0x26225c)}, ${G3(0x5a54ac)}, n2), t2);
         vec3 cCol = mix(mix(mix(cDusk, cTw, t1), cNight, t2), cStorm, s);
         col = mix(col, cCol, cloud * mix(0.75, 0.96, s));
 
@@ -154,7 +159,7 @@ function makeSky() {
         float bd = max(dot(d, uBoltDir), 0.0);
         col += vec3(0.62, 0.72, 1.0) * uBolt * (pow(bd, 30.0) * 1.2 + cloud * pow(bd, 4.0) * (0.6 + 0.4 * t2) + 0.08);
         // 雨幕：靠近地平線的灰紗
-        col = mix(col, mix(vec3(0.12, 0.15, 0.2), vec3(0.03, 0.04, 0.06), t2), s * smoothstep(0.3, 0.0, d.y) * 0.5);
+        col = mix(col, mix(${G3(0x7672bc)}, ${G3(0x5650a8)}, t2), s * smoothstep(0.3, 0.0, d.y) * 0.5);
         col *= 1.0 - uDark * 0.75;
         col += uFlash * smoothstep(0.0, 0.6, d.y + 0.2);
         if (d.y < 0.0) col *= 0.55;
@@ -218,13 +223,14 @@ const GRADE = {
         for (int i = 1; i < 10; i++) acc += texture2D(tDiffuse, vUv - dz * (float(i) / 9.0)).rgb;
         c = acc / 10.0;
       }
-      // 電影感調色：柔和的 S 曲線、暗部偏青、亮部偏暖、整體飽和度收斂（高光更收），黑位留一點空氣感
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.24);
+      // 調色：柔和的 S 曲線、暗部帶靛、亮部帶暖；灰的地方多拉一點飽和度（本來就鮮豔的不動），黑位留一點空氣感
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.2);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c *= mix(vec3(0.93, 0.99, 1.04), vec3(1.04, 1.0, 0.95), smoothstep(0.08, 0.65, l));
+      c *= mix(vec3(0.97, 0.98, 1.08), vec3(1.03, 1.0, 0.96), smoothstep(0.08, 0.65, l));
       float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(vec3(l2), c, 0.9 - 0.25 * smoothstep(0.6, 1.0, l2));
-      c = c * 0.97 + vec3(0.006, 0.008, 0.012);
+      float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+      c = max(vec3(0.0), mix(vec3(l2), c, 1.3 - 0.3 * smoothstep(0.1, 0.6, sat) - 0.2 * smoothstep(0.65, 1.0, l2)));
+      c = c * 0.97 + vec3(0.008, 0.008, 0.016);
       if (uRed > 0.0) {   // 萬花筒寫輪眼：世界變成血紅的單色（黑仍是黑，亮處變成血紅）
         float lr = dot(c, vec3(0.2126, 0.7152, 0.0722));
         float lc = smoothstep(0.03, 0.85, lr);                     // 拉高對比：暗的更暗、亮的變血紅
@@ -272,8 +278,8 @@ const SHAFTS = {
           acc += sm * smoothstep(0.4, 1.4, l) * decay;
           decay *= 0.93;
         }
-        float fall = smoothstep(1.3, 0.0, length((vUv - uLight) * vec2(uAspect, 1.0)));
-        c += acc * (1.0 / 24.0) * uColor * uK * fall * 3.5;
+        float fall = smoothstep(1.05, 0.0, length((vUv - uLight) * vec2(uAspect, 1.0)));
+        c += acc * (1.0 / 24.0) * uColor * uK * fall * fall * 1.7;   // 集中在光源附近：不要拉到棋盤上，黑子會被洗成褐色
       }
       gl_FragColor = vec4(c, 1.0);
     }`,
@@ -351,8 +357,8 @@ export function createScene(canvas) {
   const envGen = makeEnvironment(renderer);
   scene.environment = envGen.build().texture;
   scene.environmentIntensity = 0.7;
-  const fogDusk = new THREE.Color(0x5a3446), fogStorm = new THREE.Color(0x141a24);
-  const FOG = { tw: new THREE.Color(0x46344f), night: new THREE.Color(0x0c1220), moonlit: new THREE.Color(0x17223b), stormNight: new THREE.Color(0x090d15) };
+  const fogDusk = skyColor(0xd08c98), fogStorm = skyColor(0x6460b0);
+  const FOG = { tw: skyColor(0x8a68c4), night: skyColor(0x3858b8), moonlit: skyColor(0x4a72d0), stormNight: skyColor(0x4a469c) };   // 遠處是發亮的空氣，不是黑
   scene.fog = new THREE.FogExp2(fogDusk.clone(), 0.011);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 800);
@@ -391,8 +397,8 @@ export function createScene(canvas) {
   // 夜色用的顏色常數（每幀混色，不配置新物件）
   const LC = {
     sunHi: new THREE.Color(1, 0.69, 0.44), sunLow: new THREE.Color(1, 0.46, 0.24), afterglow: new THREE.Color(0.95, 0.42, 0.5), moon: new THREE.Color(0.6, 0.71, 1.0),
-    hemiSkyDusk: new THREE.Color(0xb0a8ff), hemiSkyTw: new THREE.Color(0x8c7fc0), hemiSkyNight: new THREE.Color(0x4f5f96), hemiGndDusk: new THREE.Color(0x2a1a14), hemiGndNight: new THREE.Color(0x0a0c15),
-    fillDusk: new THREE.Color(0xc8d4ff), fillNight: new THREE.Color(0x93a8ff), skyTw: new THREE.Color(0xc0a8e8), skyNight: new THREE.Color(0x7d93d8),
+    hemiSkyDusk: new THREE.Color(0xd2b0ff), hemiSkyTw: new THREE.Color(0xa58cff), hemiSkyNight: new THREE.Color(0x6684ff), hemiGndDusk: new THREE.Color(0x6a3a2c), hemiGndNight: new THREE.Color(0x2c2560),
+    fillDusk: new THREE.Color(0xffdcc0), fillNight: new THREE.Color(0x9fb4ff), skyTw: new THREE.Color(0xd2a8ff), skyNight: new THREE.Color(0x84a0ff),
   };
   const tmpA = new THREE.Color(), tmpB = new THREE.Color(), sunDir = SUN_DIR.clone(), keyDir = new THREE.Vector3();
 
@@ -505,20 +511,20 @@ export function createScene(canvas) {
     // 天光：太陽下山後天空仍亮，靠天光撐住岩壁的細節；深夜才真正暗下來
     hemi.color.copy(LC.hemiSkyDusk).lerp(LC.hemiSkyTw, t1).lerp(LC.hemiSkyNight, t2);
     hemi.groundColor.copy(LC.hemiGndDusk).lerp(LC.hemiGndNight, night);
-    hemi.intensity = (0.55 - s * 0.2) * (1 + 0.35 * t1 - 0.75 * t2) + 0.2 * moon;
+    hemi.intensity = (0.8 - s * 0.12) * (1 + 0.25 * t1 - 0.4 * t2) + 0.22 * moon;   // 只負責棋盤與棋子；風景另外靠 lively.js 的 uAir 提亮
     skyKey.color.copy(LC.skyTw).lerp(LC.skyNight, t2);
     skyKey.position.copy(SKY_AFTER).lerp(SKY_MOON, t2);
-    skyKey.intensity = (2.6 * t1 * (1 - key.sun) * (1 - 0.55 * t2) + 0.7 * t2 + 0.5 * moon) * (1 - 0.5 * s);
+    skyKey.intensity = (3.0 * t1 * (1 - key.sun) * (1 - 0.4 * t2) + 1.1 * t2 + 0.6 * moon) * (1 - 0.25 * s);
     fill.color.copy(LC.fillDusk).lerp(LC.fillNight, night);
-    fill.intensity = 0.55 - 0.12 * night;
-    rimL.intensity = rimR.intensity = 5 + 3 * night;
-    scene.environmentIntensity = 0.7 - 0.25 * t2 + 0.1 * moon;
+    fill.intensity = 0.72 - 0.1 * night;
+    rimL.intensity = rimR.intensity = 9 + 6 * night;
+    scene.environmentIntensity = 0.8 - 0.1 * t2 + 0.1 * moon;
     boltLight.intensity = flick * (3.2 + 1.5 * night);
     tmpA.copy(fogDusk).lerp(FOG.tw, t1).lerp(tmpB.copy(FOG.night).lerp(FOG.moonlit, moon), t2);
     scene.fog.color.copy(tmpA).lerp(tmpB.copy(fogStorm).lerp(FOG.stormNight, t2), s);
-    scene.fog.density = 0.0075 + s * 0.008 + night * 0.002;   // 峽谷在腳下 30 m，霧要薄一點才看得到谷底
-    grade.uniforms.uVignette.value = 0.42 + 0.1 * night;
-    rain.material.uniforms.uTint.value.setRGB(0.62, 0.7, 0.85).multiplyScalar(1 - 0.45 * t2);
+    scene.fog.density = 0.0056 + s * 0.0035 + night * 0.0008;   // 峽谷在腳下 30 m，霧要薄一點才看得到谷底
+    grade.uniforms.uVignette.value = 0.24 + 0.04 * night;
+    rain.material.uniforms.uTint.value.setRGB(0.66, 0.72, 1.0).multiplyScalar(1 - 0.15 * t2);
     maybeRebuildEnv();
     // 光束：主光是太陽還是月亮就跟著誰；光源在畫面外越遠越淡，暴雨時被雲遮住；萬花筒血紅時關掉
     {

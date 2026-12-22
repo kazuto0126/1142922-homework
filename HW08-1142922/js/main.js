@@ -260,6 +260,7 @@ function setWinrate(summary) {
   setWinrate.prev = blackWin;
   seal.setWin(blackWin);   // 法陣往佔上風那一方的顏色染過去
   board.setBias((0.5 - blackWin) * 2);
+  valley.lively.setLead((blackWin - 0.5) * 2);   // 領先的那一岸，天燈放得比較多
   return { prev, next: blackWin };
 }
 
@@ -550,7 +551,7 @@ $('btnUndo').onclick = async () => {
   updateCombo(true);
   setWinrate.prev = winHistory.at(-1)?.b;
   const b = setWinrate.prev ?? 0.5;
-  $('hudBar').style.width = `${(b * 100).toFixed(1)}%`; seal.setWin(b); board.setBias((0.5 - b) * 2);
+  $('hudBar').style.width = `${(b * 100).toFixed(1)}%`; seal.setWin(b); board.setBias((0.5 - b) * 2); valley.lively.setLead((b - 0.5) * 2);
   prevAtariKey = ''; prevKo = -1;
   busy = false;
   updateHud(); updateStorm(); updateRules();
