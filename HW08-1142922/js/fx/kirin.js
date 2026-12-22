@@ -19,7 +19,7 @@ export function electricMaterial() {
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
       void main(){
         float nl = length(vN);   // 沒有法線時（長度 0）不要 normalize 出 NaN，否則 bloom 會把整個畫面染黑
-        float fres = nl > 1e-4 ? 1.0 - abs(dot(vN / nl, normalize(vV))) : 0.5;
+        float fres = nl > 1e-4 ? max(0.0, 1.0 - abs(dot(vN / nl, normalize(vV)))) : 0.5;
         // 沿著身體往前竄的電流紋＋每 1/18 秒跳一次的閃爍
         float flow = n(vec2(vUv.x * 40.0 - uTime * 14.0, vUv.y * 6.0));
         float arcs = smoothstep(0.62, 0.95, n(vec2(vUv.x * 90.0 + floor(uTime * 18.0) * 7.0, vUv.y * 10.0)));

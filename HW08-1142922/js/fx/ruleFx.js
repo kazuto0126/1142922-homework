@@ -33,7 +33,7 @@ export function createRuleFx({ stage, board, particles }) {
     toneMapped: false, uniforms: { uTime: { value: 0 }, uBody: { value: RED.body }, uDeep: { value: tone(0x8a0418) }, uHot: { value: RED.hot } },
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `uniform float uTime; uniform vec3 uBody, uDeep, uHot; varying vec3 vW;
-      void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(cameraPosition - vW);                     // 切面：每一面一個亮度
+      void main(){ vec3 N = cross(dFdx(vW), dFdy(vW)), V = normalize(cameraPosition - vW); N *= inversesqrt(max(dot(N, N), 1e-30));   // 切面：每一面一個亮度（小到算不出方向時不能變成 NaN）
         float l = dot(N, normalize(vec3(-0.45, 0.75, 0.5))) * 0.5 + 0.5, sp = pow(max(dot(reflect(-V, N), normalize(vec3(-0.3, 1.0, 0.2))), 0.0), 12.0);
         vec3 col = mix(uDeep, uBody, smoothstep(0.15, 0.75, l)); col = mix(col, uHot, clamp(smoothstep(0.7, 1.0, l) * 0.6 + sp, 0.0, 1.0));
         gl_FragColor = vec4(col, 1.0); }`,

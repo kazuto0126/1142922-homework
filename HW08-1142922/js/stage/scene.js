@@ -26,6 +26,18 @@ import { sunElevation, keyLightMix } from '../core/staging.js';
   };
 }
 
+// ---- 法線不能是 NaN ----
+// three.js 的逐面打光（樹）和凹凸貼圖（岩壁、石像、棋盤側面）用相鄰像素的差值求法線。面小到只剩一個像素、或剛好側對鏡頭時，
+// 差值是 0，normalize 會算出 NaN；一個 NaN 像素經過泛光就會讓整個畫面黑掉一格。改成算不出方向時沿用原本的法線。
+{
+  const C = THREE.ShaderChunk, swap = (k, a, b) => { C[k] = C[k].replaceAll(a, b); };
+  C.common += '\nvec3 unitOr( vec3 v, vec3 other ) { float d = dot( v, v ); return d > 1e-30 && d < 1e30 ? v * inversesqrt( d ) : other; }\n';
+  swap('normal_fragment_begin', 'normalize( cross( fdx, fdy ) )', 'unitOr( cross( fdx, fdy ), vec3( 0.0, 0.0, 1.0 ) )');
+  swap('bumpmap_pars_fragment', 'normalize( dFdx( surf_pos.xyz ) )', 'unitOr( dFdx( surf_pos.xyz ), vec3( 0.0 ) )');
+  swap('bumpmap_pars_fragment', 'normalize( dFdy( surf_pos.xyz ) )', 'unitOr( dFdy( surf_pos.xyz ), vec3( 0.0 ) )');
+  swap('bumpmap_pars_fragment', 'normalize( abs( fDet ) * surf_norm - vGrad )', 'unitOr( abs( fDet ) * surf_norm - vGrad, surf_norm )');
+}
+
 // 鏡頭壓低一點：棋盤後方要看得到峽谷、石像、遠山與天空（棋盤浮在峽谷上空）
 // 注視點放在棋盤後上方：棋盤的俯角不變，但落在畫面下半，上半留給峽谷、瀑布、遠山與天空
 export const HOME = new THREE.Vector3(0, 13.2, 12.6);   // 俯角約 35°，棋盤看得清楚
@@ -79,7 +91,7 @@ function makeSky() {
         float t2 = smoothstep(0.45, 1.0, uNight);        // 藍調時刻 → 深夜
         float sunEl = uSun.y;
         vec2 dh = normalize(d.xz + 1e-5), sh = normalize(uSun.xz + 1e-5);
-        float sunward = pow(dot(dh, sh) * 0.5 + 0.5, 3.0);  // 太陽那一側的地平線
+        float sunward = pow(max(dot(dh, sh) * 0.5 + 0.5, 0.0), 3.0);  // 太陽那一側的地平線
         float md = dot(d, uMoonDir);
         float moonSky = uMoon * (1.0 - s * 0.7);
 
@@ -266,15 +278,16 @@ const SHAFTS = {
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uLight; uniform float uK, uAspect; uniform vec3 uColor, uRim[4]; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    vec3 look(vec2 p){ vec3 s = texture2D(tDiffuse, p).rgb; return dot(s, s) < 1e8 ? s : vec3(0.0); }   // 壞掉的像素（NaN、無限大）當成沒有光，才不會沿著光束拖出黑線
     void main(){
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 c = look(vUv);
       if (uK > 0.001) {
         vec2 d = (vUv - uLight) * (0.9 / 24.0);
         vec2 uv = vUv - d * hash(vUv * 731.0);
         float decay = 1.0; vec3 acc = vec3(0.0);
         for (int i = 0; i < 24; i++) {
           uv -= d;
-          vec3 sm = texture2D(tDiffuse, clamp(uv, 0.001, 0.999)).rgb;
+          vec3 sm = look(clamp(uv, 0.001, 0.999));
           float l = dot(sm, vec3(0.2126, 0.7152, 0.0722));
           acc += sm * smoothstep(0.4, 1.4, l) * decay;
           decay *= 0.93;
@@ -410,6 +423,10 @@ export function createScene(canvas) {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.26, 0.12, 1.85);   // 門檻要高過最亮的盤面石材（月夜約 1.7）：只有電流、火焰、月亮這些真正的高光會發光，棋盤不起霧
+  {   // 泛光會把一個壞掉的像素（NaN、無限大）擴散成整片全黑：取高光的時候先濾掉
+    const m = bloom.materialHighPassFilter, read = 'vec4 texel = texture2D( tDiffuse, vUv );';
+    m.fragmentShader = m.fragmentShader.replace(read, `${read} texel = dot( texel.rgb, texel.rgb ) < 1e8 ? texel : vec4( 0.0 );`);
+  }
   let bloomScale = 1;
   const bloomSetSize = bloom.setSize.bind(bloom);
   bloom.setSize = (w, h) => bloomSetSize(Math.max(2, Math.round(w * bloomScale)), Math.max(2, Math.round(h * bloomScale)));

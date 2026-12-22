@@ -29,7 +29,7 @@ function chidoriMaterial() {
     fragmentShader: `uniform float uTime, uPower; uniform vec3 uBounce; varying vec3 vN, vV, vL, vW; ${NOISE}
       void main(){
         vec3 N = normalize(vN), V = normalize(vV);
-        float fres = 1.0 - max(dot(N, V), 0.0);
+        float fres = 1.0 - clamp(dot(N, V), 0.0, 1.0);
         vec3 p = vL * 2.6 + vW * 1.7;
         float t = floor(uTime * 14.0);                       // 電流每 70ms 跳一次
         float n = n3(p + vec3(0.0, t * 1.7, t * 0.9)), m = n3(p * 2.1 - vec3(t * 0.6, 0.0, t));
@@ -67,7 +67,7 @@ function rasenganMaterial() {
     fragmentShader: `uniform float uTime, uPower; uniform vec3 uBounce, uDeep, uMid, uCore, uHot; varying vec3 vN, vV, vL, vW; ${NOISE}
       void main(){
         vec3 N = normalize(vN), V = normalize(vV);
-        float fres = 1.0 - max(dot(N, V), 0.0);
+        float fres = 1.0 - clamp(dot(N, V), 0.0, 1.0);
         vec3 p = normalize(vL);
         float a = atan(p.z, p.x), lat = p.y;
         // 風切：沿著球面陡斜纏繞的細線，被氣流切成一段一段前尖後拖的弧（不是整圈的線）

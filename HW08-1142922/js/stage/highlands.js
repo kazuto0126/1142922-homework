@@ -379,7 +379,7 @@ function makeGodRays() {
         }`,
       fragmentShader: `uniform vec3 uCol; uniform float uK, uTime, uSeed; varying vec2 vUv;
         void main(){
-          float across = exp(-pow((vUv.x - 0.5) * 3.2, 2.0));
+          float x = (vUv.x - 0.5) * 3.2, across = exp(-x * x);
           float along = smoothstep(0.0, 0.15, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
           float flick = 0.75 + 0.25 * sin(uTime * 0.35 + uSeed * 7.0 + vUv.y * 3.0);
           gl_FragColor = vec4(uCol * across * along * flick * uK * 0.035, 1.0);

@@ -146,7 +146,7 @@ function makeRiver() {
         float h0 = height(p), hx = height(p + vec2(e, 0.0)), hz = height(p + vec2(0.0, e));
         float amp = mix(0.55, 0.85, uStorm) / (1.0 + dist * 0.015);       // 遠處的細波看不清，法線收平（不會閃）
         vec3 N = normalize(vec3(-(hx - h0) / e * amp, 1.0, -(hz - h0) / e * amp));
-        float NV = max(dot(N, V), 0.0);
+        float NV = clamp(dot(N, V), 0.0, 1.0);   // 從正上方看時內積會因為誤差略大於 1：1 - NV 變負的，次方就是 NaN
         float F = 0.025 + 0.975 * pow(1.0 - NV, 5.0);
         // 反射：真的鏡像（崖壁、石像、天空、月亮），依法線擾動
         vec2 ruv = vRef.xy / vRef.w + N.xz * 0.06;
@@ -393,7 +393,7 @@ function upgradeStatueMaterial(mat, side) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { vec3 wn = inverseTransformDirection(normal, viewMatrix);                                     // 朝天的石面長一層青苔
     float lum = dot(diffuseColor.rgb, vec3(0.333)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.34, 0.1) * (0.35 + lum * 2.0), smoothstep(0.15, 0.7, wn.y) * 0.8); }
-  { float rim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+  { float rim = max(0.0, 1.0 - abs(dot(normal, normalize(vViewPosition))));
     totalEmissiveRadiance += uRim * pow(rim, 5.0) * uRimK; }`);
   };
   mat.customProgramCacheKey = () => 'statue-upgrade';

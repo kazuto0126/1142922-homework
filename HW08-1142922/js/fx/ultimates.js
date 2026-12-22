@@ -34,7 +34,7 @@ export function rasenCoreMat() {
     fragmentShader: `uniform float uTime, uK, uSpin; uniform vec3 uDeep, uBody, uHot, uWhite; varying vec3 vN, vV, vL; ${NOISE}
       void main(){
         vec3 N = normalize(vN), V = normalize(vV);
-        float face = abs(dot(N, V)), fres = 1.0 - face;
+        float face = min(abs(dot(N, V)), 1.0), fres = 1.0 - face;
         vec3 p = normalize(vL); float a = atan(p.z, p.x), lat = p.y;
         vec2 turn = mat2(cos(uSpin * 0.85), -sin(uSpin * 0.85), sin(uSpin * 0.85), cos(uSpin * 0.85)) * p.xz;   // 雜訊取在轉動的座標上（用角度取會在背面留一條接縫）
         float blade = 0.0;
@@ -68,7 +68,7 @@ export function rasenShellMat() {
         float streak = smoothstep(0.0, 0.03, u) * pow(1.0 - u, 14.0);
         vec2 turn = mat2(cos(uSpin), -sin(uSpin), sin(uSpin), cos(uSpin)) * p.xz;
         streak *= smoothstep(0.45, 0.75, n3(vec3(turn * 2.6, lat * 6.0 + uTime)));
-        float fres = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+        float fres = max(0.0, 1.0 - abs(dot(normalize(vN), normalize(vV))));
         float alpha = clamp(streak * 0.95 + pow(fres, 4.0) * 0.4, 0.0, 1.0) * uK;
         gl_FragColor = vec4(mix(uBody, mix(uHot, uWhite, streak), smoothstep(0.1, 0.8, streak)) * alpha, alpha);
       }`,
