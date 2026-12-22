@@ -2,30 +2,32 @@
 // 蛇形長身沿著一條飛行路徑前進、身體一路波動；頭部有雙角、張開的上下顎、發光的眼睛、頸後鬃刺；
 // 身旁不斷劈出細碎電弧，頭部帶一盞會照亮場景的雷光。
 import * as THREE from 'three';
+import { PAINT, tone, spark } from '../stage/paint.js';
 import { softDot } from '../stage/textures.js';
 
 const RINGS = 90, RADIAL = 12;
 
-export function electricMaterial(base = new THREE.Color(0.42, 0.36, 1.0)) {
+export function electricMaterial() {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uBase: { value: base } },
+    ...PAINT, side: THREE.DoubleSide, fog: false,   // 身體有自己的紫色，不是只把天空加亮（不然在亮的夜空前會變成一條白霧）
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uDeep: { value: tone(0x3a1bc4) }, uBody: { value: tone(0x8a5cff) }, uHot: { value: spark(0xf6f0ff) } },
     vertexShader: `varying vec2 vUv; varying vec3 vN, vV;
       void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
-    fragmentShader: `uniform float uTime, uK; uniform vec3 uBase; varying vec2 vUv; varying vec3 vN, vV;
+    fragmentShader: `uniform float uTime, uK; uniform vec3 uDeep, uBody, uHot; varying vec2 vUv; varying vec3 vN, vV;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
       void main(){
         float nl = length(vN);   // 沒有法線時（長度 0）不要 normalize 出 NaN，否則 bloom 會把整個畫面染黑
-        float fres = nl > 1e-4 ? 1.0 - abs(dot(vN / nl, normalize(vV))) : 0.5;
+        float fres = nl > 1e-4 ? max(0.0, 1.0 - abs(dot(vN / nl, normalize(vV)))) : 0.5;
         // 沿著身體往前竄的電流紋＋每 1/18 秒跳一次的閃爍
         float flow = n(vec2(vUv.x * 40.0 - uTime * 14.0, vUv.y * 6.0));
         float arcs = smoothstep(0.62, 0.95, n(vec2(vUv.x * 90.0 + floor(uTime * 18.0) * 7.0, vUv.y * 10.0)));
         float flick = 0.8 + 0.2 * h(vec2(floor(uTime * 24.0), 3.0));
-        vec3 c = uBase * (0.35 + fres * 1.5 + flow * 0.6) + vec3(0.85, 0.9, 1.0) * (arcs * 1.6 + pow(fres, 3.0) * 0.6);
-        float a = (0.28 + fres * 0.75 + arcs * 0.6) * uK * flick;
-        gl_FragColor = vec4(c * a, a);
+        vec3 c = mix(uDeep, uBody, clamp(flow * 0.8 + fres * 0.7 - 0.1, 0.0, 1.0));
+        c = mix(c, uHot, clamp(arcs * 0.95 + pow(fres, 3.0) * 0.6, 0.0, 1.0));
+        float a = clamp(0.62 + fres * 0.3 + arcs * 0.5, 0.0, 1.0) * uK * flick;
+        gl_FragColor = vec4(c * a, a * 0.94);
       }`,
   });
 }
@@ -77,8 +79,8 @@ export function createKirin(scene, curve, { size = 1.4, bodyLen = 0.38, borrowLi
   for (let k = 0; k < 6; k++) { const sp = cone(size * 0.18, size * (1.6 - k * 0.15)); sp.position.set(0, size * (0.9 - k * 0.05), -size * (1.0 + k * 0.55)); sp.rotation.x = -1.1; head.add(sp); }
   const eyeMat = new THREE.SpriteMaterial({ map: softDot(64), color: 0xe8f4ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
   const eyes = [-1, 1].map((s) => { const e = new THREE.Sprite(eyeMat); e.scale.setScalar(size * 0.9); e.position.set(s * size * 0.55, size * 0.45, size * 0.9); head.add(e); return e; });
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color: 0x7a66ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.6 }));
-  glow.scale.setScalar(size * 9); head.add(glow);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color: tone(0x6a3cf0), transparent: true, depthWrite: false, toneMapped: false, fog: false, opacity: 0.6 }));
+  glow.scale.setScalar(size * 9); glow.renderOrder = -1; head.add(glow);
   group.add(head);
   // 有 borrowLight 就借場景常駐的燈（燈數不變，所有材質不用重新編譯）；沒有才自己掛一顆
   const light = borrowLight ? borrowLight(head, { color: 0x8a7cff, distance: 60, decay: 1.6 }) : head.add(new THREE.PointLight(0x8a7cff, 0, 60, 1.6)).children.at(-1);

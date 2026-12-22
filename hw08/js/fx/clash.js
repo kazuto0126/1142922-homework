@@ -5,14 +5,12 @@ import * as THREE from 'three';
 import { BLACK } from '../go/board.js';
 import { BOARD_Y } from '../stage/board.js';
 import { tween, ease, wait } from '../stage/tween.js';
-import { softDot } from '../stage/textures.js';
 import { createCameraRig } from './camrig.js';
 import { createKirin } from './kirin.js';
-import { rasenCoreMat, rasenShellMat, windRingMat, intakeStream } from './ultimates.js';
+import { rasenCoreMat, rasenShellMat, rasenHaloMat, windRingMat, intakeStream } from './ultimates.js';
 
-export function createClash({ stage, board, particles, placeFx, valley }) {
+export function createClash({ stage, board, particles, placeFx, ruleFx, valley }) {
   const group = new THREE.Group(); stage.scene.add(group);
-  const tileGeo = new THREE.PlaneGeometry(1, 1); tileGeo.rotateX(-Math.PI / 2);
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
   /** 超大螺旋丸（沿用提子大招的材質） */
@@ -23,8 +21,8 @@ export function createClash({ stage, board, particles, placeFx, valley }) {
     shell.scale.setScalar(1.28);
     const rings = [0, 1, 2].map((k) => { const m = new THREE.Mesh(plane, windRingMat()); m.scale.setScalar(3.4 + k * 0.5); m.rotation.set(Math.PI / 2 + (k - 1) * 0.55, k * 0.9, 0); g.add(m); return m; });
     const intake = intakeStream(1000);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color: 0x3f9dff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }));
-    halo.scale.setScalar(5.5);
+    const halo = new THREE.Sprite(rasenHaloMat({ fog: false }));
+    halo.scale.setScalar(4.6); halo.renderOrder = 7; shell.renderOrder = 8; core.renderOrder = 8; intake.renderOrder = 9; for (const m of rings) m.renderOrder = 9;
     const light = stage.borrowLight(g, { color: 0x5fb8ff, distance: R * 18, decay: 1.8 });   // 借常駐的燈
     g.add(core, shell, intake, halo);
     const mats = [core.material, shell.material, ...rings.map((m) => m.material)];
@@ -181,25 +179,15 @@ export function createClash({ stage, board, particles, placeFx, valley }) {
       grade.uChroma.value = 0; grade.uImpact.value = 0;
     }
 
-    // 8) 光流席捲：逐格點亮雙方的目數（勝方較亮）
-    const tiles = [];
-    const n = board.n;
-    const order = [...Array(n * n).keys()].sort((a, b) => board.pos(a).length() - board.pos(b).length());
-    for (const i of order) {
-      if (!owner[i]) continue;
-      const isB = owner[i] > 0;
-      const m = new THREE.Mesh(tileGeo, new THREE.MeshBasicMaterial({ color: isB ? 0x8f7cff : 0xff8a1f, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-      m.position.copy(board.pos(i, BOARD_Y + 0.008)); m.scale.setScalar(board.cell * 0.9);
-      group.add(m); tiles.push({ m, d: board.pos(i).length(), mine: (isB && blackWins) || (!isB && !blackWins) });
-    }
+    // 8) 光流席捲：從中央往外，逐格把雙方的目數鑲成琺瑯（勝方的顏色比較實）
+    const dist = [...owner].map((o, i) => (o ? board.pos(i).length() : Infinity)), tint = new Float32Array(owner.length);
     await tween(1300, (k) => {
       const front = k * board.half * 1.6;
-      for (const t of tiles) t.m.material.opacity = t.d < front ? (t.mine ? 0.55 : 0.25) : 0;
+      for (let i = 0; i < tint.length; i++) if (dist[i] < front) tint[i] = owner[i] > 0 ? (blackWins ? 1 : 0.6) : (blackWins ? -0.6 : -1);
+      ruleFx.setTerritory(tint);
     });
     rig.release();   // 鏡頭停在俯瞰，接著由 verdict 打字、再送回原位
-    return {
-      clear() { for (const t of tiles) { group.remove(t.m); t.m.material.dispose(); } },
-    };
+    return { clear() { ruleFx.setTerritory(null); } };
   }
   return { play };
 }

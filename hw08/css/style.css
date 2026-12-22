@@ -378,3 +378,40 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .btn-tip p:empty { display: none; }
 .btn-tip .tip-note { font-size: clamp(17px, 1.6vw, 24px); color: #ffd88a; }
 @media (prefers-reduced-motion: reduce) { .btn-tip { transition: none; } }
+
+/* ---------- 一鍵展示 ---------- */
+/* 封面上的入口：比「開始對決」輕一階，細框、只有滑過時才亮起來 */
+.demo-btn { display: inline-flex; align-items: center; gap: 9px; margin-top: 14px; padding: 9px 20px 9px 16px; background: rgba(11, 14, 22, .55); border: 1px solid rgba(240, 200, 120, .55); border-radius: 999px; color: #f6e7c4;
+  font-size: 15px; font-weight: 700; letter-spacing: .14em; transition: background .2s, border-color .2s, box-shadow .2s, opacity .3s; }
+.demo-btn svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+.demo-btn small { font-size: 12px; font-weight: 400; letter-spacing: .06em; color: #cdbf9d; }
+.demo-btn:hover:not(:disabled) { background: rgba(60, 42, 14, .75); border-color: #ffd98a; box-shadow: 0 0 22px rgba(255, 200, 100, .35); }
+.demo-btn:disabled { opacity: .45; cursor: default; }
+
+/* 展示中：收起玩家的按鈕和提示，畫面留給演出 */
+body.demoing .hud-bottom, body.demoing .hud-orbit, body.demoing #toast, body.demoing #combo, body.demoing #btnTip { display: none; }
+.demo { position: fixed; inset: 0; z-index: 42; overflow: hidden; pointer-events: none; }
+.demo::before { content: ''; position: absolute; inset: auto 0 0; height: 32vh; background: linear-gradient(180deg, rgba(8, 10, 18, 0), rgba(8, 10, 18, .7) 60%, rgba(8, 10, 18, .88)); }
+.demo-cap { position: absolute; left: 50%; bottom: 66px; width: min(94vw, 1000px); text-align: center; opacity: 0; transform: translate(-50%, 14px); transition: opacity .16s, transform .16s; }
+.demo-cap.show { opacity: 1; transform: translate(-50%, 0); transition: opacity .35s, transform .45s cubic-bezier(.2, .8, .2, 1); }
+.demo-cap h2 { margin: 0; font: 900 clamp(26px, 3.3vw, 46px)/1.25 var(--serif); letter-spacing: .1em; color: #fff; text-shadow: 0 2px 0 rgba(8, 10, 18, .8), 0 0 24px rgba(143, 124, 255, .75); text-wrap: balance; }
+.demo-cap p { margin: 6px 0 0; font-size: clamp(15px, 1.45vw, 20px); letter-spacing: .05em; color: #e4e7f1; text-shadow: 0 1px 3px #080a12; text-wrap: balance; }
+.demo-cap em { font-style: normal; font-weight: 700; white-space: nowrap; }
+.demo-cap .jade { color: #4dffb0; } .demo-cap .amber { color: #ffd04a; } .demo-cap .blood { color: #ff6675; }
+.demo-bar { position: absolute; left: 16px; right: 66px; bottom: 16px; display: flex; align-items: center; gap: 16px; }
+.demo-exit { flex: none; height: 38px; padding: 0 16px; pointer-events: auto; background: rgba(11, 14, 22, .7); border: 1px solid var(--line); border-radius: 999px; font-size: 13px; letter-spacing: .1em; color: var(--text); }
+.demo-exit:hover { border-color: #fff; }
+.demo-track { flex: 1; display: flex; gap: 5px; }
+.demo-track i { flex: 1 1 0; height: 3px; border-radius: 2px; background: rgba(233, 236, 244, .22); overflow: hidden; }
+.demo-track b { display: block; height: 100%; background: linear-gradient(90deg, #b9a8ff, #ffd98a); transform: scaleX(0); transform-origin: 0 50%; }
+/* 換場的帷幕：斜切的黑漆板，兩側各一道金邊 */
+.demo-veil { position: absolute; inset: 0 -30vw; background: linear-gradient(100deg, #0b0a14, #1a1230 50%, #0b0a14); border: solid #e2b45a; border-width: 0 4px; box-shadow: 0 0 40px 6px rgba(255, 200, 100, .4); transform: translateX(-130%) skewX(-16deg); }
+.demo-veil.in { transform: skewX(-16deg); transition: transform .27s cubic-bezier(.5, 0, .7, .6); }
+.demo-veil.out { transform: translateX(130%) skewX(-16deg); transition: transform .36s cubic-bezier(.2, .5, .3, 1); }
+body.demo-leaving .demo { display: none; }   /* 中途離開：讓封面淡進來 */
+#demoEnd { z-index: 1; background: rgba(11, 14, 22, .35); }
+#demoEnd:not(.hidden) .result-card { animation: resultIn .7s cubic-bezier(.2, .9, .2, 1) both; border-color: rgba(154, 124, 255, .55); box-shadow: 0 0 60px -10px rgba(122, 92, 255, .7); }
+#demoEnd .start-btn { flex: 1 0 100%; }
+#demoEnd h2 { margin-bottom: 10px; color: #efeaff; text-shadow: 0 0 18px #8f7cff, 0 0 44px #5b3cff; }
+@media (max-width: 720px) { .demo-cap { bottom: 68px; } .demo-cap h2 { letter-spacing: .04em; } .demo-bar { gap: 10px; } .demo-exit { padding: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .demo-cap, #demoEnd .result-card { transition: none; animation: none; } }

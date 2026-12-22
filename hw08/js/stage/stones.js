@@ -7,7 +7,8 @@ import { BLACK, WHITE } from '../go/board.js';
 export const LAND_MS = 260;
 import { BOARD_Y } from './board.js';
 import { tween, ease } from './tween.js';
-import { softDot } from './textures.js';
+import { shadowDot, softDot } from './textures.js';
+import { PAINT, tone, spark } from './paint.js';
 
 const NOISE = `
   float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -23,12 +24,12 @@ const VERT = `varying vec3 vN; varying vec3 vV; varying vec3 vL; varying vec3 vW
 // 黑子（千鳥）：近乎全黑的球體，裡面竄著紫白色的高壓電流，外緣一圈紫色電光
 function chidoriMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPower: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uPower: { value: 1 }, uBounce: { value: new THREE.Color() } },
     vertexShader: VERT,
-    fragmentShader: `uniform float uTime, uPower; varying vec3 vN, vV, vL, vW; ${NOISE}
+    fragmentShader: `uniform float uTime, uPower; uniform vec3 uBounce; varying vec3 vN, vV, vL, vW; ${NOISE}
       void main(){
         vec3 N = normalize(vN), V = normalize(vV);
-        float fres = 1.0 - max(dot(N, V), 0.0);
+        float fres = 1.0 - clamp(dot(N, V), 0.0, 1.0);
         vec3 p = vL * 2.6 + vW * 1.7;
         float t = floor(uTime * 14.0);                       // 電流每 70ms 跳一次
         float n = n3(p + vec3(0.0, t * 1.7, t * 0.9)), m = n3(p * 2.1 - vec3(t * 0.6, 0.0, t));
@@ -50,6 +51,8 @@ function chidoriMaterial() {
           col += mix(core, violet, 0.55 + fl * 0.15) * ai * (0.3 / (fl * fl)) * flick * uPower * (1.0 - fres);
         }
         col += violet * pow(fres, 4.0) * 0.75 * (0.85 + 0.15 * flick);
+        // 盤面會發光：球的下緣映上一圈暖色
+        col += uBounce * smoothstep(0.15, -0.95, N.y) * (0.25 + 0.75 * fres);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -58,12 +61,13 @@ function chidoriMaterial() {
 // 白子（螺旋丸）：亮藍白的核心，外面一層高速旋轉、像刀刃一樣細的藍色風切線
 function rasenganMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPower: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uPower: { value: 1 }, uBounce: { value: new THREE.Color() },
+      uDeep: { value: tone(0x0b3cb8) }, uMid: { value: tone(0x1f7cf0) }, uCore: { value: tone(0x3ea2ff) }, uHot: { value: spark(0xf2faff) } },
     vertexShader: VERT,
-    fragmentShader: `uniform float uTime, uPower; varying vec3 vN, vV, vL, vW; ${NOISE}
+    fragmentShader: `uniform float uTime, uPower; uniform vec3 uBounce, uDeep, uMid, uCore, uHot; varying vec3 vN, vV, vL, vW; ${NOISE}
       void main(){
         vec3 N = normalize(vN), V = normalize(vV);
-        float fres = 1.0 - max(dot(N, V), 0.0);
+        float fres = 1.0 - clamp(dot(N, V), 0.0, 1.0);
         vec3 p = normalize(vL);
         float a = atan(p.z, p.x), lat = p.y;
         // 風切：沿著球面陡斜纏繞的細線，被氣流切成一段一段前尖後拖的弧（不是整圈的線）
@@ -78,11 +82,10 @@ function rasenganMaterial() {
           blade += line * seg * (1.0 - fb * 0.25);
         }
         blade *= smoothstep(0.98, 0.6, abs(lat));                                              // 兩極不畫，免得收成一點
-        float swirl = 0.5 + 0.5 * sin(a * 3.0 + lat * 6.0 - uTime * 9.0);
-        // 本體是深藍的旋渦，中心透出亮藍；白色只留給風切線與外緣
-        vec3 core = vec3(0.12, 0.42, 1.0), deep = vec3(0.01, 0.05, 0.26), mid = vec3(0.03, 0.2, 0.7);
-        vec3 col = mix(core, mix(deep, mid, swirl), smoothstep(0.0, 0.5, fres)) * 0.55;
-        col += vec3(0.75, 0.9, 1.0) * blade * 1.9 * uPower;
+        float swirl = 0.5 + 0.5 * sin(a * 3.0 + lat * 6.0 - uTime * 9.0) * smoothstep(1.0, 0.7, abs(lat));   // 兩極收掉，不然會擠成一個尖點
+        // 本體是深藍的旋渦，中心透出亮藍；白色只留給風切線與外緣。顏色和放大版的螺旋丸同一組，在淺色玉石上夠鮮明
+        vec3 col = mix(uCore, mix(uDeep, uMid, swirl), smoothstep(0.0, 0.5, fres)) * (0.7 + 0.3 * smoothstep(-0.8, 0.7, N.y));
+        col = mix(col, uHot, clamp(blade * 1.5 * uPower, 0.0, 1.0));
         // 半透明的旋風：往球裡看進去，還有幾層轉得更快的氣流，越靠中心越亮
         for (int l = 1; l <= 3; l++) {
           float fl = float(l);
@@ -91,10 +94,11 @@ function rasenganMaterial() {
           float ai = atan(pn.z, pn.x), li = pn.y;
           float ui = fract((ai + li * (5.0 + fl)) / 6.28318 * (2.0 + fl) - uTime * (1.4 + fl * 0.5));
           float bi = smoothstep(0.0, 0.05, ui) * pow(1.0 - ui, 10.0) * smoothstep(1.0, 0.25, ri);
-          col += mix(vec3(0.1, 0.4, 1.0), vec3(0.6, 0.85, 1.0), bi) * bi * (0.32 / fl) * uPower;
+          col += mix(uCore, uHot, bi) * bi * (0.3 / fl) * uPower;
         }
-        col += vec3(0.1, 0.45, 1.0) * exp(-dot(vL, vL) * 2.5) * 0.08 * (1.0 - fres);
-        col += vec3(0.18, 0.5, 1.0) * pow(fres, 3.5) * 0.7;
+        col = mix(col, uDeep * 0.7, pow(fres, 3.0) * 0.55);   // 外緣收一圈深藍：和盤面分得開，也更像一顆球
+        // 盤面會發光：球的下緣映上一圈暖色
+        col += uBounce * smoothstep(0.15, -0.95, N.y) * (0.25 + 0.75 * fres);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -103,17 +107,17 @@ function rasenganMaterial() {
 // 白子外圈的風刃環：幾道細長、銳利的弧，像被氣流割開的空氣
 function windRingMaterial() {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: { value: 0 } },
+    ...PAINT, side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uMid: { value: tone(0x1f7cf0) }, uHot: { value: spark(0xf2faff) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform float uTime; varying vec2 vUv;
+    fragmentShader: `uniform float uTime; uniform vec3 uMid, uHot; varying vec2 vUv;
       void main(){
         vec2 q = vUv - 0.5; float r = length(q) * 2.0, a = atan(q.y, q.x);
         float u = fract(a / 6.28318 * 4.0 + r * 0.9 - uTime * 1.9);
         float blade = smoothstep(0.0, 0.03, u) * pow(1.0 - u, 9.0);          // 前緣銳利、尾巴拖長
         float band = smoothstep(0.48, 0.62, r) * smoothstep(1.0, 0.74, r);
-        float alpha = blade * band * 0.85;
-        gl_FragColor = vec4(mix(vec3(0.25, 0.6, 1.0), vec3(0.85, 0.95, 1.0), blade) * alpha, alpha);
+        float alpha = blade * band * 0.8;
+        gl_FragColor = vec4(mix(uMid, uHot, blade * blade * 0.8) * alpha, alpha);
       }`,
   });
 }
@@ -125,7 +129,7 @@ export function createStones(stage, board) {
   const sphere = new THREE.SphereGeometry(1, 40, 28), ringGeo = new THREE.PlaneGeometry(1, 1);
   // 接觸陰影＋落在盤面上的光：讓棋子「坐」在石頭上，而不是浮著
   const padGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const shadowTex = softDot(128);
+  const shadowTex = shadowDot(128), glowTex = softDot(128);
   const glowB = new THREE.Color(0x8a5cff), glowW = new THREE.Color(0x3f8dff);
   ringGeo.rotateX(-Math.PI / 2);
   const stones = new Map();   // point → { group, color }
@@ -135,7 +139,7 @@ export function createStones(stage, board) {
   const ARC_STONES = 8, ARCS = 4, SEG = 7;
   const arcPos = new Float32Array(ARC_STONES * ARCS * SEG * 2 * 3);
   const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(arcPos, 3));
-  const arcs = new THREE.LineSegments(arcGeo, new THREE.LineBasicMaterial({ color: 0xc8a8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const arcs = new THREE.LineSegments(arcGeo, new THREE.LineBasicMaterial({ color: tone(0x8a4bff), transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false }));
   arcs.frustumCulled = false;
   root.add(arcs);
   let arcTimer = 0;
@@ -149,7 +153,7 @@ export function createStones(stage, board) {
         let px = c.x + Math.cos(th) * Math.sin(ph) * r, py = c.y + Math.cos(ph) * r, pz = c.z + Math.sin(th) * Math.sin(ph) * r;
         const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize();
         for (let sg = 0; sg < SEG; sg++) {
-          const step = r * (0.22 + Math.random() * 0.2);
+          const step = r * (0.1 + Math.random() * 0.12);   // 短短幾道貼著球跳，拉長了像頭髮
           const nx = px + dir.x * step + (Math.random() - 0.5) * r * 0.35, ny = py + dir.y * step + (Math.random() - 0.5) * r * 0.35, nz = pz + dir.z * step + (Math.random() - 0.5) * r * 0.35;
           arcPos.set([px, py, pz, nx, ny, nz], k); k += 6;
           px = nx; py = ny; pz = nz;
@@ -163,6 +167,8 @@ export function createStones(stage, board) {
 
   stage.onFrame((dt, t) => {
     matB.uniforms.uTime.value = t; matW.uniforms.uTime.value = t; matRing.uniforms.uTime.value = t;
+    const lit = board.glow;   // 盤面自己發的光有多亮（越夜越亮）
+    matB.uniforms.uBounce.value.setRGB(0.5, 0.32, 0.15).multiplyScalar(lit); matW.uniforms.uBounce.value.setRGB(0.34, 0.24, 0.16).multiplyScalar(lit);
     arcTimer -= dt;
     if (arcTimer <= 0) { arcTimer = 0.07; rebuildArcs(); }
     for (const s of stones.values()) {
@@ -171,7 +177,7 @@ export function createStones(stage, board) {
       const lift = Math.max(0, s.group.position.y - BOARD_Y), sc = s.group.scale.x || 1;
       s.shadow.position.y = s.glow.position.y = (BOARD_Y + 0.002 - s.group.position.y) / (s.group.scale.y || 1);
       const k = 1 / (1 + lift * 1.6);
-      s.shadow.material.opacity = 0.78 * k; s.shadow.scale.setScalar(s.radius * 2.5 * (1 + lift * 0.5) / sc);
+      s.shadow.material.opacity = 0.78 * k; s.shadow.scale.setScalar(s.radius * 3.1 * (1 + lift * 0.5) / sc);
       s.glow.material.opacity = (s.color === BLACK ? 0.2 : 0.24) * k * (0.85 + 0.15 * Math.sin(t * 9 + s.radius * 40 + s.group.position.x));
       s.glow.position.y += 0.001;
     }
@@ -191,9 +197,9 @@ export function createStones(stage, board) {
       ring.scale.setScalar(r * 3.0); ring.position.y = r * 0.88;
       g.add(ring);
     }
-    const shadow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowTex, transparent: true, opacity: 0.78, depthWrite: false }));
-    shadow.scale.setScalar(r * 2.5); shadow.renderOrder = 1;
-    const glow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: color === BLACK ? glowB : glowW, map: shadowTex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const shadow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: 0x120a10, alphaMap: shadowTex, transparent: true, opacity: 0.78, depthWrite: false }));
+    shadow.scale.setScalar(r * 3.1); shadow.renderOrder = 1;
+    const glow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: color === BLACK ? glowB : glowW, map: glowTex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     glow.scale.setScalar(r * 3.1); glow.renderOrder = 2;
     g.add(shadow, glow);
     g.position.copy(board.pos(i, BOARD_Y));

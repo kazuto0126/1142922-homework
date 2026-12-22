@@ -59,7 +59,7 @@ export function createBeams(stage) {
     q.setFromUnitVectors(up, dir);
     const want = stage.getQuality().godRays ? 1 : 0;
     on += (want - on) * Math.min(1, dt * 3);
-    const k = (key.sun * 0.15 + key.moon * 0.1) * (1 - storm * 0.9) * on;
+    const k = (key.sun * 0.09 + key.moon * 0.08) * (1 - storm * 0.9) * on;   // 棋盤上空只要淡淡的光柱，不蓋住棋子
     group.visible = k > 0.002;
     if (!group.visible) return;
     for (const b of beams) {

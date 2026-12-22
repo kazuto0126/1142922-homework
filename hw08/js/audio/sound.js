@@ -16,7 +16,7 @@ async function either(key, synthFn, opts) {
   synthFn();
 }
 
-let rainLevel = null, heartbeatTimer = 0;
+let rainLevel = null, heartbeatTimer = 0, starts = 0;
 
 /** 台詞對應（規格書 AUDIO_AND_VOICE_SPEC §4）：黑＝佐助（玩家）、白＝鳴人（電腦） */
 const LINES = {
@@ -33,13 +33,14 @@ export const sound = {
 
   /** 開始對決：「戦闘開始！」人聲（若有）＋太鼓；音樂與環境音淡入 */
   async start() {
+    const mine = ++starts;
     A.unlock();
     A.preload(Object.values(SFX));
     const spoke = await A.voice('battle_start', { delay: 0.2 });
     if (!(await A.playFile('sfx/taiko_start'))) S.taikoStart();
     A.startAmbience(S.waterfall);
     if (!rainLevel && A.getCtx()) rainLevel = S.rain(A.getBus('ambience'));
-    setTimeout(() => A.startMusic(), spoke ? 1800 : 1500);
+    setTimeout(() => { if (mine === starts) A.startMusic(); }, spoke ? 1800 : 1500);
   },
 
   place(color, pan = 0) {
@@ -105,5 +106,7 @@ export const sound = {
     A.setAmbienceLevel(1 + k * 0.1);
   },
 
-  stopMusic: A.stopMusic,
+  stopMusic(fade) { starts++; A.stopMusic(fade); },   // 音樂還沒響就離開的話，也不要之後才響
+  /** 演到一半離開：收掉還在播的音效與人聲，回傳恢復用的函式 */
+  hush: A.hush,
 };

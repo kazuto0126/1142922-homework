@@ -17,8 +17,8 @@ function valueNoise(size, cells, rand) {
 const cache = new Map();
 
 /** 風化花崗岩：{ map, bump, rough }。tint 為基底色（hex）。 */
-export function graniteTextures({ seed = 7, size = 512, tint = 0x6e6a63, repeat = 4, moss = 0.35 } = {}) {
-  const key = `${seed}|${size}|${tint}|${repeat}|${moss}`;
+export function graniteTextures({ seed = 7, size = 512, tint = 0x6e6a63, repeat = 4, moss = 0.35, crackK = 1 } = {}) {
+  const key = `${seed}|${size}|${tint}|${repeat}|${moss}|${crackK}`;
   if (cache.has(key)) return cache.get(key);
   const rand = rng(seed);
   const n1 = valueNoise(size, 8, rand), n2 = valueNoise(size, 32, rand), n3 = valueNoise(size, 96, rand), n4 = valueNoise(size, 5, rand);
@@ -29,7 +29,7 @@ export function graniteTextures({ seed = 7, size = 512, tint = 0x6e6a63, repeat 
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const a = n1(x, y), b = n2(x, y), c = n3(x, y), m = n4(x, y);
     const h = a * 0.5 + b * 0.32 + c * 0.18;
-    const crack = Math.max(0, 1 - Math.abs(n2(x * 0.7 + 31, y * 1.3) - 0.5) * 22);
+    const crack = crackK * Math.max(0, 1 - Math.abs(n2(x * 0.7 + 31, y * 1.3) - 0.5) * 22);   // 大片岩壁要關掉（crackK: 0）：亮起來之後，這種彎曲的裂紋看起來像拼圖
     const speck = c > 0.82 ? 0.25 : c < 0.15 ? -0.2 : 0;
     let lum = 0.55 + (h - 0.5) * 0.9 + speck * 0.5 - crack * 0.4;
     let r = base.r * lum, g = base.g * lum, bl = base.b * lum;
@@ -74,6 +74,23 @@ export function runeRingTexture(size = 1024) {
     x.restore();
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+/** 棋盤的資料貼圖：每個交叉點一個像素、兩個值（Shader 用 texelFetch 讀相鄰四點，自己內插出連成一片的圖形） */
+export function fieldTexture(n) {
+  const t = new THREE.DataTexture(new Float32Array(n * n * 2), n, n, THREE.RGFormat, THREE.FloatType); t.needsUpdate = true;
+  return t;
+}
+
+/** 接觸陰影（給 alphaMap 用）：alphaMap 讀的是綠色通道，所以要畫成不透明的黑底灰階漸層，不能拿 softDot（漸層只在透明度裡）來當 */
+export function shadowDot(size = 128) {
+  if (cache.has('shadow' + size)) return cache.get('shadow' + size);
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'), g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  for (const [at, v] of [[0, 1], [0.42, 0.96], [0.56, 0.72], [0.72, 0.34], [0.87, 0.09], [1, 0]]) { const k = Math.round(v * 255); g.addColorStop(at, `rgb(${k},${k},${k})`); }
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c); cache.set('shadow' + size, t);
   return t;
 }
 

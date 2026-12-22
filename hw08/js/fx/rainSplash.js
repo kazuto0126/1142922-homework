@@ -2,6 +2,7 @@
 // 位置、時間全部在 Shader 裡由亂數算出（CPU 每幀只更新兩個 uniform）。
 import * as THREE from 'three';
 import { BOARD_Y } from '../stage/board.js';
+import { PAINT } from '../stage/paint.js';
 import { wetness } from '../core/staging.js';
 
 const N = 150;
@@ -22,12 +23,13 @@ const VERT = `attribute vec2 aSeed; uniform float uTime, uAmount, uHalf;
   }`;
 const FRAG = `uniform vec3 uTint; varying vec2 vUv; varying float vPhase;
   void main(){
-    float r = length(vUv - 0.5) * 2.0;
+    vec2 q = (vUv - 0.5) * 2.0; float r = length(q), lit = 0.5 - 0.5 * q.y / max(r, 1e-3);     // 水面微微隆起：朝天光的那一側反光、背面是陰影
     float ring = smoothstep(0.12, 0.0, abs(r - 0.82)) * pow(1.0 - vPhase, 1.6);
     float ring2 = smoothstep(0.1, 0.0, abs(r - 0.5)) * pow(1.0 - vPhase, 2.5) * 0.5;
-    float drop = smoothstep(0.3, 0.0, r) * smoothstep(0.3, 0.0, vPhase) * 1.4;
-    float a = (ring + ring2 + drop) * 0.9;
-    gl_FragColor = vec4(uTint * a, 1.0);
+    float drop = smoothstep(0.3, 0.0, r) * smoothstep(0.3, 0.0, vPhase);
+    float wave = ring + ring2, a = clamp(wave * 0.7 + drop, 0.0, 1.0); if (a < 0.004) discard;
+    vec3 c = mix(vec3(0.03, 0.05, 0.16), uTint * 1.7, max(smoothstep(0.3, 0.75, lit), min(1.0, drop * 2.0)));
+    gl_FragColor = vec4(c * a, a);
   }`;
 
 export function createRainSplash({ stage, board }) {
@@ -40,10 +42,11 @@ export function createRainSplash({ stage, board }) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG,
     uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uHalf: { value: 4 }, uTint: { value: new THREE.Color(0.7, 0.8, 0.95) } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    ...PAINT,
   });
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.y = BOARD_Y + 0.03;   // 在地盤色塊之上 mesh.frustumCulled = false; mesh.renderOrder = 6;
+  mesh.position.y = BOARD_Y + 0.02; mesh.renderOrder = 3;   // 在地盤琺瑯之上、連線與氣點之下
+  mesh.frustumCulled = false;                                // 位置是在頂點著色器裡算的
   stage.scene.add(mesh);
   let wet = 0;
   stage.onFrame((dt, t, storm, w) => {

@@ -1,6 +1,7 @@
 // 粒子系統：一個大的 Points 緩衝區，CPU 更新位置（數量上限 6000，足夠所有特效同時使用）。
 import * as THREE from 'three';
 import { softDot } from '../stage/textures.js';
+import { PAINT, spark } from '../stage/paint.js';
 
 const MAX = 6000;
 
@@ -13,15 +14,15 @@ export function createParticles(stage) {
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
   geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
+    ...PAINT, vertexColors: true,   // 顏料式混色：亮的盤面、夕陽的天空前面也看得到粒子的顏色
     uniforms: { uMap: { value: softDot() } },
     vertexShader: `attribute float aSize; attribute float aAlpha; varying vec3 vC; varying float vA;
       void main(){ vC = color; vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * 300.0 / -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D uMap; varying vec3 vC; varying float vA;
-      void main(){ float a = texture2D(uMap, gl_PointCoord).a * vA; if (a < 0.003) discard; gl_FragColor = vec4(vC * a, a); }`,
+      void main(){ float a = texture2D(uMap, gl_PointCoord).a * vA; a *= a; if (a < 0.003) discard; gl_FragColor = vec4(vC * a, a * 0.8); }`,
   });
   const points = new THREE.Points(geo, mat);
-  points.frustumCulled = false;
+  points.frustumCulled = false; points.renderOrder = 9;
   stage.scene.add(points);
   let cursor = 0, scale = 1;
   const free = [];
@@ -55,7 +56,7 @@ export function createParticles(stage) {
      */
     burst(o) {
       const n = Math.max(1, Math.round((o.count || 40) * scale));
-      const c1 = new THREE.Color(o.color ?? 0xffffff), c2 = new THREE.Color(o.color2 ?? o.color ?? 0xffffff), tmp = new THREE.Color();
+      const c1 = spark(o.color ?? 0xffffff), c2 = spark(o.color2 ?? o.color ?? 0xffffff), tmp = new THREE.Color();
       for (let j = 0; j < n; j++) {
         const i = cursor; cursor = (cursor + 1) % MAX;
         const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);

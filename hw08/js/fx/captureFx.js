@@ -1,5 +1,5 @@
 // 提子演出：白＝巨大螺旋丸（ultimates.js）、黑＝萬花筒寫輪眼瞬間抹殺；規模隨提子數（一階 1 子、二階 2～3 子、三階 4 子以上）放大。
-// 二階加一個幻影；三階加兩個幻影、石像雙眼亮起、碎岩飛散。
+// 三階加石像雙眼亮起、碎岩飛散。被提的子最後化成玉色能量，飛進提子那一方的火炬（essence.js）。
 import * as THREE from 'three';
 import { BLACK } from '../go/board.js';
 import { BOARD_Y } from '../stage/board.js';
@@ -9,7 +9,7 @@ import { loadModel } from '../stage/models.js';
 import { createUltimates } from './ultimates.js';
 export { captureTier };
 
-export function createCaptureFx({ stage, board, stones, particles, placeFx, valley }) {
+export function createCaptureFx({ stage, board, stones, particles, placeFx, valley, essence }) {
   const group = new THREE.Group(); stage.scene.add(group);
   const ult = createUltimates({ stage, board, stones, particles, placeFx });
 
@@ -81,8 +81,9 @@ export function createCaptureFx({ stage, board, stones, particles, placeFx, vall
   /**
    * points：被提子的世界座標；indices：被提子的交叉點（棋子還留在盤上，由大招負責消滅）；side：提子的一方。
    * 白提子＝巨大螺旋丸；黑提子＝萬花筒寫輪眼瞬間抹殺。三階加石像亮眼、碎岩（不放人形幻影，只留招式本身）。
+   * onAbsorb：能量全部灌進火炬時呼叫。
    */
-  async function play(points, side, indices = []) {
+  async function play(points, side, indices = [], { onAbsorb } = {}) {
     const tier = captureTier(points.length);
     if (!tier) return 0;
     const c = centroid(points);
@@ -90,10 +91,13 @@ export function createCaptureFx({ stage, board, stones, particles, placeFx, vall
       valley.glowEyes(side === BLACK ? 'left' : 'right', 1);
       if (side === BLACK) for (let k = 0; k < 3; k++) setTimeout(() => stage.lightning(0.8), 300 + k * 260);
     }
-    if (side === BLACK) await ult.mangekyo(points, indices, tier);
-    else await ult.giantRasengan(points, indices, tier);
+    const release = (from, opt) => { essence.release(from, side, opt).then(() => onAbsorb?.(tier)); };
+    if (side === BLACK) await ult.mangekyo(points, indices, tier, release);
+    else await ult.giantRasengan(points, indices, tier, release);
     if (tier === 3) { debris(c); shatter(points, side); }
     return tier;
   }
-  return { play, /** 開發用 */ get debrisCount() { return flying.size; }, get debrisReady() { return !!rockProtos?.length; } };
+  /** 換場時：收掉還在飛的碎岩 */
+  function clear() { for (const r of flying) group.remove(r.m); flying.clear(); }
+  return { play, clear, /** 開發用 */ get debrisCount() { return flying.size; }, get debrisReady() { return !!rockProtos?.length; } };
 }
