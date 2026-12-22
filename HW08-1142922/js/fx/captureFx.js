@@ -97,5 +97,7 @@ export function createCaptureFx({ stage, board, stones, particles, placeFx, vall
     if (tier === 3) { debris(c); shatter(points, side); }
     return tier;
   }
-  return { play, /** 開發用 */ get debrisCount() { return flying.size; }, get debrisReady() { return !!rockProtos?.length; } };
+  /** 換場時：收掉還在飛的碎岩 */
+  function clear() { for (const r of flying) group.remove(r.m); flying.clear(); }
+  return { play, clear, /** 開發用 */ get debrisCount() { return flying.size; }, get debrisReady() { return !!rockProtos?.length; } };
 }

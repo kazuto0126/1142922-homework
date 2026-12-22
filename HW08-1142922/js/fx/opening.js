@@ -6,6 +6,7 @@
 //  4. 甩鏡到右側石像：雙眼亮橘光
 //  5. 螺旋上升：紫、橘兩道查克拉與鏡頭一起繞著懸浮石台盤旋而上，穿過漂浮碎岩
 //  6. 滑動變焦（dolly zoom）鎖定：拉高、背景扭曲後猛衝回棋盤上空，衝擊幀＋「對決」字卡，黑邊退場
+// 短版（short，約 6 秒，一鍵展示用）：跳過 3、4 兩尊石像，其他鏡頭快四分之一。
 import * as THREE from 'three';
 import { tween, ease, wait } from '../stage/tween.js';
 import { softDot } from '../stage/textures.js';
@@ -60,7 +61,7 @@ export function anamorphic(scene, at, color) {
   }).then(() => { scene.remove(g); g.children.forEach((m) => m.material.dispose()); });
 }
 
-export async function playOpening(stage, { valley, particles, placeFx } = {}) {
+export async function playOpening(stage, { valley, particles, placeFx, short = false } = {}) {
   const cam = stage.camera, ctl = stage.controls, grade = stage.grade.uniforms;
   stage.freeCamera(true);
   ctl.enabled = false;
@@ -74,7 +75,8 @@ export async function playOpening(stage, { valley, particles, placeFx } = {}) {
   const P = new THREE.Vector3(), T = new THREE.Vector3();
   const look = () => { cam.position.copy(P); ctl.target.copy(T); cam.lookAt(T); };
   /** 一個鏡頭：ms 毫秒內每幀呼叫 fn(k)；略過時立刻結束 */
-  const shot = (ms, fn, opts) => Promise.race([tween(ms, (k, raw) => { if (!skipped) { fn(k, raw); look(); } }, opts), skipP]);
+  const pace = short ? 0.8 : 1;
+  const shot = (ms, fn, opts) => Promise.race([tween(ms * pace, (k, raw) => { if (!skipped) { fn(k, raw); look(); } }, opts), skipP]);
 
   try {
     // 0) 破雲俯衝：從高空雲層上方猛衝下來，穿出雲層的瞬間急煞
@@ -114,36 +116,38 @@ export async function playOpening(stage, { valley, particles, placeFx } = {}) {
     if (skipped) throw 0;
     stage.shake(0.12);
 
-    // 3) 甩鏡到左側石像（佐助陣營）：從對岸半空仰拍
-    const headL = V(-STATUE_X, HEAD, SZ), headR = V(STATUE_X, HEAD, SZ);
-    const fromT = T.clone();
-    let stampedL = false;
-    await shot(1300, (k, raw) => {
-      const w = Math.min(1, raw / 0.17), wk = ease.outCubic ? ease.outCubic(w) : w;
-      lerpV(V(5, RIVER + 15, SZ + 19), V(7.5, RIVER + 13.5, SZ + 15), raw, P);   // 從峽谷對岸半空仰拍（太低會被崖緣擋住）
-      lerpV(fromT, headL, wk, T);
-      grade.uChroma.value = Math.sin(w * Math.PI) * 1.6;
-      stage.lens.roll = 0.12 * Math.sin(w * Math.PI) + 0.04 * raw;
-      stage.lens.fov = 1.05 - 0.12 * raw;                 // 慢慢推近石像的臉
-      if (!stampedL && raw > 0.2) { stampedL = true; valley?.glowEyes('left', 1); anamorphic(stage.scene, headL.clone().add(V(0, 1.2, 1.5)), 0x9a7cff); stage.flashSky(0x6a4cff, 500); stage.shake(0.06); particles?.burst({ at: headL.clone().add(V(0, 1, 2)), count: 160, speed: 7, up: 0.3, color: 0xd6ccff, color2: 0x7a5cff, size: 1.3, life: 0.9, drag: 0.2, gravity: 0 }); }
-    });
-    if (skipped) throw 0;
+    if (!short) {
+      // 3) 甩鏡到左側石像（佐助陣營）：從對岸半空仰拍
+      const headL = V(-STATUE_X, HEAD, SZ), headR = V(STATUE_X, HEAD, SZ);
+      const fromT = T.clone();
+      let stampedL = false;
+      await shot(1300, (k, raw) => {
+        const w = Math.min(1, raw / 0.17), wk = ease.outCubic ? ease.outCubic(w) : w;
+        lerpV(V(5, RIVER + 15, SZ + 19), V(7.5, RIVER + 13.5, SZ + 15), raw, P);   // 從峽谷對岸半空仰拍（太低會被崖緣擋住）
+        lerpV(fromT, headL, wk, T);
+        grade.uChroma.value = Math.sin(w * Math.PI) * 1.6;
+        stage.lens.roll = 0.12 * Math.sin(w * Math.PI) + 0.04 * raw;
+        stage.lens.fov = 1.05 - 0.12 * raw;                 // 慢慢推近石像的臉
+        if (!stampedL && raw > 0.2) { stampedL = true; valley?.glowEyes('left', 1); anamorphic(stage.scene, headL.clone().add(V(0, 1.2, 1.5)), 0x9a7cff); stage.flashSky(0x6a4cff, 500); stage.shake(0.06); particles?.burst({ at: headL.clone().add(V(0, 1, 2)), count: 160, speed: 7, up: 0.3, color: 0xd6ccff, color2: 0x7a5cff, size: 1.3, life: 0.9, drag: 0.2, gravity: 0 }); }
+      });
+      if (skipped) throw 0;
 
-    // 4) 甩鏡到右側石像（鳴人陣營）
-    const fromP = P.clone(), fromT2 = T.clone();
-    let stampedR = false;
-    await shot(1300, (k, raw) => {
-      const w = Math.min(1, raw / 0.2), wk = ease.outCubic ? ease.outCubic(w) : w;
-      lerpV(fromP, V(-7.5, RIVER + 13.5, SZ + 15), wk, P);
-      P.x -= 0.8 * raw; P.z -= 1.2 * raw;
-      lerpV(fromT2, headR, wk, T);
-      grade.uChroma.value = Math.sin(w * Math.PI) * 1.6;
-      stage.lens.roll = -0.12 * Math.sin(w * Math.PI) - 0.04 * raw;
-      stage.lens.fov = 1.0 - 0.1 * raw;
-      if (!stampedR && raw > 0.22) { stampedR = true; valley?.glowEyes('right', 1); anamorphic(stage.scene, headR.clone().add(V(0, 1.2, 1.5)), 0xff9a3a); stage.flashSky(0xff7a20, 500); stage.shake(0.06); particles?.burst({ at: headR.clone().add(V(0, 1, 2)), count: 160, speed: 7, up: 0.3, color: 0xffe2b8, color2: 0xff7a1a, size: 1.3, life: 0.9, drag: 0.2, gravity: 0 }); }
-    });
-    if (skipped) throw 0;
-    grade.uChroma.value = 0;
+      // 4) 甩鏡到右側石像（鳴人陣營）
+      const fromP = P.clone(), fromT2 = T.clone();
+      let stampedR = false;
+      await shot(1300, (k, raw) => {
+        const w = Math.min(1, raw / 0.2), wk = ease.outCubic ? ease.outCubic(w) : w;
+        lerpV(fromP, V(-7.5, RIVER + 13.5, SZ + 15), wk, P);
+        P.x -= 0.8 * raw; P.z -= 1.2 * raw;
+        lerpV(fromT2, headR, wk, T);
+        grade.uChroma.value = Math.sin(w * Math.PI) * 1.6;
+        stage.lens.roll = -0.12 * Math.sin(w * Math.PI) - 0.04 * raw;
+        stage.lens.fov = 1.0 - 0.1 * raw;
+        if (!stampedR && raw > 0.22) { stampedR = true; valley?.glowEyes('right', 1); anamorphic(stage.scene, headR.clone().add(V(0, 1.2, 1.5)), 0xff9a3a); stage.flashSky(0xff7a20, 500); stage.shake(0.06); particles?.burst({ at: headR.clone().add(V(0, 1, 2)), count: 160, speed: 7, up: 0.3, color: 0xffe2b8, color2: 0xff7a1a, size: 1.3, life: 0.9, drag: 0.2, gravity: 0 }); }
+      });
+      if (skipped) throw 0;
+      grade.uChroma.value = 0;
+    }
 
     // 5) 螺旋上升：從谷底繞著懸浮石台盤旋而上
     const sP = P.clone(), sT = T.clone();

@@ -26,6 +26,7 @@
     <h1 class="cover-logo"><img src="assets/cover/web/title_logo.webp" alt="終結谷之弈：宿命對決（FINAL VALLEY GO · FATEFUL CLASH）" width="1454" height="454"></h1>
     <div class="cover-content">
       <button id="startBtn" class="start-btn framed" disabled><svg class="frame" preserveAspectRatio="none" viewBox="0 0 260 56" aria-hidden="true"><path d="M14 4H246L256 14V42L246 52H14L4 42V14L14 4Z"/><path d="M18 9H72M188 9H242M18 47H72M188 47H242" opacity="0.55"/><path d="M10 28L17 22V34L10 28ZM250 28L243 22V34L250 28Z"/></svg><span>載入中</span></button>
+      <button id="demoBtn" class="demo-btn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5V18.5L18.5 12Z"/></svg><span>一鍵展示</span><small>約 1 分鐘</small></button>
     </div>
   </section>
 
@@ -74,6 +75,25 @@
       <div class="result-actions">
         <button class="start-btn" id="againBtn">再戰一局</button>
         <button class="ghost-btn" id="coverBtn">回到封面</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 一鍵展示：字幕、進度、結束鍵 -->
+  <section id="demo" class="demo hidden" aria-label="快速展示">
+    <i class="demo-veil" id="demoVeil" aria-hidden="true"></i>
+    <div class="demo-cap" id="demoCap" aria-live="polite"><h2 id="demoTitle"></h2><p id="demoText"></p></div>
+    <div class="demo-bar"><button class="demo-exit" id="demoExit">結束展示</button><div class="demo-track" id="demoTrack" aria-hidden="true"></div></div>
+  </section>
+  <section id="demoEnd" class="screen hidden">
+    <div class="result-card">
+      <p class="result-kicker">展示結束</p>
+      <h2>換你落子</h2>
+      <p class="result-detail">你執黑先下，電腦執白</p>
+      <div class="result-actions">
+        <button class="start-btn" id="demoPlay">開始對決</button>
+        <button class="ghost-btn" id="demoAgain">再看一次</button>
+        <button class="ghost-btn" id="demoCover">回到封面</button>
       </div>
     </div>
   </section>

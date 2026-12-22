@@ -81,14 +81,17 @@ export function createRuleTeach({ stage, board, particles }) {
     const mat = new THREE.SpriteMaterial({ map, color: INK, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 });
     const sp = new THREE.Sprite(mat); sp.renderOrder = 20;
     sp.scale.set(w, w * aspect, 1);
-    const p0 = at.clone(); sp.position.copy(p0); group.add(sp);
+    const p0 = at.clone(); sp.position.copy(p0); group.add(sp); floats.add(sp);
     return tween(ms, (k) => {
       const pop = k < 0.15 ? ease.outBack(k / 0.15) : 1;
       sp.scale.set(w * pop, w * aspect * pop, 1);
       sp.position.y = p0.y + rise * ease.outCubic(k);
-      mat.opacity = k < 0.12 ? k / 0.12 : k > 0.75 ? (1 - k) / 0.25 : 1;
-    }).then(() => { group.remove(sp); mat.dispose(); });   // 貼圖留在快取裡
+      mat.opacity = Math.min(k < 0.12 ? k / 0.12 : k > 0.75 ? (1 - k) / 0.25 : 1, floats.has(sp) ? 1 : Math.max(0, mat.opacity - 0.12));
+    }).then(() => { floats.delete(sp); group.remove(sp); mat.dispose(); });   // 貼圖留在快取裡
   }
+  const floats = new Set();
+  /** 讓還浮在半空的字馬上淡掉（大招的特寫鏡頭要開始了，不要擋在前面） */
+  const fadeLabels = () => floats.clear();
 
   // ---------- 氣 ----------
   const breath = createBreath({ stage, board });
@@ -159,5 +162,5 @@ export function createRuleTeach({ stage, board, particles }) {
   });
 
   function clear() { setEyes([]); hideLiberties(true); }
-  return { group, breath, label, showLiberties, hideLiberties, setEyes, aliveBurst, clear, COL };
+  return { group, breath, label, fadeLabels, showLiberties, hideLiberties, setEyes, aliveBurst, clear, COL };
 }

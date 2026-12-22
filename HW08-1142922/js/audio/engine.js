@@ -107,15 +107,35 @@ export async function voice(name, { delay = 0.15, cooldown = 15000, duckTo } = {
   return buf.duration + delay;
 }
 
-/** 依序播放幾句台詞：前一句講完（再隔 gap 秒）才接下一句 */
+let hushes = 0;
+/** 依序播放幾句台詞：前一句講完（再隔 gap 秒）才接下一句；中途被 hush() 就不接了 */
 export async function voiceChain(names, { delay = 0.15, gap = 0.12, duckTo } = {}) {
+  const mine = hushes;
   let d0 = delay;
   for (const n of names) {
+    if (mine !== hushes) return;
     const d = await voice(n, { delay: d0, cooldown: 4000, duckTo });
     if (!d) continue;
     await new Promise((r) => setTimeout(r, (d + gap) * 1000));
     d0 = 0;
   }
+}
+
+/**
+ * 收掉還在播的音效與人聲（演到一半離開時用）：舊的匯流排淡出後拆掉，換一條新的，先不出聲。
+ * 回傳 restore()：呼叫後音效、人聲恢復成使用者設定的音量。
+ */
+export function hush(fade = 0.3) {
+  hushes++;
+  if (!ctx) return () => {};
+  for (const k of ['sfx', 'voice']) {
+    const old = bus[k];
+    old.gain.cancelScheduledValues(ctx.currentTime); old.gain.setTargetAtTime(0, ctx.currentTime, fade / 3);
+    setTimeout(() => old.disconnect(), fade * 1000 + 100);
+    bus[k] = ctx.createGain(); bus[k].gain.value = 0; bus[k].connect(master);
+  }
+  voiceSrc = null;
+  return applyVolumes;
 }
 
 /** 音效出聲時讓環境音（雨、瀑布）短暫退開：to 是退到幾成、hold 秒後回來 */
@@ -158,13 +178,18 @@ async function loop(name, busName, fadeIn = 1.5) {
   return { src, g };
 }
 
+let musicOn = false;
 /** 背景音樂（只用伴奏音檔；沒有檔案就不播） */
 export async function startMusic(name = 'bgm/silhouette_inst') {
-  if (musicSrc) return;
+  if (musicOn) return;
+  musicOn = true;
   musicSrc = await loop(name, 'music');
+  if (!musicOn) { musicOn = true; stopMusic(0.1); }   // 還在解碼時就被叫停
 }
 export function stopMusic(fade = 1) {
-  if (!musicSrc || !ctx) return;
+  if (!musicOn || !ctx) return;
+  musicOn = false;
+  if (!musicSrc) return;
   const { src, g } = musicSrc; musicSrc = null;
   g.gain.setTargetAtTime(0, ctx.currentTime, fade / 3);
   setTimeout(() => { try { src.stop(); } catch { /* 已停 */ } }, fade * 1000 + 200);
