@@ -13,7 +13,7 @@ export async function warmupEffects({ stage, ruleFx, teach, n, board, extra = []
   // 1) 規則教學＆地盤：真的打開一次（之後立刻清掉），整組暫時移到台座底下看不到的地方
   const terr = new Float32Array(area); terr[0] = 1; terr[area - 1] = -1;
   ruleFx.setTerritory(terr);
-  teach.showLiberties([0, 1, 2]);
+  teach.showLiberties({ chain: [{ i: 0, step: 0 }], libs: [{ i: 1, step: 1 }] }, { hold: true, at: new THREE.Vector3(0, 1, 0) });
   teach.setEyes([{ i: 0, color: 1 }, { i: area - 1, color: 2 }]);
   teach.label('氣', new THREE.Vector3(0, 1, 0), { sub: '暖機', ms: 50 });
   ruleFx.setAtari([{ stones: [0], liberty: 1 }]);   // 叫吃的鎖定環＋倒三角
@@ -36,7 +36,7 @@ export async function warmupEffects({ stage, ruleFx, teach, n, board, extra = []
   const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]);
   dummy.add(new THREE.Sprite(builtins[0]), new THREE.Sprite(builtins[1]), new THREE.LineSegments(lineGeo, builtins[2]), new THREE.Mesh(plane, builtins[3]), new THREE.Mesh(plane, builtins[4]));
   stage.scene.add(dummy);
-  const groups = [ruleFx.group, teach.group, dummy];
+  const groups = [ruleFx.group, teach.group, teach.breath.group, dummy];
   const saved = groups.map((g) => g.position.y);
   groups.forEach((g) => { g.position.y -= 80; g.traverse((o) => { o.userData.__fc = o.frustumCulled; o.frustumCulled = false; }); });
   // 等一格讓 onFrame 把 uniform／屬性更新好，再用真正的後製流程畫一次

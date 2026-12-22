@@ -1,36 +1,13 @@
-// 3D 棋盤：石材盤面＋發光格線（9 路／13 路即時切換）、座標換算、點擊判定、游標預覽。
+// 3D 棋盤：透光玉石盤面（onyx.js）嵌在深色石座上（9 路／13 路即時切換）、座標換算、點擊判定、游標預覽。
 import * as THREE from 'three';
 import { graniteTextures } from './textures.js';
+import { createOnyx, RIM } from './onyx.js';
 import { wetness } from '../core/staging.js';
+import { vivid } from '../core/vivid.js';
 
 export const BOARD_Y = 0.36;          // 盤面高度（棋子底部）
 
 export function cellSize(n) { return n === 9 ? 0.92 : 0.68; }   // 盤面放大：9 路邊長約 8.5 m、13 路約 9 m（仍在石台內）
-
-/** 格線圖：glow 模式黑底白線（發光鑲嵌）；groove 模式白底、線條處是柔和的凹槽（凹凸貼圖，看起來是刻進石頭裡） */
-function gridTexture(n, px = 2048, mode = 'glow') {
-  const c = document.createElement('canvas'); c.width = c.height = px;
-  const x = c.getContext('2d');
-  const groove = mode === 'groove';
-  x.fillStyle = groove ? '#fff' : '#000'; x.fillRect(0, 0, px, px);
-  if (groove) x.filter = `blur(${px / 1100}px)`;
-  const margin = px * (0.6 / (n - 1 + 1.2)), step = (px - 2 * margin) / (n - 1);
-  x.strokeStyle = groove ? '#000' : '#fff'; x.lineCap = 'square';
-  for (let k = 0; k < n; k++) {
-    const w = (k === 0 || k === n - 1 ? px / 420 : px / 700) * (groove ? 2.2 : 1);
-    x.lineWidth = w;
-    x.beginPath(); x.moveTo(margin, margin + k * step); x.lineTo(px - margin, margin + k * step); x.stroke();
-    x.beginPath(); x.moveTo(margin + k * step, margin); x.lineTo(margin + k * step, px - margin); x.stroke();
-  }
-  const stars = n === 9 ? [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]] : [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]];
-  x.fillStyle = groove ? '#000' : '#fff';
-  for (const [a, b] of stars) { x.beginPath(); x.arc(margin + a * step, margin + b * step, px / (groove ? 120 : 160), 0, Math.PI * 2); x.fill(); }
-  // 外框的查克拉刻線
-  x.lineWidth = px / 900; x.globalAlpha = 0.6;
-  x.strokeRect(margin * 0.45, margin * 0.45, px - margin * 0.9, px - margin * 0.9);
-  const t = new THREE.CanvasTexture(c); if (!groove) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
-  return t;
-}
 
 /** 圓角倒角的石板（ExtrudeGeometry），上表面在 y = 0 */
 function slabGeometry(w, d, h, r = 0.14, bevel = 0.05) {
@@ -49,34 +26,24 @@ function slabGeometry(w, d, h, r = 0.14, bevel = 0.05) {
 export function createBoard(stage) {
   const root = new THREE.Group();
   stage.scene.add(root);
-  // 盤身：深色玄武岩，打磨過、帶一層薄薄的亮面（反射天色）；盤面同一塊石頭，格線是刻進去再嵌入微光
+  // 石座：深色玄武岩，打磨過、帶一層薄薄的亮面（反射天色），把中間會發光的玉石襯出來
   const stone = graniteTextures({ seed: 51, tint: 0x3b3940, repeat: 1, moss: 0.0 });
   const slabMat = new THREE.MeshPhysicalMaterial({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.25, roughnessMap: stone.rough, roughness: 0.62, metalness: 0.0,
     color: 0x5e5b63, clearcoat: 0.55, clearcoatRoughness: 0.3 });
-  const faceStone = graniteTextures({ seed: 53, tint: 0x45424b, repeat: 1, moss: 0.0 });
-  const gridMat = new THREE.MeshPhysicalMaterial({ map: faceStone.map, roughnessMap: faceStone.rough, roughness: 0.5, metalness: 0.0, color: 0x6a6670,
-    clearcoat: 0.5, clearcoatRoughness: 0.38, bumpScale: 2.2, emissive: 0xd8c8a0, emissiveIntensity: 0.2 });
-  const bronze = new THREE.MeshStandardMaterial({ color: 0xb08a55, metalness: 1, roughness: 0.34 });
-  let slab = null, face = null, barrier = null, frame = null, n = 9, cell = cellSize(9), half = 0;
+  const onyx = createOnyx(stage.renderer, { fine: (stage.getQuality?.().particles ?? 1) >= 0.7 });
+  let slab = null, face = null, barrier = null, n = 9, cell = cellSize(9), half = 0;
 
   function build(size) {
     n = size; cell = cellSize(n); half = (cell * (n - 1 + 1.2)) / 2;
-    if (slab) { root.remove(slab, face, barrier, frame); slab.geometry.dispose(); face.geometry.dispose(); barrier.geometry.dispose(); frame.traverse((o) => o.geometry?.dispose()); gridMat.emissiveMap?.dispose(); gridMat.bumpMap?.dispose(); }
-    const W = half * 2 + 0.3;
+    if (slab) { root.remove(slab, face, barrier); slab.geometry.dispose(); face.geometry.dispose(); barrier.geometry.dispose(); }
+    const E = half + RIM, W = E * 2 + 0.1;
     slab = new THREE.Mesh(slabGeometry(W, W, 0.36), slabMat);
     slab.position.y = BOARD_Y - 0.008; slab.castShadow = true; slab.receiveShadow = true;
-    gridMat.emissiveMap = gridTexture(n); gridMat.bumpMap = gridTexture(n, 2048, 'groove'); gridMat.needsUpdate = true;
-    // 盤面外圈的青銅鑲邊
-    frame = new THREE.Group();
-    const fw = 0.035, fh = 0.012, fo = half + 0.07;
-    for (const [sx, sz, lx, lz] of [[0, -fo, fo * 2 + fw, fw], [0, fo, fo * 2 + fw, fw], [-fo, 0, fw, fo * 2 - fw], [fo, 0, fw, fo * 2 - fw]]) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(lx, fh, lz), bronze);
-      b.position.set(sx, BOARD_Y - 0.01, sz); b.receiveShadow = true; frame.add(b);
-    }
-    face = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), gridMat);
-    face.rotation.x = -Math.PI / 2; face.position.y = BOARD_Y - 0.006; face.receiveShadow = true;
+    face = new THREE.Mesh(new THREE.PlaneGeometry(E * 2, E * 2).rotateX(-Math.PI / 2), onyx.material);
+    face.position.y = BOARD_Y - 0.004; face.receiveShadow = true;
+    onyx.setGrid(half, cell, n);
     // 結界光幕：盤面四周半透明的 Fresnel 光牆
-    const R = (half + 0.2) * Math.SQRT2, bgeo = new THREE.CylinderGeometry(R, R, 0.7, 4, 1, true);
+    const R = (E + 0.03) * Math.SQRT2, bgeo = new THREE.CylinderGeometry(R, R, 0.7, 4, 1, true);
     bgeo.rotateY(Math.PI / 4);
     barrier = new THREE.Mesh(bgeo, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -91,23 +58,30 @@ export function createBoard(stage) {
         }`,
     }));
     barrier.position.y = BOARD_Y + 0.15;
-    root.add(slab, face, barrier, frame);
+    root.add(slab, face, barrier);
   }
   build(9);
 
-  // 游標預覽（半透明圓盤）
-  const ghost = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshBasicMaterial({ color: 0x8f7cff, transparent: true, opacity: 0.0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
-  ghost.rotation.x = -Math.PI / 2;
+  // 游標預覽：這一手會落在哪裡（半透明的圓盤＋描邊，淺色玉石和琺瑯上都看得到）
+  const ghost = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, premultipliedAlpha: true, depthWrite: false, toneMapped: false,
+    uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uCol: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() } },
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xz * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uK, uTime; uniform vec3 uCol, uDeep; varying vec2 vP;
+      void main(){ float r = length(vP), aa = fwidth(r) + 1e-4, e = abs(r - 0.8);
+        float ring = 1.0 - smoothstep(0.06, 0.06 + aa, e), edge = 1.0 - smoothstep(0.1, 0.1 + aa, e), fill = (1.0 - smoothstep(0.78, 0.8, r)) * (0.42 + 0.3 * r * r);
+        float al = max(max(ring, edge * 0.85), fill) * uK * (0.9 + 0.1 * sin(uTime * 5.0));
+        if (al < 0.004) discard; vec3 col = ring > 0.01 || edge < 0.01 ? uCol : uDeep; col = mix(col, uDeep, edge * (1.0 - ring)); gl_FragColor = vec4(col * al, al); }`,
+  }));
+  ghost.renderOrder = 5;
   root.add(ghost);
 
   // 禁著點警示：整塊棋盤染紅（滑鼠停在禁著點上＝持續偏紅；按下去＝閃一下更紅再退回）
-  const base = { grid: gridMat.color.clone(), gridE: gridMat.emissive.clone(), gridEI: gridMat.emissiveIntensity, slab: slabMat.color.clone() };
-  const RED = { grid: new THREE.Color(0xc23440), gridE: new THREE.Color(0xff2a35), slab: new THREE.Color(0x8a2228) };
+  const base = slabMat.color.clone(), RED = new THREE.Color(0x8a2228);
   let danger = 0, dangerHold = 0, dangerFlash = 0;
   // 雨越大盤面越濕：石頭變深、表面變得像鏡子一樣反光（天光、閃電、棋子的光都會映在上面）
   let wet = 0;
-  const DRY = { slabR: slabMat.roughness, slabCC: slabMat.clearcoat, slabCCR: slabMat.clearcoatRoughness, gridR: gridMat.roughness, gridCC: gridMat.clearcoat, gridCCR: gridMat.clearcoatRoughness };
-  const wetCol = { grid: new THREE.Color(), slab: new THREE.Color() };
+  const DRY = { slabR: slabMat.roughness, slabCC: slabMat.clearcoat, slabCCR: slabMat.clearcoatRoughness, faceCC: onyx.material.clearcoat, faceCCR: onyx.material.clearcoatRoughness };
   // 紅色警示層：蓋在盤面上一層半透明的紅光（中間淡、邊緣濃），石材再暗也看得出變紅
   const dangerMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
@@ -121,23 +95,20 @@ export function createBoard(stage) {
   });
   const dangerPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dangerMat);
   dangerPlane.renderOrder = 2; dangerPlane.visible = false; root.add(dangerPlane);
-  stage.onFrame((dt, t, storm = 0) => {
+  stage.onFrame((dt, t, storm = 0, weather = null) => {
     const wantWet = wetness(storm);
     wet += (wantWet - wet) * Math.min(1, dt * (wantWet > wet ? 0.18 : 2));   // 慢慢淋濕；重新開局時很快變乾
     const lerp = (a, b) => a + (b - a) * wet;
     slabMat.roughness = lerp(DRY.slabR, 0.2); slabMat.clearcoat = lerp(DRY.slabCC, 1); slabMat.clearcoatRoughness = lerp(DRY.slabCCR, 0.04);
-    gridMat.roughness = lerp(DRY.gridR, 0.16); gridMat.clearcoat = lerp(DRY.gridCC, 1); gridMat.clearcoatRoughness = lerp(DRY.gridCCR, 0.035);
-    wetCol.grid.copy(base.grid).multiplyScalar(1 - 0.38 * wet); wetCol.slab.copy(base.slab).multiplyScalar(1 - 0.35 * wet);
+    onyx.material.clearcoat = lerp(DRY.faceCC, 0.9); onyx.material.clearcoatRoughness = lerp(DRY.faceCCR, 0.035);
     dangerFlash = Math.max(0, dangerFlash - dt * 1.6);
     const want = Math.max(dangerHold, dangerFlash);
     danger += (want - danger) * Math.min(1, dt * (want > danger ? 18 : 6));
     if (danger < 0.002) danger = 0;
     const k = danger * (0.9 + 0.1 * Math.sin(t * 14));   // 帶一點警報閃爍
-    gridMat.color.copy(wetCol.grid).lerp(RED.grid, k);
-    gridMat.emissive.copy(base.gridE).lerp(RED.gridE, k);
-    gridMat.emissiveIntensity = base.gridEI + k * 0.55;
-    slabMat.color.copy(wetCol.slab).lerp(RED.slab, k * 0.8);
-    dangerMat.uniforms.uK.value = k; dangerMat.uniforms.uTime.value = t;
+    onyx.update(dt, t, { night: weather?.night ?? 0, wet, danger: k });
+    slabMat.color.copy(base).multiplyScalar(1 - 0.35 * wet).lerp(RED, k * 0.8);
+    dangerMat.uniforms.uK.value = k; dangerMat.uniforms.uTime.value = t; ghost.material.uniforms.uTime.value = t;
     dangerPlane.visible = k > 0.003;
     if (dangerPlane.visible) { dangerPlane.position.set(0, BOARD_Y + 0.003, 0); dangerPlane.scale.set(half * 2, 1, half * 2); }
     barrier.material.uniforms.uTime.value = t;
@@ -178,14 +149,19 @@ export function createBoard(stage) {
       return z * n + x;
     },
     showGhost(i, color = 0x8f7cff) {
-      if (i < 0) { ghost.material.opacity = 0; return; }
-      ghost.position.copy(api.pos(i, BOARD_Y + 0.01)); ghost.scale.setScalar(cell / 0.74);
-      ghost.material.color.set(color); ghost.material.opacity = 0.35;
+      const u = ghost.material.uniforms;
+      if (i < 0) { u.uK.value = 0; return; }
+      ghost.position.copy(api.pos(i, BOARD_Y + 0.012)); ghost.scale.setScalar(cell * 0.92);
+      u.uCol.value.setRGB(...vivid(color), THREE.LinearSRGBColorSpace); u.uDeep.value.set(color).multiplyScalar(0.06); u.uK.value = 1;
     },
     setBias(b) { barrier.material.uniforms.uBias.value = b; },
     /** 禁著點警示：hold＝持續強度（0 關閉），flash()＝按到禁著點時閃一下 */
     setDanger(hold) { dangerHold = hold; },
-    dangerPlane,
+    dangerPlane, onyx,
+    /** 盤面自己發的光（0..1，越夜越亮） */
+    get glow() { return onyx.uniforms.uGlow.value; },
+    /** 玉石裡盪開一圈光（at：世界座標、hex：光的顏色） */
+    ripple(at, hex, k = 1) { onyx.ripple(at.x, at.z, hex, k); },
     flashDanger() { dangerFlash = 1; },
     pulse(k = 1) { barrier.material.uniforms.uPulse.value = Math.max(barrier.material.uniforms.uPulse.value, k); },
   };

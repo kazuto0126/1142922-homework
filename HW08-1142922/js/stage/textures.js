@@ -77,6 +77,23 @@ export function runeRingTexture(size = 1024) {
   return t;
 }
 
+/** 棋盤的資料貼圖：每個交叉點一個像素、兩個值（Shader 用 texelFetch 讀相鄰四點，自己內插出連成一片的圖形） */
+export function fieldTexture(n) {
+  const t = new THREE.DataTexture(new Float32Array(n * n * 2), n, n, THREE.RGFormat, THREE.FloatType); t.needsUpdate = true;
+  return t;
+}
+
+/** 接觸陰影（給 alphaMap 用）：alphaMap 讀的是綠色通道，所以要畫成不透明的黑底灰階漸層，不能拿 softDot（漸層只在透明度裡）來當 */
+export function shadowDot(size = 128) {
+  if (cache.has('shadow' + size)) return cache.get('shadow' + size);
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'), g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  for (const [at, v] of [[0, 1], [0.42, 0.96], [0.56, 0.72], [0.72, 0.34], [0.87, 0.09], [1, 0]]) { const k = Math.round(v * 255); g.addColorStop(at, `rgb(${k},${k},${k})`); }
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c); cache.set('shadow' + size, t);
+  return t;
+}
+
 /** 柔和圓點貼圖（粒子用） */
 export function softDot(size = 64) {
   if (cache.has('dot' + size)) return cache.get('dot' + size);

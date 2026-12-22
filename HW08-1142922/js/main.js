@@ -20,7 +20,7 @@ import { createEdgeFire } from './fx/edgeFire.js';
 import { createSealArray } from './fx/sealArray.js';
 import { createCornerPillars } from './fx/cornerPillars.js';
 import { createEssence } from './fx/essence.js';
-import { edgeOwners } from './go/links.js';
+import { chainSteps, edgeOwners } from './go/links.js';
 import { endgameHeat } from './core/staging.js';
 import { analyzeLife } from './go/life.js';
 import { createClash } from './fx/clash.js';
@@ -280,7 +280,7 @@ function updateStorm() {
   stage.setNight(nightLevel(game.moves.length, game.n));   // 每一手天色更暗一點
 }
 
-let prevAtariKey = '', prevKo = -1, leanSince = -99;
+let prevAtariKey = '', prevKo = -1, leanSince = -99, dropAt = -1e9;   // dropAt：最近一顆子開始落下的時刻
 function updateRules() {
   const at = findAtari(game.board);
   ruleFx.setAtari(at);
@@ -302,7 +302,7 @@ function updateRules() {
   prevKo = ko;
   ruleFx.setKo(ko);
   if (auraOn) ai.ownership(game).then((o) => ruleFx.setAura(true, o));
-  links.update(game.over ? null : game.board);
+  links.update(game.over ? null : game.board, Math.max(0, dropAt + LAND_MS + 20 - performance.now()));   // 剛落下的子：等它著地才連上
   updateForbidden();
   updateTerritory();
   updateLife();
@@ -368,16 +368,13 @@ async function applyMove(move, color) {
     updateRules();
     return 0;
   }
-  stones.add(move, color);
+  stones.add(move, color); dropAt = performance.now();
   { const at = board.pos(move, BOARD_Y); setTimeout(() => camFeel.push(at, color === HUMAN ? 0.065 : 0.05), LAND_MS - 140); }   // 推鏡的最高點對齊落地衝擊
   const fx = placeFx.play(move, color);
-  // 氣：剛下的這塊棋還有幾口氣，氣點冒出綠光
+  // 氣：一道光從剛下的子沿著整塊棋跑過去，描出輪廓、點亮每一口氣
   if (game.board.stones[move]) {
-    const lp = game.board.libPoints(move);
-    setTimeout(() => {
-      teach.showLiberties(lp, { ms: 1900 });
-      teach.label(`氣 ×${lp.length}`, board.pos(move, BOARD_Y + 0.9), { color: 0x8dffc4, size: 0.75, ms: 1500, rise: 0.5 });
-    }, LAND_MS + 60);
+    const b = game.board, steps = chainSteps(b, move);
+    setTimeout(() => { teach.showLiberties(steps, { ms: 2600, at: board.pos(move, BOARD_Y + 0.9) }); links.wave(steps); }, LAND_MS + 60);
   }
   sound.place(color, panOf(move));
   let capFx = Promise.resolve();
@@ -460,13 +457,20 @@ canvas.addEventListener('pointerup', (e) => {
   down = null;
   if (moved > 6 || !game) return;
   const i = board.pick(e.clientX, e.clientY);
-  if (i >= 0) humanMove(i);
+  if (i >= 0 && game.board.stones[i] && !game.over) showChain(i, { ms: 2600 });   // 點棋子：看它那塊棋有幾口氣（觸控螢幕沒有滑鼠停留）
+  else if (i >= 0) humanMove(i);
 });
-let hoverKey = '', hoverBad = false;
+let hoverKey = '', hoverBad = false, libKey = '';
+/** 秀出 i 這顆子所在的整塊棋：相連的線亮過一輪，所有的氣冒出來 */
+function showChain(i, opts) {
+  const steps = chainSteps(game.board, i);
+  teach.showLiberties(steps, { at: board.pos(i, BOARD_Y + 0.9), ...opts }); links.wave(steps);
+}
 canvas.addEventListener('pointermove', (e) => {
   const i = game && !game.over && !e.buttons ? board.pick(e.clientX, e.clientY) : -1;   // 一次事件只算一次落點
   if (game && !game.over && !e.buttons) {   // 滑鼠停在棋上：顯示那塊棋的氣
-    if (i >= 0 && game.board.stones[i]) teach.showLiberties(game.board.libPoints(i), { hold: true }); else teach.hideLiberties();
+    const key = i >= 0 && game.board.stones[i] ? `${i}:${game.moves.length}` : '';
+    if (key !== libKey) { libKey = key; if (key) showChain(i, { hold: true }); else teach.hideLiberties(); }
   }
   if (!game || game.over || busy || aiThinking || game.toPlay !== HUMAN || e.buttons) { board.showGhost(-1); board.setDanger(0); return; }
   const empty = i >= 0 && game.board.stones[i] === 0;

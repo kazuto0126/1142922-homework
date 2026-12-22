@@ -7,7 +7,7 @@ import { BLACK, WHITE } from '../go/board.js';
 export const LAND_MS = 260;
 import { BOARD_Y } from './board.js';
 import { tween, ease } from './tween.js';
-import { softDot } from './textures.js';
+import { shadowDot, softDot } from './textures.js';
 
 const NOISE = `
   float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -23,9 +23,9 @@ const VERT = `varying vec3 vN; varying vec3 vV; varying vec3 vL; varying vec3 vW
 // 黑子（千鳥）：近乎全黑的球體，裡面竄著紫白色的高壓電流，外緣一圈紫色電光
 function chidoriMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPower: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uPower: { value: 1 }, uBounce: { value: new THREE.Color() } },
     vertexShader: VERT,
-    fragmentShader: `uniform float uTime, uPower; varying vec3 vN, vV, vL, vW; ${NOISE}
+    fragmentShader: `uniform float uTime, uPower; uniform vec3 uBounce; varying vec3 vN, vV, vL, vW; ${NOISE}
       void main(){
         vec3 N = normalize(vN), V = normalize(vV);
         float fres = 1.0 - max(dot(N, V), 0.0);
@@ -50,6 +50,8 @@ function chidoriMaterial() {
           col += mix(core, violet, 0.55 + fl * 0.15) * ai * (0.3 / (fl * fl)) * flick * uPower * (1.0 - fres);
         }
         col += violet * pow(fres, 4.0) * 0.75 * (0.85 + 0.15 * flick);
+        // 盤面會發光：球的下緣映上一圈暖色
+        col += uBounce * smoothstep(0.15, -0.95, N.y) * (0.25 + 0.75 * fres);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -58,9 +60,9 @@ function chidoriMaterial() {
 // 白子（螺旋丸）：亮藍白的核心，外面一層高速旋轉、像刀刃一樣細的藍色風切線
 function rasenganMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPower: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uPower: { value: 1 }, uBounce: { value: new THREE.Color() } },
     vertexShader: VERT,
-    fragmentShader: `uniform float uTime, uPower; varying vec3 vN, vV, vL, vW; ${NOISE}
+    fragmentShader: `uniform float uTime, uPower; uniform vec3 uBounce; varying vec3 vN, vV, vL, vW; ${NOISE}
       void main(){
         vec3 N = normalize(vN), V = normalize(vV);
         float fres = 1.0 - max(dot(N, V), 0.0);
@@ -95,6 +97,8 @@ function rasenganMaterial() {
         }
         col += vec3(0.1, 0.45, 1.0) * exp(-dot(vL, vL) * 2.5) * 0.08 * (1.0 - fres);
         col += vec3(0.18, 0.5, 1.0) * pow(fres, 3.5) * 0.7;
+        // 盤面會發光：球的下緣映上一圈暖色
+        col += uBounce * smoothstep(0.15, -0.95, N.y) * (0.25 + 0.75 * fres);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -125,7 +129,7 @@ export function createStones(stage, board) {
   const sphere = new THREE.SphereGeometry(1, 40, 28), ringGeo = new THREE.PlaneGeometry(1, 1);
   // 接觸陰影＋落在盤面上的光：讓棋子「坐」在石頭上，而不是浮著
   const padGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const shadowTex = softDot(128);
+  const shadowTex = shadowDot(128), glowTex = softDot(128);
   const glowB = new THREE.Color(0x8a5cff), glowW = new THREE.Color(0x3f8dff);
   ringGeo.rotateX(-Math.PI / 2);
   const stones = new Map();   // point → { group, color }
@@ -163,6 +167,8 @@ export function createStones(stage, board) {
 
   stage.onFrame((dt, t) => {
     matB.uniforms.uTime.value = t; matW.uniforms.uTime.value = t; matRing.uniforms.uTime.value = t;
+    const lit = board.glow;   // 盤面自己發的光有多亮（越夜越亮）
+    matB.uniforms.uBounce.value.setRGB(0.5, 0.32, 0.15).multiplyScalar(lit); matW.uniforms.uBounce.value.setRGB(0.34, 0.24, 0.16).multiplyScalar(lit);
     arcTimer -= dt;
     if (arcTimer <= 0) { arcTimer = 0.07; rebuildArcs(); }
     for (const s of stones.values()) {
@@ -171,7 +177,7 @@ export function createStones(stage, board) {
       const lift = Math.max(0, s.group.position.y - BOARD_Y), sc = s.group.scale.x || 1;
       s.shadow.position.y = s.glow.position.y = (BOARD_Y + 0.002 - s.group.position.y) / (s.group.scale.y || 1);
       const k = 1 / (1 + lift * 1.6);
-      s.shadow.material.opacity = 0.78 * k; s.shadow.scale.setScalar(s.radius * 2.5 * (1 + lift * 0.5) / sc);
+      s.shadow.material.opacity = 0.78 * k; s.shadow.scale.setScalar(s.radius * 3.1 * (1 + lift * 0.5) / sc);
       s.glow.material.opacity = (s.color === BLACK ? 0.2 : 0.24) * k * (0.85 + 0.15 * Math.sin(t * 9 + s.radius * 40 + s.group.position.x));
       s.glow.position.y += 0.001;
     }
@@ -191,9 +197,9 @@ export function createStones(stage, board) {
       ring.scale.setScalar(r * 3.0); ring.position.y = r * 0.88;
       g.add(ring);
     }
-    const shadow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowTex, transparent: true, opacity: 0.78, depthWrite: false }));
-    shadow.scale.setScalar(r * 2.5); shadow.renderOrder = 1;
-    const glow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: color === BLACK ? glowB : glowW, map: shadowTex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const shadow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: 0x120a10, alphaMap: shadowTex, transparent: true, opacity: 0.78, depthWrite: false }));
+    shadow.scale.setScalar(r * 3.1); shadow.renderOrder = 1;
+    const glow = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: color === BLACK ? glowB : glowW, map: glowTex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     glow.scale.setScalar(r * 3.1); glow.renderOrder = 2;
     g.add(shadow, glow);
     g.position.copy(board.pos(i, BOARD_Y));
