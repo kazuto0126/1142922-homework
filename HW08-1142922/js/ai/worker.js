@@ -100,6 +100,7 @@ self.onmessage = async (e) => {
       timeMs: thinking ? msg.timeMs : 1e9,
       maxVisits: msg.maxVisits || (thinking ? 1e9 : 20000),
       minVisits: thinking ? (msg.minVisits || 0) : 0,
+      batch: thinking ? undefined : Math.max(1, poolSize >> 1),   // 玩家在想的時候只用一半的 Worker
       earlyStop: thinking && !!msg.earlyStop,
       targetVisits: msg.targetVisits,
       friendlyPass: thinking && !!msg.friendlyPass,

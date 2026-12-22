@@ -125,7 +125,7 @@ function makeLanterns() {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `uniform sampler2D uMap; uniform float uK; uniform vec3 uL, uR; varying vec2 vUv; varying float vS, vShow, vFlick;
-      void main(){ float a = texture2D(uMap, vUv).a; gl_FragColor = vec4(mix(uL, uR, vS) * a * a * 0.42 * vShow * vFlick * uK, 1.0); }`,
+      void main(){ float a = texture2D(uMap, vUv).a; a *= a * 0.42 * vShow * vFlick * uK; if (a < 0.001) discard; gl_FragColor = vec4(mix(uL, uR, vS) * a, 1.0); }`,
   });
   const g = new THREE.Group();
   const body = new THREE.Mesh(instanced(new THREE.LatheGeometry(prof, 14), attrs, N), paper);

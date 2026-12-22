@@ -5,10 +5,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { EXPOSURE, vivid } from '../core/vivid.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { updateTweens, tween, ease, tweenCount } from './tween.js';
 import { sunElevation, keyLightMix } from '../core/staging.js';
+import { ORDER } from '../core/drawOrder.js';
 
 // ---- 著色器只編譯一次 ----
 // 特效（衝擊環、光柱、風漏斗、電弧…）每次用完就把材質 dispose；three.js 會連帶刪掉編譯好的程式，
@@ -38,6 +38,15 @@ import { sunElevation, keyLightMix } from '../core/staging.js';
   swap('bumpmap_pars_fragment', 'normalize( abs( fDet ) * surf_norm - vGrad )', 'unitOr( abs( fDet ) * surf_norm - vGrad, surf_norm )');
 }
 
+// ---- 沒亮的燈不要算 ----
+// 閃電、大招的燈平常亮度是 0，陣營光也照不到遠處的山谷，但 three.js 照樣替每個像素算完整的反光，再乘上 0。
+// 先看這盞燈照不照得到這個像素，照不到就跳過：畫面完全一樣，10 盞燈的山谷只剩兩、三盞要算。
+{
+  const C = THREE.ShaderChunk, call = 'RE_Direct( directLight,';
+  C.lights_fragment_begin = C.lights_fragment_begin.replaceAll(call, `if ( directLight.visible ) ${call}`);
+  C.lights_pars_begin = C.lights_pars_begin.replace(/(void getDirectionalLightInfo[\s\S]*?light\.visible = )true;/, '$1( light.color != vec3( 0.0 ) );');
+}
+
 // 鏡頭壓低一點：棋盤後方要看得到峽谷、石像、遠山與天空（棋盤浮在峽谷上空）
 // 注視點放在棋盤後上方：棋盤的俯角不變，但落在畫面下半，上半留給峽谷、瀑布、遠山與天空
 export const HOME = new THREE.Vector3(0, 13.2, 12.6);   // 俯角約 35°，棋盤看得清楚
@@ -58,7 +67,8 @@ function makeSky() {
     uniforms: { uTime: { value: 0 }, uStorm: { value: 0 }, uNight: { value: 0 }, uMoon: { value: 0 },
       uSun: { value: SUN_DIR.clone() }, uMoonDir: { value: MOON_DIR.clone() }, uBolt: { value: 0 },
       uBoltDir: { value: new THREE.Vector3(-0.4, 0.5, -0.8).normalize() }, uFlash: { value: new THREE.Vector3() }, uDark: { value: 0 } },
-    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    // 深度推到無限遠：天空最後才畫（core/drawOrder.js），前面已經有東西的像素整個跳過
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
     fragmentShader: `
       varying vec3 vDir;
       uniform float uTime, uStorm, uBolt, uDark, uNight, uMoon;
@@ -218,23 +228,31 @@ function makeEnvironment(renderer) {
   return { build };
 }
 
+// 最後一關：疊上泛光、色調映射、調色，一次畫到螢幕（分成三次全螢幕處理的話，內建顯示卡光搬資料就要一兩毫秒）
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.42 }, uGrain: { value: 0.028 }, uChroma: { value: 0 }, uImpact: { value: 0 }, uImpactTint: { value: new THREE.Color(1, 1, 1) }, uRed: { value: 0 },
+  uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, uBloom: { value: 1 }, toneMappingExposure: { value: EXPOSURE }, uTime: { value: 0 }, uVignette: { value: 0.42 }, uGrain: { value: 0.028 }, uChroma: { value: 0 }, uImpact: { value: 0 }, uImpactTint: { value: new THREE.Color(1, 1, 1) }, uRed: { value: 0 },
     uZoom: { value: 0 }, uZoomC: { value: new THREE.Vector2(0.5, 0.5) }, uLines: { value: 0 }, uLineTint: { value: new THREE.Color(1, 1, 1) }, uAspect: { value: 1.6 }, uDesat: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uChroma, uImpact, uRed, uZoom, uLines, uAspect, uDesat; uniform vec3 uImpactTint, uLineTint; uniform vec2 uZoomC; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, tBloom; uniform float uBloom, uTime, uVignette, uGrain, uChroma, uImpact, uRed, uZoom, uLines, uAspect, uDesat; uniform vec3 uImpactTint, uLineTint; uniform vec2 uZoomC; varying vec2 vUv;
+    #include <tonemapping_pars_fragment>
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    const float MID = ${Math.sqrt(0.18 / EXPOSURE).toFixed(4)};   // 中間調的亮度（開根號後）
+    vec3 light(vec2 p){
+      vec3 h = texture2D(tDiffuse, p).rgb;
+      if (uBloom > 0.0) { vec4 b = texture2D(tBloom, p); h += b.rgb * b.a; }
+      return h;
+    }
     void main(){
       vec2 q = vUv - 0.5;
-      vec3 c;
-      if (uChroma > 0.0) { vec2 o = q * uChroma * 0.012; c = vec3(texture2D(tDiffuse, vUv + o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - o).b); }
-      else c = texture2D(tDiffuse, vUv).rgb;
-      if (uZoom > 0.0) {   // 放射狀動態模糊（高速衝刺、衝擊時）：往 uZoomC 方向取樣
+      vec3 h;
+      if (uZoom > 0.0) {   // 放射狀動態模糊（高速衝刺、衝擊時）：往 uZoomC 方向取樣。先壓縮亮度再平均，亮點才不會拖出過曝的線；色調映射最後做一次就好
         vec2 dz = (vUv - uZoomC) * uZoom * 0.06;
-        vec3 acc = c;
-        for (int i = 1; i < 10; i++) acc += texture2D(tDiffuse, vUv - dz * (float(i) / 9.0)).rgb;
-        c = acc / 10.0;
-      }
+        vec3 acc = vec3(0.0);
+        for (int i = 0; i < 10; i++) { vec3 s = light(vUv - dz * (float(i) / 9.0)), r = sqrt(abs(s)); acc += sign(s) * r / (r + MID); }   // 鮮豔的顏色會有負值（vivid.js），正負號要留著
+        acc = clamp(acc / 10.0, -0.998, 0.998); h = MID * acc / (1.0 - abs(acc)); h *= abs(h);
+      } else if (uChroma > 0.0) { vec2 o = q * uChroma * 0.012; h = vec3(light(vUv + o).r, light(vUv).g, light(vUv - o).b); }
+      else h = light(vUv);
+      vec3 c = sRGBTransferOETF(vec4(AgXToneMapping(h), 1.0)).rgb;
       // 調色：柔和的 S 曲線、暗部帶靛、亮部帶暖；灰的地方多拉一點飽和度（本來就鮮豔的不動），黑位留一點空氣感
       c = mix(c, c * c * (3.0 - 2.0 * c), 0.2);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -369,6 +387,7 @@ export function createScene(canvas) {
 
   const scene = new THREE.Scene();
   const sky = makeSky();
+  sky.renderOrder = ORDER.sky;
   scene.add(sky);
   const envGen = makeEnvironment(renderer);
   scene.environment = envGen.build().texture;
@@ -418,9 +437,9 @@ export function createScene(canvas) {
   };
   const tmpA = new THREE.Color(), tmpB = new THREE.Color(), sunDir = SUN_DIR.clone(), keyDir = new THREE.Vector3();
 
-  const rain = makeRain(); scene.add(rain);
+  const rain = makeRain(); rain.userData.noMirror = true; scene.add(rain);
 
-  const composer = new EffectComposer(renderer);
+  const composer = new EffectComposer(renderer), postQuad = new THREE.PlaneGeometry(1, 1);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.26, 0.12, 1.85);   // 門檻要高過最亮的盤面石材（月夜約 1.7）：只有電流、火焰、月亮這些真正的高光會發光，棋盤不起霧
   {   // 泛光會把一個壞掉的像素（NaN、無限大）擴散成整片全黑：取高光的時候先濾掉
@@ -432,8 +451,9 @@ export function createScene(canvas) {
   bloom.setSize = (w, h) => bloomSetSize(Math.max(2, Math.round(w * bloomScale)), Math.max(2, Math.round(h * bloomScale)));
   composer.addPass(bloom);
   const shafts = new ShaderPass(SHAFTS); composer.addPass(shafts);
-  composer.addPass(new OutputPass());
   const grade = new ShaderPass(GRADE); composer.addPass(grade);
+  grade.material.toneMapped = false;   // 色調映射自己做，不要 three.js 再加一次
+  grade.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
 
   let quality = { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), bloom: true, bloomScale: 1, shadows: true, particles: 1, godRays: true };
   const shaftDir = new THREE.Vector3(), shaftP = new THREE.Vector3();
@@ -469,9 +489,11 @@ export function createScene(canvas) {
   const weather = { storm: 0, target: 0, stormSpeed: 0.6, night: 0, nightTarget: 0, moon: 0, moonTarget: 0, boltTimer: 4 + Math.random() * 4, bolt: 0,
     sunDir, moonDir: MOON_DIR, key: { sun: 1, moon: 0 } };
   const env = { night: 0, moon: 0, storm: 0, pending: false };
+  /** 反光用的環境重畫一次約等於半幀到一幀：等畫面上沒有特效在播才做；和現在的天色差太多（例如月亮正在升起）就不等 */
   function maybeRebuildEnv() {
     if (env.pending) return;
-    if (Math.abs(weather.night - env.night) < 0.05 && Math.abs(weather.moon - env.moon) < 0.12 && Math.abs(weather.storm - env.storm) < 0.2) return;
+    const off = Math.max(Math.abs(weather.night - env.night) / 0.05, Math.abs(weather.moon - env.moon) / 0.12, Math.abs(weather.storm - env.storm) / 0.2);
+    if (off < 1 || (off < 3 && tweenCount() > 0)) return;   // env 剛失效時 off 是 NaN：馬上重畫
     env.pending = true;
     const run = () => {
       env.pending = false;
@@ -481,6 +503,8 @@ export function createScene(canvas) {
     };
     (window.requestIdleCallback || ((f) => setTimeout(f, 50)))(run, { timeout: 600 });
   }
+  // 顯示卡驅動重新啟動過（睡眠喚醒、驅動更新）：three.js 會自己重建，只有預先畫好的環境反光要重畫
+  canvas.addEventListener('webglcontextrestored', () => { env.night = NaN; shadowDirty = true; pendingQ.length = gpuTimes.length = 0; });
   const frameFns = new Set();
   const shake = { amount: 0 };
   const camOffset = new THREE.Vector3();   // 運鏡手感的位移（推鏡、呼吸）：只在畫的時候加上去，不影響軌道控制
@@ -488,9 +512,9 @@ export function createScene(canvas) {
   const gl = renderer.getContext();
   const timerExt = gl.getExtension?.('EXT_disjoint_timer_query_webgl2') || null;
   const pendingQ = [], gpuTimes = [];
-  let gpuTick = 0;
+  let gpuTick = 0, gpuEvery = 2, syncing = false;   // 對局中隔一幀量一次；試畫時每幀都量（沒有計時器的話由 measure() 自己畫）
   function timedRender() {
-    if (!timerExt || pendingQ.length > 3 || (gpuTick++ & 1)) { composer.render(); return; }
+    if (!timerExt || pendingQ.length > 3 || gpuTick++ % gpuEvery) { composer.render(); return; }
     const q = gl.createQuery(); gl.beginQuery(timerExt.TIME_ELAPSED_EXT, q); composer.render(); gl.endQuery(timerExt.TIME_ELAPSED_EXT); pendingQ.push(q);
   }
   function collectGpu() {
@@ -571,10 +595,13 @@ export function createScene(canvas) {
       su.uK.value = quality.godRays && inFront ? k : 0;
       shafts.enabled = su.uK.value > 0.002;
       if (shafts.enabled) boardRim(su.uRim.value);
+      // 光束要從疊好泛光的畫面取樣，那幾個鏡頭才先疊；平常留到最後一關一起疊，省一次全螢幕
+      bloom.blendMaterial.visible = shafts.enabled; grade.uniforms.uBloom.value = bloom.enabled && !shafts.enabled ? 1 : 0;
       su.uColor.value.copy(sun.color);
     }
     rain.material.uniforms.uTime.value = t;
     rain.material.uniforms.uAmount.value = Math.max(0, (s - 0.25) / 0.75) * quality.particles;
+    rain.visible = rain.material.uniforms.uAmount.value > 0;   // 沒下雨就不畫（九千條看不見的線也要花時間）
     rain.material.uniforms.uCam.value.copy(camera.position);
     for (const fn of frameFns) fn(dt / 1000, t, s, weather);
     if (controls.enabled) controls.update(dt / 1000);   // 傳入秒數：自動環視的轉速不受幀率影響
@@ -594,13 +621,13 @@ export function createScene(canvas) {
       renderer.shadowMap.needsUpdate = true; shadowAge = 0; shadowDirty = false; shadowSun.copy(sun.position);   // 靜止時每 6 幀補畫一次
     }
     for (const l of fxLights) { const f = l.userData.follow; if (f) { f.updateWorldMatrix(true, false); f.getWorldPosition(l.position); } }
-    if (!paused) timedRender();
+    if (!paused && !syncing) timedRender();
     camera.position.sub(camOffset);
     camera.position.x -= ox; camera.position.y -= oy;
     if (lens.roll) camera.rotateZ(-lens.roll);
   }
   function frame(now) {
-    const raw = now - last, dt = Math.min(100, raw); last = now;
+    const raw = now - last, dt = Math.min(50, raw); last = now;   // 偶爾停頓一下時，動畫最多往前走 50ms，不會整段跳過去
     frameTimes.push(raw); if (frameTimes.length > 120) frameTimes.shift();
     tick(dt);
     requestAnimationFrame(frame);
@@ -612,6 +639,8 @@ export function createScene(canvas) {
     lights: { sun, hemi, rimL, rimR, boltLight, skyKey },
     home: { pos: HOME, target: HOME_TARGET },
     onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); },
+    /** 加入石台上的東西（棋盤、棋子、盤面特效）：從河面往上看會被石台擋住，畫倒影時整批略過 */
+    addTop(obj) { obj.userData.noMirror = true; scene.add(obj); return obj; },
     /** 0 黃昏 → 1 暴雨 */
     setStorm(k, instant = false) { weather.target = Math.max(0, Math.min(1, k)); if (instant) weather.storm = weather.target; },
     get storm() { return weather.storm; },
@@ -638,18 +667,23 @@ export function createScene(canvas) {
     },
     setSkyDark(k) { sky.material.uniforms.uDark.value = k; },
     setPaused(v) { paused = v; if (!v) shadowDirty = true; },
+    get paused() { return paused; },
     /** 有投影的東西在動（不是靠補間動畫驅動的，例如飛石）時每幀呼叫 */
     markShadows() { shadowDirty = true; },
     setTimeScale(k) { timeScale = k; },
     renderOnce() { if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true; composer.render(); },   // 暖機：陰影那一趟的著色器也一起編譯
-    /** 非同步預編 obj 底下所有材質（後製的中間畫布和螢幕兩種輸出都編）。
+    /** 非同步預編 obj 底下所有材質（只編「畫到後製中間畫布」這一種，場景裡的東西從來不會直接畫到螢幕）。
      *  不用 three.js 內建的 compileAsync：等待期間如果有材質被 dispose，它的輪詢會丟錯。 */
     compileAsync(obj = scene) {
-      const prev = renderer.getRenderTarget(), mats = new Set();
-      for (const rt of [composer.readBuffer, null]) {
-        renderer.setRenderTarget(rt);
-        try { for (const m of renderer.compile(obj, camera, scene) || []) mats.add(m); } finally { renderer.setRenderTarget(prev); }
-      }
+      const prev = renderer.getRenderTarget(), mats = new Set(), add = (list) => { for (const m of list || []) mats.add(m); };
+      try {
+        renderer.setRenderTarget(composer.readBuffer);
+        add(renderer.compile(obj, camera, scene));
+        if (obj === scene) {   // 整個場景：後製的著色器也一起，最後一關是直接畫到螢幕
+          for (const m of [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial, shafts.material]) add(renderer.compile(new THREE.Mesh(postQuad, m), camera));
+          renderer.setRenderTarget(null); add(renderer.compile(new THREE.Mesh(postQuad, grade.material), camera));
+        }
+      } finally { renderer.setRenderTarget(prev); }
       return new Promise((resolve) => {
         const check = () => {
           for (const m of mats) { const p = renderer.properties.get(m)?.currentProgram; if (!p || !p.isReady || p.isReady()) mats.delete(m); }
@@ -711,6 +745,24 @@ export function createScene(canvas) {
       return { median: s[s.length >> 1] || 0, p90: s[Math.floor(s.length * 0.9)] || 0, n: s.length };
     },
     resetFrameStats() { frameTimes.length = 0; gpuTimes.length = 0; },
+    /** 試畫：現在這個畫面顯示卡要花幾毫秒（封面蓋住 3D 時用）。回傳 { ms, kind }。
+     *  gpu：用計時器，只算顯示卡；sync：沒有計時器的瀏覽器（Firefox、Safari）畫完就等它好。送指令的時候顯示卡已經開始畫了，
+     *  真正的時間介於「送完才等的時間」和「整段時間」之間，取中間。 */
+    async measure({ n = 10, maxMs = 900, stop = () => false } = {}) {
+      const kind = timerExt ? 'gpu' : 'sync', t0 = performance.now(), px = new Uint8Array(4), WARM = 3, sync = [];   // 前幾次包含換尺寸、第一次用到的著色器，不算
+      gpuTimes.length = 0; gpuEvery = 1; syncing = !timerExt;
+      const list = timerExt ? gpuTimes : sync;
+      while (list.length < n + WARM && performance.now() - t0 < maxMs) {
+        await new Promise(requestAnimationFrame);
+        if (stop()) break;
+        if (timerExt) continue;
+        const t = performance.now(); composer.render(); const sent = performance.now();
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); sync.push(performance.now() - (t + sent) / 2);
+      }
+      gpuEvery = 2; syncing = false;
+      const s = (list.length > WARM ? list.slice(WARM) : [...list]).sort((a, b) => a - b);
+      return { ms: s.length ? s[s.length >> 1] : maxMs, kind };
+    },
   };
   return api;
 }

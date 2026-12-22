@@ -72,7 +72,7 @@ function eyeTexture(color) {
 }
 
 export function createRuleTeach({ stage, board, particles }) {
-  const group = new THREE.Group(); stage.scene.add(group);
+  const group = new THREE.Group(); stage.addTop(group);
 
   // ---------- 浮出大字 ----------
   const INK = new THREE.Color().setScalar(1.7);   // 字的亮度：調色後白字才是真的白

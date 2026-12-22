@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { graniteTextures, runeRingTexture, softDot } from './textures.js';
 import { AIR, enliven } from './lively.js';
+import { ORDER, setOrder } from '../core/drawOrder.js';
 
 export const LAYER_FAR = 1;
 const SUN_AZ = Math.atan2(0.18, 1);   // 夕陽方位（與 scene.js 的 SUN_DIR 一致）：正後方略偏右
@@ -267,7 +268,7 @@ function makeRanges() {
         }`,
     });
     const m = new THREE.Mesh(geo, mat);
-    m.renderOrder = -1;
+    m.renderOrder = ORDER.ranges;
     group.add(m);
   }
   group.userData.uniforms = uniforms;
@@ -348,6 +349,7 @@ function makeClouds() {
         vec3 col = mix(uShade, uLit, clamp(vUv.y * 0.9 + 0.1, 0.0, 1.0) * (0.55 + 0.45 * vSun));
         col = mix(col, uHaze, smoothstep(120.0, 420.0, vDist) * 0.7);
         a *= vA * uFade * smoothstep(3.0, 14.0, vDist);
+        if (a < 0.003) discard;
         gl_FragColor = vec4(col, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -500,7 +502,7 @@ export function makeFloatingPlatform() {
   g.add(dust);
 
   g.userData = { runes, glow, rocks, dust };
-  return g;
+  return setOrder(g, ORDER.platform);
 }
 
 /** 建立峽谷外的遠景，加進 valley 的 root（區域座標） */
@@ -513,6 +515,7 @@ export function createHighlands(root, statues) {
   const clouds = makeClouds(); root.add(clouds);
   const rays = makeGodRays(); root.add(rays);
   for (const o of [terrain, upstream, downstream, forest, ranges, clouds, rays]) o.traverse((c) => c.layers.set(LAYER_FAR));
+  setOrder(terrain, ORDER.terrain); setOrder(forest, ORDER.forest); setOrder(upstream, ORDER.river); setOrder(downstream, ORDER.river);
 
   const hz = new THREE.Color(), tmp = new THREE.Color();
   return {

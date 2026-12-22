@@ -7,6 +7,7 @@ import { wetness } from '../core/staging.js';
 import { createHighlands, makeFloatingPlatform, rockColor, LAYER_FAR } from './highlands.js';
 import { AIR, enliven, createLively } from './lively.js';
 import { vivid } from '../core/vivid.js';
+import { ORDER, setOrder } from '../core/drawOrder.js';
 
 /** 整個峽谷（河、瀑布、石像）往下沉這麼多：棋盤所在的懸浮石台在世界原點，大約和石像的頭同高 */
 export const VALLEY_Y = -20;
@@ -76,12 +77,20 @@ function makeMirror(mesh, scale = 0.5) {
   const view = new THREE.Vector3(), target = new THREE.Vector3(), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4();
   const texMat = new THREE.Matrix4(), size = new THREE.Vector2();
   const state = { enabled: true, scale };
+  const hidden = [], lastC = new THREE.Vector3(), lastQ = new THREE.Quaternion(), nowQ = new THREE.Quaternion();
+  let age = 0, fresh = false;
   mesh.onBeforeRender = (renderer, scene, camera) => {
     if (!state.enabled || camera.isOrthographicCamera || camera.userData.isMirror) return;
     P.setFromMatrixPosition(mesh.matrixWorld); C.setFromMatrixPosition(camera.matrixWorld);
     view.subVectors(P, C); if (view.dot(N) > 0) return;
+    renderer.getDrawingBufferSize(size);
+    const w = Math.max(2, Math.round(size.x * state.scale)), h = Math.max(2, Math.round(size.y * state.scale));
+    if (rt.width !== w || rt.height !== h) { rt.setSize(w, h); fresh = false; }
+    // 從棋盤的高度看，河面只有畫面的 1% 不到、又有波紋打散：三格更新一次就看不出差別。飛近河面、鏡頭移動得快或切換鏡頭時才每格更新
+    nowQ.setFromRotationMatrix(rot.extractRotation(camera.matrixWorld));
+    if (fresh && C.y - P.y > 25 && lastC.distanceToSquared(C) < 0.25 && Math.abs(lastQ.dot(nowQ)) > 0.9997 && ++age % 3) return;
+    lastC.copy(C); lastQ.copy(nowQ);
     view.reflect(N).negate().add(P);
-    rot.extractRotation(camera.matrixWorld);
     look.set(0, 0, -1).applyMatrix4(rot).add(C);
     target.subVectors(P, look).reflect(N).negate().add(P);
     cam.position.copy(view); cam.up.set(0, 1, 0).applyMatrix4(rot).reflect(N); cam.lookAt(target);
@@ -94,11 +103,9 @@ function makeMirror(mesh, scale = 0.5) {
     q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
     clip.multiplyScalar(2 / clip.dot(q));
     e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1 - 0.003; e[14] = clip.w;
-    renderer.getDrawingBufferSize(size);
-    const w = Math.max(2, Math.round(size.x * state.scale)), h = Math.max(2, Math.round(size.y * state.scale));
-    if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
     const u = mesh.material.uniforms; u.uTexMat.value.copy(texMat);
     mesh.visible = false;
+    for (const o of scene.children) if (o.visible && o.userData.noMirror) { o.visible = false; hidden.push(o); }   // 石台上的東西從河面看不到
     const prevRT = renderer.getRenderTarget(), prevShadow = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(rt); renderer.state.buffers.depth.setMask(true);
@@ -106,7 +113,8 @@ function makeMirror(mesh, scale = 0.5) {
     renderer.render(scene, cam);
     renderer.shadowMap.autoUpdate = prevShadow;
     renderer.setRenderTarget(prevRT);
-    mesh.visible = true;
+    for (const o of hidden) o.visible = true; hidden.length = 0;
+    mesh.visible = true; fresh = true;
   };
   return { texture: rt.texture, state };
 }
@@ -336,7 +344,7 @@ function makeSpray(count = 700) {
       }`,
     fragmentShader: `uniform sampler2D uMap; uniform vec3 uTint; varying float vA; varying float vRot;
       void main(){ vec2 q = gl_PointCoord - 0.5; float c = cos(vRot), s = sin(vRot); q = mat2(c, -s, s, c) * q + 0.5;
-        float a = texture2D(uMap, q).a * vA; gl_FragColor = vec4(uTint, a); }`,
+        float a = texture2D(uMap, q).a * vA; if (a < 0.003) discard; gl_FragColor = vec4(uTint, a); }`,
   });
   const m = new THREE.Points(geo, mat);
   m.position.set(0, RIVER_Y + 0.1, FALL_Z - 0.2);
@@ -370,7 +378,7 @@ function makeMist(count = 1400) {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `uniform sampler2D uMap; uniform vec3 uTint; varying float vA;
-      void main(){ float a = texture2D(uMap, gl_PointCoord).a * vA; gl_FragColor = vec4(uTint * a, a); }`,
+      void main(){ float a = texture2D(uMap, gl_PointCoord).a * vA; if (a < 0.003) discard; gl_FragColor = vec4(uTint * a, a); }`,
   });
   const m = new THREE.Points(geo, mat);
   m.position.set(0, RIVER_Y, FALL_Z + 0.5);
@@ -506,37 +514,38 @@ function makeBoulders() {
 
 export function createValley(stage) {
   const root = new THREE.Group();
-  root.add(makeCliffs());
-  const river = makeRiver(); root.add(river);
+  root.add(setOrder(makeCliffs(), ORDER.cliffs));
+  const river = setOrder(makeRiver(), ORDER.river); root.add(river);
   const fall = makeWaterfall(); root.add(fall);
   const mist = makeMist(); root.add(mist);
   const spray = makeSpray(); root.add(spray);
-  root.add(makeBoulders());
+  root.add(setOrder(makeBoulders(), ORDER.boulders));
   root.position.set(0, VALLEY_Y, VALLEY_Z);
   const platform = makeFloatingPlatform(); stage.scene.add(platform);
 
-  const statues = {};
+  const statues = {}, swaps = [];
   for (const [key, side] of [['left', -1], ['right', 1]]) {
     const holder = new THREE.Group();
     holder.position.set(side * STATUE_X, STATUE_BASE_Y, STATUE_Z);
     holder.rotation.y = side < 0 ? Math.PI * 0.32 : -Math.PI * 0.32; // 面向峽谷中央、略朝前
-    const fallback = makeGuardian(side);
+    const fallback = setOrder(makeGuardian(side), ORDER.statues);
     holder.add(fallback);
     statues[key] = { holder, eyes: fallback.userData.eyes, model: fallback };
     root.add(holder);
     // 美術交付的模型（有的話）取代程序化石像
-    loadModel(`statue_${key}`).then((gltf) => {
+    swaps.push(loadModel(`statue_${key}`).then(async (gltf) => {
       if (!gltf) return;
       const m = gltf.scene;
       // 交付的石材比崖壁亮，壓暗一些讓兩者看起來是同一種岩石
       m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (!/eye/i.test(o.name) && o.material?.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.95); statues[key].fx = upgradeStatueMaterial(o.material, side); } } });
       const box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y;
       m.scale.setScalar(30 / Math.max(h, 0.001));
-      holder.remove(fallback); holder.add(m);
       let eyeMat = null;
       m.traverse((o) => { if (o.isMesh && /eye/i.test(o.name)) { eyeMat = o.material = o.material.clone(); eyeMat.emissive?.set(side < 0 ? 0x8f7cff : 0xff8a1f); } });
+      await stage.compileAsync(m);   // 著色器先編好才換上去：模型晚載到也不會讓畫面頓一下
+      holder.remove(fallback); holder.add(setOrder(m, ORDER.statues));
       statues[key].eyes = eyeMat; statues[key].model = m;
-    });
+    }));
   }
   const highlands = createHighlands(root, [[-STATUE_X, STATUE_Z], [STATUE_X, STATUE_Z]]);
   const lively = createLively(stage);
@@ -605,6 +614,8 @@ export function createValley(stage) {
 
   return {
     root, statues, platform, lively,
+    /** 兩尊石像都換成交付的模型了（或確定沒有模型） */
+    ready: Promise.allSettled(swaps),
     /** 讓某側石像雙眼亮起（三階提子） */
     glowEyes(side, k = 1) { eyeGlow[side] = Math.max(eyeGlow[side], k); },
   };

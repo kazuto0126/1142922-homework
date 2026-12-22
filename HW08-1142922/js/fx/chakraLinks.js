@@ -72,7 +72,7 @@ export function createChakraLinks({ stage, board }) {
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false; mesh.renderOrder = 4;
-  stage.scene.add(mesh);
+  stage.addTop(mesh);
   let now = 0, list = [];
   const births = new Map(), waves = new Map();   // key → 接上的時刻／{ at, flip }
   const keyOf = ([i, j, c]) => c * 1e6 + i * 1000 + j;

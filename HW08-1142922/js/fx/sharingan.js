@@ -60,7 +60,7 @@ function cloneMaterial(col) {
 }
 
 export function createSharingan({ stage, board, particles }) {
-  const group = new THREE.Group(); stage.scene.add(group);
+  const group = new THREE.Group(); stage.addTop(group);
   const ringTex = tomoeTexture();
   const ringGeo = new THREE.PlaneGeometry(1, 1); ringGeo.rotateX(-Math.PI / 2);
   const stoneGeo = new THREE.SphereGeometry(0.5, 32, 16);
@@ -138,15 +138,14 @@ export function createSharingan({ stage, board, particles }) {
     }
   });
 
-  /** 暖機用：和影分身一樣設定的三種材質（開場時先編譯，第一次開寫輪眼才不會頓一下） */
+  /** 暖機用（fx/warmup.js）：和影分身一樣設定的三種材質，第一次開寫輪眼才不會頓一下 */
   let warm = null;
   function warmTarget() {
-    if (warm) return warm;   // 每次開新局都會呼叫，只建一次
+    if (warm) return warm;
     const g = warm = new THREE.Group();
     const mk = (m, geo) => { const o = geo ? new THREE.Mesh(geo, m) : new THREE.Sprite(m); g.add(o); return o; };
     mk(cloneMaterial(0xff4048), stoneGeo); mk(ringMaterial(0xff4048), ringGeo);
     mk(new THREE.SpriteMaterial({ map: ringTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 }));
-    g.visible = false; group.add(g);
     return g;
   }
 

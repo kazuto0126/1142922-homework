@@ -175,7 +175,7 @@ export function createEssence({ stage, board, pillars }) {
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false;
-  stage.scene.add(mesh);
+  stage.addTop(mesh);
 
   let now = 0, until = 0;
   const due = [];                               // 還沒抵達的：{ at, mouth, k }

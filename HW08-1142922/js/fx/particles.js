@@ -23,7 +23,7 @@ export function createParticles(stage) {
   });
   const points = new THREE.Points(geo, mat);
   points.frustumCulled = false; points.renderOrder = 9;
-  stage.scene.add(points);
+  stage.addTop(points);
   let cursor = 0, scale = 1;
   const free = [];
 

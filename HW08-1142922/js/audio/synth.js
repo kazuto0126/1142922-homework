@@ -192,15 +192,22 @@ export function result(win) {
   thump(t, d, win ? 70 : 50, 0.8, 0.8);
 }
 
+let hall = null;
+/** 月出的殘響：算出來、交給 convolver 一共要卡 30 毫秒，所以趁畫面安靜的時候先準備好 */
+export function prepareMoonrise() {
+  const ctx = getCtx(), d = out(); if (!d || hall) return;
+  hall = ctx.createConvolver();
+  const len = ctx.sampleRate * 3, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < len; i++) { const k = 1 - i / len; x[i] = (Math.random() * 2 - 1) * k * k * k; } }
+  hall.buffer = ir;
+  const wet = ctx.createGain(); wet.gain.value = 0.5; hall.connect(wet).connect(d);
+}
+
 /** 月出：慢慢浮起的高音泛音和弦＋細碎的鈴光，約 5 秒 */
 export function moonrise() {
   const ctx = getCtx(), d = out(); if (!d) return;
-  const t = ctx.currentTime;
-  const rev = ctx.createConvolver();
-  const len = ctx.sampleRate * 3, ir = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
-  rev.buffer = ir;
-  const wet = ctx.createGain(); wet.gain.value = 0.5; rev.connect(wet).connect(d);
+  prepareMoonrise();
+  const t = ctx.currentTime, rev = hall;
   // 泛音和弦（E 大調九和弦的高音位置），每個音稍微走音形成合唱感
   [329.6, 493.9, 659.3, 740.0, 987.8].forEach((f, i) => {
     for (const det of [-4, 4]) {
@@ -247,10 +254,21 @@ export function waterfall(dest) {
  *  - 雨滴：上千顆落在水面的「啵」（短促上滑的正弦）與落在石頭上的細碎「嗒」，隨機左右
  * 再分成「近處雨滴」與「遠處雨幕」兩層，暴風越強遠處那層越厚；整體留在中低頻，
  * 2.5 kHz 以上刻意壓低，讓落子的電流聲、劈啪聲永遠浮在雨上面。
+ * 合成要算將近 0.2 秒，所以寫成可以中途暫停的步驟，一格畫面只算一小段（見 sliced），不會讓畫面頓住。
  */
-let rainBuf = null;
-function rainBuffer(ctx) {
-  if (rainBuf) return rainBuf;
+let rainMaking = null;
+export const prepareRain = () => (rainMaking ??= sliced(rainSteps(getCtx())));
+/** 把很花時間的計算切開：每段約 3 毫秒，中間讓畫面先走（畫面本來就慢的電腦每段多算一點，免得拖很久） */
+async function sliced(steps) {
+  for (let budget = 3; ;) {
+    const t = performance.now();
+    do { const r = steps.next(); if (r.done) return r.value; } while (performance.now() - t < budget);
+    const rest = performance.now();
+    await new Promise((r) => setTimeout(r, 12));
+    budget = Math.max(3, (performance.now() - rest) * 0.2);
+  }
+}
+function* rainSteps(ctx) {
   const sr = ctx.sampleRate, len = Math.floor(sr * 6), fade = Math.floor(sr * 0.4);
   const buf = ctx.createBuffer(2, len + fade, sr);
   const L = buf.getChannelData(0), R = buf.getChannelData(1);
@@ -268,11 +286,13 @@ function rainBuffer(ctx) {
       lp += aL * (hp - lp);
       const swell = 0.8 + 0.2 * Math.sin((i / len) * Math.PI * 2 * 3 + (ch === R ? 1.3 : 0));
       ch[i] = lp * 0.55 * swell;
+      if (!(i & 4095)) yield;
     }
   }
   // 雨滴：水面的「啵」（共振上滑）＋石面的「嗒」（極短的帶通噪音）
   const drops = 6 * 260;
   for (let d = 0; d < drops; d++) {
+    if (!(d & 7)) yield;
     const at = Math.floor(rnd() * len), pan = rnd(), near = rnd() < 0.18;
     const amp = (near ? 0.16 : 0.05) * (0.4 + rnd() * 0.6);
     const gl = Math.cos(pan * Math.PI / 2) * amp, gr = Math.sin(pan * Math.PI / 2) * amp;
@@ -297,13 +317,16 @@ function rainBuffer(ctx) {
   for (const ch of [L, R]) for (let k = 0; k < fade; k++) { const u = k / fade; ch[k] = ch[k] * u + ch[len + k] * (1 - u); }
   const out = ctx.createBuffer(2, len, sr);
   out.copyToChannel(L.subarray(0, len), 0); out.copyToChannel(R.subarray(0, len), 1);
-  rainBuf = out;
   return out;
 }
 
 export function rain(dest) {
   const ctx = getCtx(); if (!ctx) return () => {};
-  const buf = rainBuffer(ctx);
+  let level = 0, apply = null;
+  prepareRain().then((buf) => { apply = rainPlayer(ctx, buf, dest); apply(level); });
+  return (k) => { level = k; apply?.(k); };
+}
+function rainPlayer(ctx, buf, dest) {
   // 近處：原速，壓掉 2.5 kHz 以上（落子聲的頻段讓出來）
   const near = ctx.createBufferSource(); near.buffer = buf; near.loop = true;
   const shelf = ctx.createBiquadFilter(); shelf.type = 'highshelf'; shelf.frequency.value = 2500; shelf.gain.value = -9;

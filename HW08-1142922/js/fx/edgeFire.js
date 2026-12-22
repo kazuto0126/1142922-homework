@@ -43,7 +43,7 @@ export function createEdgeFire({ stage, board }) {
   });
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
   mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.visible = false;
-  stage.scene.add(mesh);
+  stage.addTop(mesh);
   let builtHalf = -1;
   const cur = new Float32Array(MAXE), target = new Float32Array(MAXE);
   let heat = 0, heatTarget = 0;

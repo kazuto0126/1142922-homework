@@ -13,8 +13,6 @@
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
   </script>
-  <link rel="preload" href="assets/nn/kata_b10c128.onnx" as="fetch" crossorigin>
-  <link rel="preload" href="vendor/onnxruntime/ort-wasm-simd-threaded.wasm" as="fetch" crossorigin><!-- 推論引擎和模型同時下載，電腦更早拿到完整棋力 -->
   <link rel="preload" href="assets/cover/web/title_logo.webp" as="image">
 </head>
 <body>
@@ -27,6 +25,7 @@
     <div class="cover-content">
       <button id="startBtn" class="start-btn framed" disabled><svg class="frame" preserveAspectRatio="none" viewBox="0 0 260 56" aria-hidden="true"><path d="M14 4H246L256 14V42L246 52H14L4 42V14L14 4Z"/><path d="M18 9H72M188 9H242M18 47H72M188 47H242" opacity="0.55"/><path d="M10 28L17 22V34L10 28ZM250 28L243 22V34L250 28Z"/></svg><span>載入中</span></button>
       <button id="demoBtn" class="demo-btn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5V18.5L18.5 12Z"/></svg><span>一鍵展示</span><small>約 1 分鐘</small></button>
+      <p id="coverNote" class="cover-note hidden" role="status"></p>
     </div>
   </section>
 
@@ -39,7 +38,7 @@
       </div>
       <div class="hud-center">
         <div class="hud-move">第 <b id="moveNum">0</b> 手</div>
-        <div class="hud-bar"><div id="hudBar"><i class="clash" aria-hidden="true"><b class="ring"></b><b class="ring r2"></b><b class="rays"></b><b class="rays r2"></b><b class="core"></b><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></i></div></div>
+        <div class="hud-bar"><i class="flow" aria-hidden="true"></i><div id="hudBar"><i class="flow" aria-hidden="true"></i><i class="clash" aria-hidden="true"><b class="ring"></b><b class="ring r2"></b><b class="rays"></b><b class="rays r2"></b><b class="core"></b><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></i></div></div>
         <div class="hud-turn" id="turnText">輪到你</div>
       </div>
       <div class="hud-side hud-white">

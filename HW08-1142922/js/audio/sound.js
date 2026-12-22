@@ -82,6 +82,10 @@ export const sound = {
     setTimeout(() => either('thunder', () => S.thunder(Math.min(1, 0.35 + power * 0.6))), delay * 1000);
   },
 
+  /** 月出的殘響要先算好：在畫面安靜的時候呼叫 */
+  prepareMoonrise: S.prepareMoonrise,
+  /** 封面時先把合成很久的素材準備好（雨聲、月出的殘響），對局中就不會為了聲音讓畫面頓一下。idle()：還在封面嗎 */
+  async warm(idle) { if (!A.getCtx()) return; try { await S.prepareRain(); if (idle()) S.prepareMoonrise(); } catch (e) { console.warn('sound warm', e); } },
   /** 終局月出：雨停、音樂稍微壓低讓和弦浮出來 */
   moonrise() {
     A.duck(5, 0.8);   // 音樂只稍微讓開，不要像是停掉

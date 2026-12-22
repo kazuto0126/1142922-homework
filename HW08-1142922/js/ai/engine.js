@@ -70,11 +70,11 @@ export class Engine {
   }
 
   /** Think about `game` and return { move, summary }. */
-  async think(game, { timeMs = 2500, maxVisits = 1e9, minVisits = 0, shouldStop, onProgress, earlyStop = false, targetVisits, friendlyPass = false } = {}) {
+  async think(game, { timeMs = 2500, maxVisits = 1e9, minVisits = 0, shouldStop, onProgress, earlyStop = false, targetVisits, friendlyPass = false, batch } = {}) {
     const reply = friendlyPass && game.passes === 1 ? await this.answerPass(game) : null;
     if (reply?.accept) return { move: PASS, summary: reply.summary };
     this.search.setPosition(game);
-    const sum = await this.search.run({ timeMs, maxVisits, shouldStop, onProgress, earlyStop, targetVisits });
+    const sum = await this.search.run({ timeMs, maxVisits, shouldStop, onProgress, earlyStop, targetVisits, batch });
     if (sum.visits < minVisits && !(shouldStop && shouldStop())) {
       await this.search.run({ timeMs: 1e9, maxVisits: minVisits, shouldStop, onProgress });
     }

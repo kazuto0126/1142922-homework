@@ -8,7 +8,7 @@ import { tween, ease } from '../stage/tween.js';
 
 
 export function createRuleFx({ stage, board, particles }) {
-  const group = new THREE.Group(); stage.scene.add(group);
+  const group = new THREE.Group(); stage.addTop(group);
   const flat = new THREE.PlaneGeometry(1, 1); flat.rotateX(-Math.PI / 2);
 
   const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
@@ -177,11 +177,13 @@ export function createRuleFx({ stage, board, particles }) {
     auraMat.uniforms.uOn.value += ((auraOn ? 1 : 0) - auraMat.uniforms.uOn.value) * Math.min(1, dt * 4);
     terrMat.uniforms.uTime.value = t; forbidMat.uniforms.uTime.value = t;
     if (forbid) {
-      let changed = false;
+      let changed = false, any = false;
       for (let i = 0; i < forbidCur.length; i++) {
         const d = forbidTarget[i] - forbidCur[i]; if (Math.abs(d) > 0.002) { forbidCur[i] += d * Math.min(1, dt * 9); changed = true; } else if (d !== 0) { forbidCur[i] = forbidTarget[i]; changed = true; }
         if (forbidHit[i] > 0) { forbidHit[i] = Math.max(0, forbidHit[i] - dt * 1.8); changed = true; }
+        if (forbidCur[i] > 0 || forbidTarget[i] > 0) any = true;
       }
+      forbid.visible = any;   // 沒有禁著點時整層不畫
       if (changed) { forbid.geometry.attributes.aOn.needsUpdate = true; forbid.geometry.attributes.aHit.needsUpdate = true; }
     }
     if (terr) {

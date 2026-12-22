@@ -4,6 +4,7 @@ import { graniteTextures } from './textures.js';
 import { createOnyx, RIM } from './onyx.js';
 import { wetness } from '../core/staging.js';
 import { vivid } from '../core/vivid.js';
+import { ORDER } from '../core/drawOrder.js';
 
 export const BOARD_Y = 0.36;          // 盤面高度（棋子底部）
 
@@ -25,7 +26,7 @@ function slabGeometry(w, d, h, r = 0.14, bevel = 0.05) {
 
 export function createBoard(stage) {
   const root = new THREE.Group();
-  stage.scene.add(root);
+  stage.addTop(root);
   // 石座：深色玄武岩，打磨過、帶一層薄薄的亮面（反射天色），把中間會發光的玉石襯出來
   const stone = graniteTextures({ seed: 51, tint: 0x3b3940, repeat: 1, moss: 0.0 });
   const slabMat = new THREE.MeshPhysicalMaterial({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.25, roughnessMap: stone.rough, roughness: 0.62, metalness: 0.0,
@@ -38,9 +39,9 @@ export function createBoard(stage) {
     if (slab) { root.remove(slab, face, barrier); slab.geometry.dispose(); face.geometry.dispose(); barrier.geometry.dispose(); }
     const E = half + RIM, W = E * 2 + 0.1;
     slab = new THREE.Mesh(slabGeometry(W, W, 0.36), slabMat);
-    slab.position.y = BOARD_Y - 0.008; slab.castShadow = true; slab.receiveShadow = true;
+    slab.position.y = BOARD_Y - 0.008; slab.castShadow = true; slab.receiveShadow = true; slab.renderOrder = ORDER.board + 1;
     face = new THREE.Mesh(new THREE.PlaneGeometry(E * 2, E * 2).rotateX(-Math.PI / 2), onyx.material);
-    face.position.y = BOARD_Y - 0.004; face.receiveShadow = true;
+    face.position.y = BOARD_Y - 0.004; face.receiveShadow = true; face.renderOrder = ORDER.board;
     onyx.setGrid(half, cell, n);
     // 結界光幕：盤面四周半透明的 Fresnel 光牆
     const R = (E + 0.03) * Math.SQRT2, bgeo = new THREE.CylinderGeometry(R, R, 0.7, 4, 1, true);

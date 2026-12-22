@@ -1,6 +1,7 @@
 // 峽谷光束：夕陽（入夜後是月光）從瀑布後方斜斜穿過峽谷、掃過棋盤上空的幾道光柱。
-// 做法：幾根開口的長圓柱，加法混合；邊緣用視角做柔邊（看起來是一團光而不是一根管子），
-// 裡面有緩慢飄動的塵埃。光的方向、顏色跟著主光走，暴雨時被雲遮住而淡掉。
+// 做法：幾根開口的長圓柱，加法混合；邊緣用視角做柔邊（看起來是一團光而不是一根管子）。
+// 只畫朝向鏡頭的那一面、亮度加倍：和正反兩面都畫幾乎一樣，要算的像素少一半。
+// // 裡面有緩慢飄動的塵埃。光的方向、顏色跟著主光走，暴雨時被雲遮住而淡掉。
 import * as THREE from 'three';
 
 const VERT = `varying vec3 vN, vV, vW; varying float vAlong;
@@ -16,10 +17,11 @@ const FRAG = `uniform float uTime, uK, uSeed; uniform vec3 uColor; varying vec3 
     float side = abs(dot(normalize(vN), normalize(vV)));
     float soft = pow(side, 2.2);                                   // 柔邊：正對的地方最濃，側邊淡出
     float ends = smoothstep(0.0, 0.25, vAlong) * smoothstep(1.0, 0.55, vAlong);   // 從天上淡入、穿過棋盤後淡出
+    if (soft * ends * uK < 0.0005) discard;                       // 淡到看不見的地方不必再算塵埃
     float dust = 0.65 + 0.35 * n3(vW * 0.55 + vec3(uTime * 0.12, -uTime * 0.05, uSeed));
     float mote = smoothstep(0.82, 0.97, n3(vW * 3.1 + vec3(0.0, -uTime * 0.25, uSeed * 2.0)));   // 光裡飄的亮塵
     float pulse = 0.85 + 0.15 * sin(uTime * 0.35 + uSeed * 3.0);
-    float a = soft * ends * (dust * 0.75 + mote * 0.9) * pulse * uK;
+    float a = soft * ends * (dust * 0.75 + mote * 0.9) * pulse * uK * 2.0;
     gl_FragColor = vec4(uColor * a, 1.0);
   }`;
 
@@ -41,7 +43,7 @@ export function createBeams(stage) {
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG,
       uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSeed: { value: i * 7.3 }, uColor: { value: new THREE.Color() } },
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
     });
     const m = new THREE.Mesh(geo, mat);
     m.position.set(...b.at); m.scale.set(b.r, 1, b.r);

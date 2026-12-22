@@ -2,7 +2,8 @@
 import { PASS } from '../go/board.js';
 
 export class AiClient {
-  constructor({ evalWorkers } = {}) {
+  /** after：等這個 promise 好了才開始下載模型；在那之前送出的要求先排隊 */
+  constructor({ evalWorkers, after } = {}) {
     this.worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     this.nextId = 1;
     this.waiting = new Map();
@@ -11,8 +12,14 @@ export class AiClient {
     this.ready = new Promise((resolve) => { this._readyResolve = resolve; });
     this.worker.onmessage = (e) => this._onMessage(e.data);
     this.worker.onerror = (e) => console.error('AI worker error', e.message || e);
-    this.worker.postMessage({ type: 'init', evalWorkers });
+    this._queue = [];
+    Promise.resolve(after).then(() => {
+      const queue = this._queue; this._queue = null;
+      for (const m of [{ type: 'init', evalWorkers }, ...queue]) this.worker.postMessage(m);
+    });
   }
+
+  _post(m) { if (this._queue) this._queue.push(m); else this.worker.postMessage(m); }
 
   _onMessage(m) {
     if (m.type === 'ready') { this.mode = m.mode; this.workers = m.workers; this._readyResolve(m); return; }
@@ -33,15 +40,15 @@ export class AiClient {
     const id = this.nextId++;
     return new Promise((resolve) => {
       this.waiting.set(id, (m) => resolve({ move: m.move ?? PASS, summary: m.summary }));
-      this.worker.postMessage({ type: 'think', id, timeMs, maxVisits, minVisits, earlyStop, targetVisits, friendlyPass, ...this._payload(game) });
+      this._post({ type: 'think', id, timeMs, maxVisits, minVisits, earlyStop, targetVisits, friendlyPass, ...this._payload(game) });
     });
   }
 
   /** Keep searching the position while the human thinks (tree is reused by the next think).
-   *  maxVisits 封頂：夠用就停，不要整局一直佔滿 CPU（低階電腦上會搶走畫面的效能）。 */
-  ponder(game, { maxVisits = 1500 } = {}) { this.worker.postMessage({ type: 'ponder', id: this.nextId++, maxVisits, ...this._payload(game) }); }
+   *  夠用就停，而且只用一半的推論 Worker：筆電的處理器和內建顯示卡共用散熱和供電，處理器一直全速，畫面就會變慢。 */
+  ponder(game, { maxVisits = 400 } = {}) { this._post({ type: 'ponder', id: this.nextId++, maxVisits, ...this._payload(game) }); }
 
-  stop() { this.worker.postMessage({ type: 'stop' }); }
+  stop() { this._post({ type: 'stop' }); }
 
   /** Network ownership (black perspective, -1..1) for scoring and the territory aura.
    *  final：終局數子用（不受最後兩手虛手影響，見 engine.js 的 finalOwnership）。 */
@@ -49,7 +56,7 @@ export class AiClient {
     const id = this.nextId++;
     return new Promise((resolve) => {
       this.waiting.set(id, (m) => resolve(m.ownership));
-      this.worker.postMessage({ type: 'ownership', id, final, ...this._payload(game) });
+      this._post({ type: 'ownership', id, final, ...this._payload(game) });
     });
   }
 
