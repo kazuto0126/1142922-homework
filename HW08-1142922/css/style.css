@@ -345,8 +345,8 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .rv-read b { color: #fff; } .rv-read em { font-style: normal; font-weight: 700; }
 @media (max-width: 720px) { .hud-combo { left: 8px; top: 40%; } .hud-combo b { font-size: 44px; } }
 
-/* 360° 環視按鈕（對局中右下角、音量鍵上方）：指針永遠指向瀑布（正面） */
-.hud-orbit { position: fixed; right: 14px; bottom: 64px; width: 52px; height: 52px; padding: 0; border-radius: 50%; pointer-events: auto; display: grid; place-items: center;
+/* 360° 環視按鈕（對局中右下角、音量鍵上方，兩顆對齊同一條中線）：指針永遠指向瀑布（正面） */
+.hud-orbit { position: fixed; right: 14px; bottom: 82px; width: 52px; height: 52px; padding: 0; border-radius: 50%; pointer-events: auto; display: grid; place-items: center;
   background: rgba(11, 14, 22, .66); border: 1px solid rgba(201, 214, 255, .45); color: #e9ecf4; backdrop-filter: blur(6px); box-shadow: 0 0 12px rgba(143, 124, 255, .35); }
 .hud-orbit span { position: absolute; bottom: -18px; font: 600 12px var(--num); letter-spacing: .08em; color: var(--dim); text-shadow: 0 1px 2px #000; }
 .orbit-ring { position: relative; width: 40px; height: 40px; border-radius: 50%; display: block;
@@ -363,7 +363,15 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .hud-bottom { width: max-content; max-width: calc(100vw - 24px); }
 .hud-btn { white-space: nowrap; padding: 11px 16px; }
 @media (max-width: 1100px) { .hud-btn { padding: 10px 12px; font-size: 14px; } .hud-bottom { gap: 8px; } }
-@media (max-width: 720px) { .hud-orbit { bottom: 120px; } }
+body:not(.demoing) #hud:not(.hidden) ~ .audio-ui { right: 21px; }
+/* 直向手機：六顆按鈕和音量鍵排成同一列，寬度平均分配 */
+@media (max-width: 480px) {
+  .hud-bottom { left: 12px; right: 61px; width: auto; max-width: none; transform: none; gap: 6px; }
+  .hud-slot { flex: 1; }
+  .hud-btn { width: 100%; padding: 10px 0; justify-content: center; }
+  .hud-orbit { right: 8px; }
+  body:not(.demoing) #hud:not(.hidden) ~ .audio-ui { right: 15px; bottom: 18px; }
+}
 
 /* ---------- 按鈕說明：滑鼠移到按鈕上時，在畫面正中央用大字說明按下去會發生什麼事 ---------- */
 /* 不用 backdrop-filter：底下的 3D 畫面每幀都在動，重新模糊會掉幀 */
