@@ -80,9 +80,10 @@ setTier(quality.tier, quality.software ? FLOOR : startPixelRatio(quality.tier, w
 // 動態解析度：每 2 秒看一次顯示卡（沒有計時器就看整幀時間），太慢就降；很順、又沒有特效在播時才慢慢升回去
 setInterval(() => {
   if (document.hidden || stage.paused || stage.camLock || tuning) return;
-  const gpu = stage.gpuStats();
-  const [stats, kind] = gpu && gpu.n >= 20 ? [gpu, 'gpu'] : [stage.frameStats({ ignoreAbove: 100 }), 'frame'];
-  const next = nextPixelRatio(quality, stats, { cap: capOf(quality.tier), calm: tweenCount() === 0 }, kind);
+  const gpu = stage.gpuStats(), frames = stage.frameStats({ ignoreAbove: 100 });
+  const [stats, kind] = gpu && gpu.n >= 20 ? [gpu, 'gpu'] : [frames, 'frame'];
+  const calm = tweenCount() === 0 && frames.n >= 20 && frames.median < 20;   // 畫面真的有跑滿才升，不只看顯示卡的計時器
+  const next = nextPixelRatio(quality, stats, { cap: capOf(quality.tier), calm }, kind);
   if (next.pr !== quality.pr) { stage.setQuality({ pixelRatio: next.pr }); stage.resetFrameStats(); }
   Object.assign(quality, next);
 }, 2000);
@@ -94,9 +95,9 @@ window.addEventListener('resize', () => {   // 視窗放大：解析度倍率跟
 /** 封面蓋住 3D 畫面的時候，拿對局的鏡頭試畫幾幀，把解析度（必要時連畫質等級）一次調到這台電腦順的大小 */
 let tuning = false;
 async function tuneQuality() {
-  if (quality.tuned) return;
-  quality.tuned = tuning = true;
   const stop = () => !coverCam;   // 玩家已經按下開始：不量了，用目前的設定
+  if (quality.tuned || stop()) return;
+  quality.tuned = tuning = true;
   for (let k = 0; k < 4 && !stop(); k++) {
     await stage.compileAsync();
     const { ms, kind } = await stage.measure({ stop });
@@ -844,16 +845,14 @@ stage.setPaused(true);   // 還沒編好就畫，整個網頁會停住（封面�
   const opaque = new Promise((r) => cover.onOpaque(() => r(true)));
   sound.warm(() => coverCam);   // 雨聲、殘響也趁現在合成（切成小段，和編譯同時進行）
   await warmUp();
+  const covered = await Promise.race([opaque, new Promise((r) => setTimeout(r, 3000))]);   // 3D 還停著：封面淡入時不和它搶顯示卡
   stage.setPaused(false);
-  const covered = await Promise.race([opaque, new Promise((r) => setTimeout(r, 4000))]);
-  if (covered) {   // 試畫要把鏡頭搬到棋盤前，封面要先蓋住；封面美術還沒載到就讓 3D 畫面先當背景
-    const { tier } = quality;
-    await tuneQuality();
-    if (quality.tier !== tier) { warming = null; await warmUp(); }   // 換了等級（影子開關），著色器要重編
-    if (coverCam) stage.setPaused(true);
-  }
+  if (!covered) { enableStart(); await opaque; }   // 封面美術還沒載到：3D 畫面先當背景、先讓人開始；載到以後再試畫
+  const { tier } = quality;
+  await tuneQuality();   // 要把鏡頭搬到棋盤前，所以封面一定要先蓋住
+  if (quality.tier !== tier) { warming = null; await warmUp(); }   // 換了等級（影子開關），著色器要重編
+  if (coverCam) stage.setPaused(true);
   enableStart();
-  if (!covered) pauseBehindCover();
 })();
 
 // 開發用
