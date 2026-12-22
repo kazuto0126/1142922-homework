@@ -2,7 +2,7 @@
 // 規則教學（氣點、眼、浮字）、地盤流光、提子大招（螺旋丸／風環／吸入氣流）、終局麒麟。
 // 不先編譯的話，第一次出現時主執行緒會卡 100～200 ms，看起來就是落子瞬間頓一下。
 import * as THREE from 'three';
-import { rasenCoreMat, rasenShellMat, windRingMat, intakeStream, mangekyoMat, blackFlameMat } from './ultimates.js';
+import { rasenCoreMat, rasenShellMat, rasenHaloMat, windRingMat, intakeStream, mangekyoMat, blackFlameMat } from './ultimates.js';
 import { electricMaterial } from './kirin.js';
 import { softDot } from '../stage/textures.js';
 
@@ -35,6 +35,7 @@ export async function warmupEffects({ stage, ruleFx, teach, n, board, extra = []
   ];
   const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]);
   dummy.add(new THREE.Sprite(builtins[0]), new THREE.Sprite(builtins[1]), new THREE.LineSegments(lineGeo, builtins[2]), new THREE.Mesh(plane, builtins[3]), new THREE.Mesh(plane, builtins[4]));
+  const halos = [rasenHaloMat(), rasenHaloMat({ fog: false })]; for (const m of halos) dummy.add(new THREE.Sprite(m));
   stage.scene.add(dummy);
   const groups = [ruleFx.group, teach.group, teach.breath.group, dummy];
   const saved = groups.map((g) => g.position.y);
@@ -44,7 +45,7 @@ export async function warmupEffects({ stage, ruleFx, teach, n, board, extra = []
   try { stage.renderOnce(); } finally {
     groups.forEach((g, k) => { g.position.y = saved[k]; g.traverse((o) => { if ('__fc' in o.userData) { o.frustumCulled = o.userData.__fc; delete o.userData.__fc; } }); });
     stage.scene.remove(dummy);
-    for (const m of [...mats, ...builtins]) m.dispose(); sph.dispose(); plane.dispose(); lineGeo.dispose(); stream.geometry.dispose();   // dot 是共用快取貼圖，不能釋放
+    for (const m of [...mats, ...builtins, ...halos]) m.dispose(); sph.dispose(); plane.dispose(); lineGeo.dispose(); stream.geometry.dispose();   // dot 是共用快取貼圖，不能釋放
     stream.material.dispose();
     ruleFx.setTerritory(null); ruleFx.setAtari([]); teach.clear();
   }

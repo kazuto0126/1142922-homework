@@ -2,13 +2,15 @@
 // 地盤變動時，兩色的交界沿著邊框慢慢推進（不是瞬間換色）。終盤熱度越高火越大。
 import * as THREE from 'three';
 import { BOARD_Y } from '../stage/board.js';
+import { RIM } from '../stage/onyx.js';
+import { PAINT, tone, spark } from '../stage/paint.js';
 
 const SEG = 30;          // 每邊的切段數
 const MAXE = 48;         // 邊上點數上限（13 路＝48）
 
 const VERT = `attribute float aU; varying float vU; varying vec2 vUv;
   void main(){ vU = aU; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const FRAG = `uniform float uTime, uK, uLen; uniform float uOwn[${MAXE}]; uniform int uE;
+const FRAG = `uniform float uTime, uK, uLen; uniform float uOwn[${MAXE}]; uniform int uE; uniform vec3 uOut[2], uIn[2], uHot;
   varying float vU; varying vec2 vUv;
   float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -26,18 +28,18 @@ const FRAG = `uniform float uTime, uK, uLen; uniform float uOwn[${MAXE}]; unifor
     float n = fbm(vec2(vU * uLen * 1.6, h * 2.2 - uTime * 2.4));
     float shape = n * 1.25 - h * (1.35 - 0.35 * strength) + 0.12;
     float body = smoothstep(0.0, 0.3, shape), core = smoothstep(0.3, 0.75, shape);
-    vec3 purple = vec3(0.42, 0.1, 1.0), orange = vec3(1.0, 0.28, 0.0);
-    vec3 c = own > 0.0 ? purple : orange;
-    vec3 col = mix(c * 0.8, mix(c, vec3(1.0, 0.85, 0.7), 0.3), core);
-    float a = body * (0.35 + 0.65 * strength) * uK * smoothstep(0.0, 0.08, h);
-    gl_FragColor = vec4(col * a * 0.75, 1.0);
+    float k = smoothstep(-0.12, 0.12, own);                                       // 交界處兩色交融
+    vec3 col = mix(mix(uOut[1], uOut[0], k), mix(uIn[1], uIn[0], k), smoothstep(0.1, 0.8, core)); col = mix(col, uHot, smoothstep(0.55, 1.0, core) * (1.0 - h) * 0.6);
+    float a = body * (0.35 + 0.65 * strength) * uK * smoothstep(0.0, 0.06, h); if (a < 0.004) discard;
+    gl_FragColor = vec4(col * a, a * 0.85);
   }`;
 
 export function createEdgeFire({ stage, board }) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uLen: { value: 30 }, uOwn: { value: new Array(MAXE).fill(0) }, uE: { value: 32 } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uLen: { value: 30 }, uOwn: { value: new Array(MAXE).fill(0) }, uE: { value: 32 },
+      uOut: { value: [tone(0x6a22d8), tone(0xe2560c)] }, uIn: { value: [tone(0xb27aff), tone(0xffa030)] }, uHot: { value: spark(0xfff0dc) } },
+    ...PAINT, side: THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
   mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.visible = false;
@@ -48,7 +50,7 @@ export function createEdgeFire({ stage, board }) {
 
   // 一圈立在外框上的火牆：從左上角順時針（和 edgeOwners 的順序一致）
   function build() {
-    const half = board.half, H = 1.3, fo = half + 0.07;
+    const half = board.half, H = 1.15, fo = half + RIM - 0.03;   // 沿著琺瑯外框的外緣
     const corners = [[-fo, -fo], [fo, -fo], [fo, fo], [-fo, fo]];
     const pos = [], uv = [], au = [], idx = [];
     let v = 0;

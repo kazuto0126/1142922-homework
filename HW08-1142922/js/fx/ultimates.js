@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { BOARD_Y } from '../stage/board.js';
 import { tween, ease, wait } from '../stage/tween.js';
 import { softDot } from '../stage/textures.js';
+import { PAINT, tone, spark } from '../stage/paint.js';
 import { createCameraRig } from './camrig.js';
 
 const NOISE = `
@@ -23,66 +24,74 @@ const SPHERE_VERT = `varying vec3 vN; varying vec3 vV; varying vec3 vL;
     gl_Position = projectionMatrix * viewMatrix * wp; }`;
 
 // ---------- 巨大螺旋丸 ----------
+// 背景可能是奶油色的夕陽，也可能是夜空：球有自己的顏色（湛藍本體、白熱的芯、白色風刃），不是只把背景加亮
+const RASEN = { uDeep: { value: tone(0x0b3fc4) }, uBody: { value: tone(0x1f86f2) }, uHot: { value: tone(0xa9e2ff) }, uWhite: { value: spark(0xffffff, 3.2) } };
 export function rasenCoreMat() {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
+    ...PAINT,
+    uniforms: { ...RASEN, uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
     vertexShader: SPHERE_VERT,
-    fragmentShader: `uniform float uTime, uK, uSpin; varying vec3 vN, vV, vL; ${NOISE}
+    fragmentShader: `uniform float uTime, uK, uSpin; uniform vec3 uDeep, uBody, uHot, uWhite; varying vec3 vN, vV, vL; ${NOISE}
       void main(){
         vec3 N = normalize(vN), V = normalize(vV);
-        float fres = 1.0 - abs(dot(N, V));
+        float face = abs(dot(N, V)), fres = 1.0 - face;
         vec3 p = normalize(vL); float a = atan(p.z, p.x), lat = p.y;
+        vec2 turn = mat2(cos(uSpin * 0.85), -sin(uSpin * 0.85), sin(uSpin * 0.85), cos(uSpin * 0.85)) * p.xz;   // 雜訊取在轉動的座標上（用角度取會在背面留一條接縫）
         float blade = 0.0;
         for (int b = 0; b < 4; b++) {
           float fb = float(b);
           float u = fract((a + lat * (5.0 - fb)) / 6.28318 * (3.0 + fb * 2.0) - uSpin * (0.5 + fb * 0.3) + fb * 0.29);
-          float seg = smoothstep(0.35, 0.65, n3(vec3(a * 2.0 - uSpin * 1.7, lat * 3.0 + fb * 4.0, fb + uTime * 0.6)));
+          float seg = smoothstep(0.35, 0.65, n3(vec3(turn * 1.7 + fb * 3.1, lat * 3.0 + fb * 4.0 + uTime * 0.6)));
           blade += smoothstep(0.0, 0.02, u) * pow(1.0 - u, 12.0 + fb * 6.0) * seg;
         }
-        float core = pow(1.0 - fres, 3.0);
-        vec3 col = vec3(0.04, 0.3, 1.0) * (0.7 + fres * 1.4)           // 外層深藍
-                 + vec3(0.45, 0.8, 1.0) * core * 1.7                   // 中心亮藍白（會發光）
-                 + vec3(0.9, 0.97, 1.0) * blade * 2.4;                  // 風切線
-        float alpha = clamp(0.55 + core * 0.45 + blade, 0.0, 1.0) * uK;
+        blade = clamp(blade * smoothstep(1.0, 0.7, abs(lat)), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(a * 3.0 + lat * 7.0 - uSpin * 1.6);                       // 球體本身就是轉動的渦流：深藍、湛藍相間
+        vec3 col = mix(uDeep, uBody, clamp(swirl * 0.75 + face * 0.35, 0.0, 1.0));
+        float core = pow(face, 5.0);
+        col = mix(col, uHot, core * 0.7 + pow(fres, 3.5) * 0.55);                                 // 芯透出來的光、球緣的亮邊
+        col = mix(col, uWhite, max(blade, smoothstep(0.9, 1.0, face) * 0.4));
+        float alpha = clamp(0.88 + blade, 0.0, 1.0) * uK;
         gl_FragColor = vec4(col * alpha, alpha);
       }`,
   });
 }
 export function rasenShellMat() {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
+    ...PAINT, side: THREE.DoubleSide,
+    uniforms: { ...RASEN, uTime: { value: 0 }, uK: { value: 0 }, uSpin: { value: 0 } },
     vertexShader: SPHERE_VERT,
-    fragmentShader: `uniform float uTime, uK, uSpin; varying vec3 vN, vV, vL; ${NOISE}
+    fragmentShader: `uniform float uTime, uK, uSpin; uniform vec3 uBody, uHot, uWhite; varying vec3 vN, vV, vL; ${NOISE}
       void main(){
         vec3 p = normalize(vL); float a = atan(p.z, p.x), lat = p.y;
         // 外圈亂流：被捲進來的風，一條條細長、斷續的弧
         float u = fract((a - lat * 2.2) / 6.28318 * 9.0 - uSpin * 1.4);
-        float streak = smoothstep(0.0, 0.03, u) * pow(1.0 - u, 18.0);
-        streak *= smoothstep(0.45, 0.75, n3(vec3(a * 3.0 - uSpin * 2.0, lat * 6.0, uTime)));
+        float streak = smoothstep(0.0, 0.03, u) * pow(1.0 - u, 14.0);
+        vec2 turn = mat2(cos(uSpin), -sin(uSpin), sin(uSpin), cos(uSpin)) * p.xz;
+        streak *= smoothstep(0.45, 0.75, n3(vec3(turn * 2.6, lat * 6.0 + uTime)));
         float fres = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-        float alpha = (streak * 0.9 + pow(fres, 4.0) * 0.25) * uK;
-        gl_FragColor = vec4(vec3(0.6, 0.85, 1.0) * alpha, alpha);
+        float alpha = clamp(streak * 0.95 + pow(fres, 4.0) * 0.4, 0.0, 1.0) * uK;
+        gl_FragColor = vec4(mix(uBody, mix(uHot, uWhite, streak), smoothstep(0.1, 0.8, streak)) * alpha, alpha);
       }`,
   });
 }
 export function windRingMat() {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uK: { value: 0 }, uSpin: { value: 0 } },
+    ...PAINT, side: THREE.DoubleSide,
+    uniforms: { ...RASEN, uK: { value: 0 }, uSpin: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform float uK, uSpin; varying vec2 vUv;
+    fragmentShader: `uniform float uK, uSpin; uniform vec3 uBody, uWhite; varying vec2 vUv;
       void main(){
         vec2 q = vUv - 0.5; float r = length(q) * 2.0, a = atan(q.y, q.x);
         float u = fract(a / 6.28318 * 5.0 + r * 0.8 - uSpin);
         float blade = smoothstep(0.0, 0.025, u) * pow(1.0 - u, 10.0);
         float band = smoothstep(0.55, 0.7, r) * smoothstep(1.0, 0.82, r);
         float alpha = blade * band * uK;
-        gl_FragColor = vec4(mix(vec3(0.3, 0.65, 1.0), vec3(0.9, 0.97, 1.0), blade) * alpha, alpha);
+        gl_FragColor = vec4(mix(uBody, uWhite, smoothstep(0.35, 0.95, blade)) * alpha, alpha);
       }`,
   });
 }
+/** 球後面的藍色光暈（同樣要蓋得住亮的天空） */
+export const rasenHaloMat = (extra = {}) => new THREE.SpriteMaterial({ map: softDot(128), color: tone(0x2a90ff), transparent: true, depthWrite: false, toneMapped: false, opacity: 0, ...extra });
 /** 被捲進螺旋丸的氣流（粒子在頂點著色器裡沿螺旋往中心收） */
 export function intakeStream(count = 600) {
   const seed = new Float32Array(count * 4);
@@ -91,21 +100,21 @@ export function intakeStream(count = 600) {
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uR: { value: 1 } },
-    vertexShader: `attribute vec4 aSeed; uniform float uTime, uK, uR; varying float vA;
+    ...PAINT,
+    uniforms: { uBody: RASEN.uBody, uHot: RASEN.uWhite, uTime: { value: 0 }, uK: { value: 0 }, uR: { value: 1 } },
+    vertexShader: `attribute vec4 aSeed; uniform float uTime, uK, uR; varying float vA, vS;
       void main(){
         float life = fract(aSeed.x + uTime * (0.9 + aSeed.w * 0.8));
         float r = mix(uR * (2.6 + aSeed.w * 1.6), uR * 0.85, life * life);
         float ang = aSeed.y + life * (5.0 + aSeed.w * 3.0);
         vec3 p = vec3(cos(ang) * r, aSeed.z * uR * 1.2 * (1.0 - life), sin(ang) * r);
-        vA = sin(life * 3.14159) * uK * 0.7;
+        vA = sin(life * 3.14159) * uK * 0.9; vS = aSeed.w * (0.4 + 0.6 * life);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_PointSize = (30.0 + aSeed.w * 50.0) / -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `varying float vA;
-      void main(){ vec2 q = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(q)) * vA; gl_FragColor = vec4(vec3(0.7, 0.9, 1.0) * a, a); }`,
+    fragmentShader: `uniform vec3 uBody, uHot; varying float vA, vS;
+      void main(){ vec2 q = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(q)); a *= a * vA; gl_FragColor = vec4(mix(uBody, uHot, vS) * a, a); }`,
   });
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false;
@@ -202,9 +211,9 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
     });
     const intake = intakeStream(tier === 3 ? 900 : 500);
     const light = stage.borrowLight(ball, { color: 0x5fb8ff, distance: R * 14, decay: 2 });   // 借常駐的燈（燈數不變，材質不用重編）
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color: 0x3f9dff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
-    halo.scale.setScalar(5.5);
-    ball.add(core, shell, intake, halo);
+    const halo = new THREE.Sprite(rasenHaloMat());
+    halo.scale.setScalar(4.6); halo.renderOrder = 7; shell.renderOrder = 8; core.renderOrder = 8; intake.renderOrder = 9; for (const m of rings) m.renderOrder = 9;
+    ball.add(halo, core, shell, intake);
     // 鳴人那側（右）、棋盤遠端角落的上空：鏡頭一定看得到
     const start = new THREE.Vector3(board.half * 0.78 + R * 0.3, BOARD_Y + 0.9 + R, -board.half * 0.45);
     ball.position.copy(start); ball.scale.setScalar(R * 0.05);
@@ -239,7 +248,7 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
         const wob = 1 + Math.sin(u * 40) * 0.04 * (1 - u);
         ball.scale.setScalar(R * (0.05 + 0.95 * ease.outCubic(u)) * wob);
         light.intensity = 30 * tier * u;
-        if (Math.random() < 0.3) particles.burst({ at: ball.position.clone(), count: 4, speed: 0.6, spread: R * 3, color: 0xbfe6ff, size: 0.07, life: 0.35, gravity: 0 });
+        if (Math.random() < 0.3) particles.burst({ at: ball.position.clone(), count: 4, speed: 0.6, spread: R * 3, color: 0xeaf8ff, color2: 0x2f9bff, size: 0.08, life: 0.35, gravity: 0 });
       });
       stage.shake(0.04 * tier);
       await tween(160 + tier * 60, (u) => { intake.material.uniforms.uK.value = 1 - u; });
@@ -258,12 +267,12 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       }
       await tween(340 + tier * 40, (u) => {
         a.copy(start).lerp(ctrl, u); b.copy(ctrl).lerp(end, u); ball.position.copy(a.lerp(b, u));
-        particles.burst({ at: ball.position.clone(), count: 5, speed: 0.4, spread: R * 0.8, color: 0x9fd8ff, color2: 0xffffff, size: 0.09, life: 0.35, gravity: 0 });
+        particles.burst({ at: ball.position.clone(), count: 5, speed: 0.4, spread: R * 0.8, color: 0x2f9bff, color2: 0xffffff, size: 0.1, life: 0.35, gravity: 0 });
       }, { ease: ease.inCubic });
       // 3) 砸下：壓扁、旋渦把子絞進去
       stage.shake(0.12 + tier * 0.08);
-      placeFx.flashAt(end, 0x6fd0ff, 50 + tier * 30, 600);
-      placeFx.shockRing(c, cell * (1.6 + tier), 450, 0xeafbff, 0x4fc3ff, 18);
+      placeFx.flashAt(end, 0x2a86ff, 10 + tier * 6, 600); board.ripple(c, 0x3f9dff, 1.2);
+      placeFx.shockRing(c, cell * (1.6 + tier), 450, 0xf2fbff, 0x1477ec, 18);
       const grindMs = [420, 600, 900][tier - 1];
       // 運鏡 3：撞擊瞬間放射模糊炸開，然後拉到低角度看旋渦把子絞碎
       if (rig) {
@@ -289,14 +298,15 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
           v.s.group.scale.setScalar(Math.max(0.01, 1 - u));
           v.s.group.rotation.y += 0.4;
         }
-        if (Math.random() < 0.5) particles.burst({ at: c.clone().setY(BOARD_Y + 0.15), count: 10, speed: 3.5, up: 0.12, color: 0xcfeaff, color2: 0x4fc3ff, size: 0.07, life: 0.5, drag: 0.2, gravity: 1, swirl: { w: 12, inward: -0.5 }, flat: true });
+        if (Math.random() < 0.5) particles.burst({ at: c.clone().setY(BOARD_Y + 0.15), count: 10, speed: 3.5, up: 0.12, color: 0xeaf8ff, color2: 0x1f86f2, size: 0.08, life: 0.5, drag: 0.2, gravity: 1, swirl: { w: 12, inward: -0.5 }, flat: true });
       });
       for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
       // 4) 炸開：一圈風壓
       stage.shake(0.2 + tier * 0.1);
-      placeFx.shockRing(c, board.half * (0.9 + tier * 0.45), 700 + tier * 150, 0xeafbff, 0x1c7fd6, 16);
-      placeFx.shockRing(c, cell * (2 + tier), 400, 0xffffff, 0x4fc3ff, -22, 0.05);
-      particles.burst({ at: c.clone().setY(BOARD_Y + 0.3), count: 60 + tier * 60, speed: 4 + tier * 1.5, up: 0.35, color: 0xffffff, color2: 0x4fc3ff, size: 0.09, life: 0.7, drag: 0.15, gravity: 1.5, swirl: { w: 8, inward: -0.6 } });
+      board.ripple(c, 0x3f9dff, 1.6);
+      placeFx.shockRing(c, board.half * (0.9 + tier * 0.45), 700 + tier * 150, 0xf2fbff, 0x1477ec, 16);
+      placeFx.shockRing(c, cell * (2 + tier), 400, 0xffffff, 0x39a6ff, -22, 0.05);
+      particles.burst({ at: c.clone().setY(BOARD_Y + 0.3), count: 60 + tier * 60, speed: 4 + tier * 1.5, up: 0.35, color: 0xffffff, color2: 0x1f86f2, size: 0.1, life: 0.7, drag: 0.15, gravity: 1.5, swirl: { w: 8, inward: -0.6 } });
       stones.wobble(c, cell * (2.5 + tier), cell * 0.22);
       board.pulse(1 + tier * 0.4);
       await tween(260, (u) => { k = 1 - u; ball.scale.setScalar(R * (1.15 + u * 0.9)); light.intensity = 30 * tier * (1 - u); });

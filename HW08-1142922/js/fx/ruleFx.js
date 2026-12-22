@@ -3,10 +3,9 @@ import * as THREE from 'three';
 import { EMPTY } from '../go/board.js';
 import { BOARD_Y } from '../stage/board.js';
 import { fieldTexture } from '../stage/textures.js';
-import { vivid } from '../core/vivid.js';
+import { tone } from '../stage/paint.js';
 import { tween, ease } from '../stage/tween.js';
 
-const tone = (hex, k = 1) => new THREE.Color().setRGB(...vivid(hex, k), THREE.LinearSRGBColorSpace);
 
 export function createRuleFx({ stage, board, particles }) {
   const group = new THREE.Group(); stage.scene.add(group);
@@ -55,7 +54,7 @@ export function createRuleFx({ stage, board, particles }) {
         float body = shape(q, r, a, 0.022, aa), edge = shape(q, r, a, 0.062, aa), al = max(max(body, edge * 0.92), step(r, 0.9) * 0.28) * uK;
         if (al < 0.004) discard; gl_FragColor = vec4(mix(uInk, uLight, body) * al, al); }`,
   });
-  const seal = new THREE.Mesh(flat, sealMat); seal.visible = false; group.add(seal);
+  const seal = new THREE.Mesh(flat, sealMat); seal.visible = false; seal.renderOrder = 4; group.add(seal);
   let sealAt = -1;
 
   // ---------- 勢力圖：整盤的形勢畫成地形圖（越濃＝越確定，等高線把強弱分層） ----------
@@ -215,7 +214,7 @@ export function createRuleFx({ stage, board, particles }) {
         }
         const mark = new THREE.Mesh(markGeo, markMat), ring = new THREE.Mesh(flat, lockMat);
         mark.position.copy(board.pos(gp.liberty, BOARD_Y + 0.6)); mark.scale.setScalar(board.cell / 0.74);
-        ring.position.copy(board.pos(gp.liberty, BOARD_Y + 0.012)); ring.scale.setScalar(board.cell * 0.72);
+        ring.position.copy(board.pos(gp.liberty, BOARD_Y + 0.012)); ring.scale.setScalar(board.cell * 0.72); ring.renderOrder = 4;
         group.add(ring, mark); locks.push({ ring, mark });
       }
     },

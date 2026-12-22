@@ -4,17 +4,16 @@
 // 為什麼是祖母綠：場上已經有紫（玩家）、橘（電腦）、藍（白子）、紅（警示），綠色系是唯一空著的色相，
 // 也和「氣」同一個色系：氣被堵死的子，氣化成能量被火炬吸走。金色只當滾邊和粉末，負責質感、不負責辨識。
 // 為什麼不用加亮混色：夕陽低角度的背景接近奶油白，只加亮會整條消失；這裡用預乘透明度，先蓋住背景再上色。
-// 顏色用 vivid() 指定「螢幕上看到的樣子」，不會被 AgX 洗成粉綠。
+// 顏色用 tone() 指定「螢幕上看到的樣子」，不會被 AgX 洗成粉綠。
 //
 // 整個特效是一個 InstancedMesh（一縷一個實例），路徑在頂點著色器裡算，常駐不釋放：不佔 CPU、不會重編著色器。
 import * as THREE from 'three';
 import { BOARD_Y } from '../stage/board.js';
 import { wait } from '../stage/tween.js';
 import { MAX_STRANDS, planEssence } from '../core/essence.js';
-import { vivid } from '../core/vivid.js';
+import { tone } from '../stage/paint.js';
 
 /** 能量的顏色（火炬吸收時的火焰也用這一組） */
-const tone = (hex, boost) => new THREE.Color().setRGB(...vivid(hex, boost), THREE.LinearSRGBColorSpace);
 export const QI = {
   deep: tone(0x05402c),        // 暗部：深祖母綠
   body: tone(0x0fae6e),        // 主體

@@ -5,12 +5,12 @@ import * as THREE from 'three';
 import { BOARD_Y } from '../stage/board.js';
 import { graniteTextures } from '../stage/textures.js';
 import { softDot } from '../stage/textures.js';
-import { vivid } from '../core/vivid.js';
+import { tone } from '../stage/paint.js';
 import { QI } from './essence.js';
 
 // 陣營火：外焰、內焰用 vivid 指定螢幕上看到的顏色，才不會被 AgX 洗淡；
 // 光暈是疊加上去的弱光，直接給線性數值（挑過：從中心到邊緣都維持同一個色相，不會往藍或往紅偏）
-const tone = (hex) => new THREE.Color().setRGB(...vivid(hex), THREE.LinearSRGBColorSpace), light = (...rgb) => new THREE.Color().setRGB(...rgb, THREE.LinearSRGBColorSpace);
+const light = (...rgb) => new THREE.Color().setRGB(...rgb, THREE.LinearSRGBColorSpace);
 const FIRE = { 1: { out: tone(0x7a1fd2), mid: tone(0xb873ff), glow: light(0.62, 0, 1) }, 2: { out: tone(0xe2560c), mid: tone(0xffa838), glow: light(1.1, 0.36, -0.08) } };
 const MOUTH_Y = 1.72;   // 火盆口在燈柱座標裡的高度
 

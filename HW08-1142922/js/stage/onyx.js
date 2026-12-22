@@ -10,12 +10,11 @@
 //       格線、星位、鑲邊用解析式直接算（多近看都是銳利的，也不用高解析貼圖）。
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { vivid } from '../core/vivid.js';
+import { tone } from './paint.js';
 
 /** 盤面比落子區（board.half）多出來的一圈：放琺瑯邊框（公尺） */
 export const RIM = 0.36;
 
-const tone = (hex, k = 1) => new THREE.Color().setRGB(...vivid(hex, k), THREE.LinearSRGBColorSpace);
 const lin = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
 
 // ---------- 烘焙：雲絮（R）、透光度（G）、石紋（B）、離裂縫的距離（A） ----------

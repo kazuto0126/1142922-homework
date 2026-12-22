@@ -4,12 +4,11 @@
 import * as THREE from 'three';
 import { BOARD_Y } from '../stage/board.js';
 import { fieldTexture } from '../stage/textures.js';
-import { vivid } from '../core/vivid.js';
+import { tone } from '../stage/paint.js';
 import { safety } from '../go/links.js';
 import { STEP } from './chakraLinks.js';
 
 const MAX = 64;
-const tone = (hex, k = 1) => new THREE.Color().setRGB(...vivid(hex, k), THREE.LinearSRGBColorSpace);
 /** 安危三色：body 主色、deep 描邊與暗部、hot 亮部、css 漆牌上的字 */
 export const SAFETY = {
   safe: { body: tone(0x0fb873), deep: tone(0x033a28), hot: tone(0x7df2b8), css: 0x14b06c },

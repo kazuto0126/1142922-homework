@@ -89,7 +89,7 @@ const links = createChakraLinks({ stage, board });
 const splash = createRainSplash({ stage, board });
 const edgeFire = createEdgeFire({ stage, board });
 const seal = createSealArray({ stage, valley });
-const clash = createClash({ stage, board, particles, placeFx, valley });
+const clash = createClash({ stage, board, particles, placeFx, ruleFx, valley });
 const finale = createFinale({ stage, board, particles, placeFx, valley });
 const sharingan = createSharingan({ stage, board, particles });
 const rewind = createRewind({ stage, board, stones, particles });
@@ -586,7 +586,7 @@ async function startGame() {
   game = new Game(size, KOMI);
   board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
-  $('hudBar').style.width = '50%'; board.setBias(0);
+  $('hudBar').style.width = '50%'; board.setBias(0); valley.lively.setLead(0);
   resetNinja(); setOrbit(false);
   prevAtariKey = ''; prevKo = -1; lastSummary = null; setWinrate.prev = undefined; lastSwingMove = -99; seal.reset(); clashResult?.clear(); clashResult = null;
 }

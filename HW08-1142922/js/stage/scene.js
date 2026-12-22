@@ -259,11 +259,12 @@ const GRADE = {
     }`,
 };
 
-// 光束（螢幕空間）：太陽／月亮在畫面裡時，亮處沿著光源方向拉出放射狀的光柱（開場、月出、對決等鏡頭）
+// 光束（螢幕空間）：太陽／月亮在畫面裡時，亮處沿著光源方向拉出放射狀的光柱（開場、月出、對決等鏡頭）。
+// uRim＝棋盤四個邊在畫面上的直線（指向盤內為正）：盤面範圍內幾乎不疊光，低角度看棋時黑子才不會被染成褐色。
 const SHAFTS = {
-  uniforms: { tDiffuse: { value: null }, uLight: { value: new THREE.Vector2(0.5, 0.8) }, uK: { value: 0 }, uColor: { value: new THREE.Color(1, 0.8, 0.6) }, uAspect: { value: 1.6 } },
+  uniforms: { tDiffuse: { value: null }, uLight: { value: new THREE.Vector2(0.5, 0.8) }, uK: { value: 0 }, uColor: { value: new THREE.Color(1, 0.8, 0.6) }, uAspect: { value: 1.6 }, uRim: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, -9)) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uLight; uniform float uK, uAspect; uniform vec3 uColor; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uLight; uniform float uK, uAspect; uniform vec3 uColor, uRim[4]; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
@@ -279,7 +280,9 @@ const SHAFTS = {
           decay *= 0.93;
         }
         float fall = smoothstep(1.05, 0.0, length((vUv - uLight) * vec2(uAspect, 1.0)));
-        c += acc * (1.0 / 24.0) * uColor * uK * fall * fall * 1.7;   // 集中在光源附近：不要拉到棋盤上，黑子會被洗成褐色
+        vec3 q = vec3(vUv * 2.0 - 1.0, 1.0);
+        float inside = min(min(dot(uRim[0], q), dot(uRim[1], q)), min(dot(uRim[2], q), dot(uRim[3], q)));
+        c += acc * (1.0 / 24.0) * uColor * uK * fall * fall * 1.7 * mix(1.0, 0.08, smoothstep(-0.2, 0.02, inside));
       }
       gl_FragColor = vec4(c, 1.0);
     }`,
@@ -406,7 +409,7 @@ export function createScene(canvas) {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.12, 1.3);   // 只讓真正的高光（電流、月亮、閃電）發光，不要整片霧化
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.26, 0.12, 1.85);   // 門檻要高過最亮的盤面石材（月夜約 1.7）：只有電流、火焰、月亮這些真正的高光會發光，棋盤不起霧
   let bloomScale = 1;
   const bloomSetSize = bloom.setSize.bind(bloom);
   bloom.setSize = (w, h) => bloomSetSize(Math.max(2, Math.round(w * bloomScale)), Math.max(2, Math.round(h * bloomScale)));
@@ -417,6 +420,19 @@ export function createScene(canvas) {
 
   let quality = { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), bloom: true, bloomScale: 1, shadows: true, particles: 1, godRays: true };
   const shaftDir = new THREE.Vector3(), shaftP = new THREE.Vector3();
+  // 棋盤（含棋子的高度）四個角投影到畫面上，相鄰兩角連成一條邊。用齊次座標算，角落跑到鏡頭後面也不會出錯
+  const SLAB = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => new THREE.Vector4(x * 4.9, 1.1, z * 4.9, 1)), SLAB_MID = new THREE.Vector4(0, 1.1, 0, 1);
+  const rimP = SLAB.map(() => new THREE.Vector4()), rimMid = new THREE.Vector4(), rimM = new THREE.Matrix4();
+  function boardRim(rim) {
+    rimM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    rimMid.copy(SLAB_MID).applyMatrix4(rimM);
+    for (let i = 0; i < 4; i++) rimP[i].copy(SLAB[i]).applyMatrix4(rimM);
+    for (let i = 0; i < 4; i++) {
+      const p = rimP[i], q = rimP[(i + 1) % 4], e = rim[i].set(p.y * q.w - p.w * q.y, p.w * q.x - p.x * q.w, p.x * q.y - p.y * q.x);
+      const side = e.x * rimMid.x + e.y * rimMid.y + e.z * rimMid.w;
+      e.multiplyScalar((side < 0 ? -1 : 1) / Math.max(1e-6, Math.hypot(e.x, e.y)));
+    }
+  }
   let baseFov = 40;
   const lens = { fov: 1, roll: 0 };
   function resize() {
@@ -537,6 +553,7 @@ export function createScene(canvas) {
       const k = (useMoon ? 0.7 * key.moon : key.sun) * (1 - 0.85 * s) * Math.max(0, 1 - off * 1.5) * (1 - grade.uniforms.uRed.value);
       su.uK.value = quality.godRays && inFront ? k : 0;
       shafts.enabled = su.uK.value > 0.002;
+      if (shafts.enabled) boardRim(su.uRim.value);
       su.uColor.value.copy(sun.color);
     }
     rain.material.uniforms.uTime.value = t;

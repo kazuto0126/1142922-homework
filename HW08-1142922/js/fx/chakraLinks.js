@@ -4,13 +4,12 @@
 // 一個 InstancedMesh（每段一條面向鏡頭的帶子，明暗算成圓管），全部在 Shader 裡畫。
 import * as THREE from 'three';
 import { BOARD_Y } from '../stage/board.js';
-import { vivid } from '../core/vivid.js';
+import { tone } from '../stage/paint.js';
 import { stoneLinks } from '../go/links.js';
 
 const MAX = 160;
 /** 光跑過一顆子要多久（秒）。氣點冒出的時間也對這個節拍 */
 export const STEP = 0.07;
-const tone = (hex, k = 1) => new THREE.Color().setRGB(...vivid(hex, k), THREE.LinearSRGBColorSpace);
 
 const VERT = `attribute vec3 aA, aB, aInfo;                          // aInfo：顏色、接上的時刻、光抵達的時刻
   uniform float uTime, uCell, uInset;
