@@ -364,3 +364,17 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .hud-btn { white-space: nowrap; padding: 11px 16px; }
 @media (max-width: 1100px) { .hud-btn { padding: 10px 12px; font-size: 14px; } .hud-bottom { gap: 8px; } }
 @media (max-width: 720px) { .hud-orbit { bottom: 120px; } }
+
+/* ---------- 按鈕說明：滑鼠移到按鈕上時，在畫面正中央用大字說明按下去會發生什麼事 ---------- */
+/* 不用 backdrop-filter：底下的 3D 畫面每幀都在動，重新模糊會掉幀 */
+.hud-slot { display: inline-flex; }
+.hud-btn:disabled { pointer-events: none; }   /* 滑鼠改由外層的 .hud-slot 接：暫時不能按的時候一樣看得到說明 */
+.btn-tip { --c: 143, 124, 255; position: fixed; left: 50%; top: 50%; z-index: 43; pointer-events: none; width: max-content; max-width: min(88vw, 940px);
+  padding: clamp(18px, 3.4vh, 34px) clamp(24px, 4vw, 58px); text-align: center; background: rgba(11, 14, 22, .88); border: 2px solid rgba(var(--c), .85); border-radius: 12px; box-shadow: 0 0 44px rgba(var(--c), .5);
+  opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(.95); transition: opacity .12s, transform .12s, visibility 0s .12s; }
+.btn-tip.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition-delay: 0s; }
+.btn-tip b { display: block; font: 900 clamp(34px, 4.4vw, 66px)/1.2 var(--serif); letter-spacing: .1em; color: #fff; text-shadow: 0 0 20px rgba(var(--c), .95); }
+.btn-tip p { margin: .55em 0 0; font-size: clamp(20px, 2.1vw, 32px); font-weight: 500; line-height: 1.5; letter-spacing: .03em; white-space: pre-line; text-wrap: balance; }
+.btn-tip p:empty { display: none; }
+.btn-tip .tip-note { font-size: clamp(17px, 1.6vw, 24px); color: #ffd88a; }
+@media (prefers-reduced-motion: reduce) { .btn-tip { transition: none; } }
