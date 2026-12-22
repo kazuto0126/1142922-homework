@@ -19,6 +19,7 @@ import { createRainSplash } from './fx/rainSplash.js';
 import { createEdgeFire } from './fx/edgeFire.js';
 import { createSealArray } from './fx/sealArray.js';
 import { createCornerPillars } from './fx/cornerPillars.js';
+import { createEssence } from './fx/essence.js';
 import { edgeOwners } from './go/links.js';
 import { endgameHeat } from './core/staging.js';
 import { analyzeLife } from './go/life.js';
@@ -79,14 +80,15 @@ const stones = createStones(stage, board);
 const particles = createParticles(stage);
 particles.setScale(stage.getQuality().particles);
 const placeFx = createPlaceFx(stage, board, stones, particles);
-const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, valley });
+const pillars = createCornerPillars({ stage, board, particles });
+const essence = createEssence({ stage, board, pillars });
+const captureFx = createCaptureFx({ stage, board, stones, particles, placeFx, valley, essence });
 const ruleFx = createRuleFx({ stage, board, particles });
 const teach = createRuleTeach({ stage, board, particles });
 const links = createChakraLinks({ stage, board });
 const splash = createRainSplash({ stage, board });
 const edgeFire = createEdgeFire({ stage, board });
 const seal = createSealArray({ stage, valley });
-const pillars = createCornerPillars({ stage, board, particles });
 const clash = createClash({ stage, board, particles, placeFx, valley });
 const finale = createFinale({ stage, board, particles, placeFx, valley });
 const sharingan = createSharingan({ stage, board, particles });
@@ -387,8 +389,7 @@ async function applyMove(move, color) {
     const mid = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length).setY(BOARD_Y + 1.3);
     teach.label(`提子 ×${pts.length}`, mid, { color: color === BLACK ? 0xc08cff : 0x6fd0ff, sub: '氣被全部堵住', size: 1.3, ms: 2000 });
     sound.capture(tier, color, panOf(move));
-    pillars.flare(color, 0.6 + 0.2 * tier); seal.flash(0.3 + 0.2 * tier);   // 提子：那一方的燈柱火竄高、法陣亮一下
-    capFx = captureFx.play(pts, color, captured);
+    capFx = captureFx.play(pts, color, captured, { onAbsorb: () => seal.flash(0.3 + 0.2 * tier) });   // 被提的子化成能量飛進那一方的火炬，全部灌進去時法陣亮一下
   }
   updateStorm();
   updateRules();
@@ -596,7 +597,7 @@ $('startBtn').onclick = async () => {
   coverCam = false;
   stage.flashSky(0xffffff, 700);
   $('skipHint').classList.remove('hidden');
-  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh, seal.mesh, pillars.group, sharingan.warmTarget()] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
+  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh, seal.mesh, pillars.group, essence.mesh, sharingan.warmTarget()] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
   await playOpening(stage, { valley, particles, placeFx });
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();
@@ -685,4 +686,4 @@ function loadMoves(list) {
 }
 
 // 開發用
-window.__hw08 = { loadMoves, toast, updateHud, humanMove, setOrbit, sharingan, rewind, judgeLast, get grades() { return grades; }, get winHistory() { return winHistory; }, teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, seal, pillars, setWinrate, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { loadMoves, toast, updateHud, humanMove, setOrbit, sharingan, rewind, judgeLast, get grades() { return grades; }, get winHistory() { return winHistory; }, teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, seal, pillars, essence, setWinrate, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };

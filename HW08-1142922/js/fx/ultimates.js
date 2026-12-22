@@ -186,8 +186,8 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
   /** 鏡頭從 home 往 c 的方向看過去時，c 的「鏡頭這一側」單位向量（水平） */
   const towardCam = (rig, c) => rig.home.pos.clone().sub(c).setY(0).normalize();
 
-  /** 白提子：巨大螺旋丸 */
-  async function giantRasengan(points, indices, tier) {
+  /** 白提子：巨大螺旋丸。release(從哪裡, 參數)：子快被磨碎時呼叫，放出提子能量（essence.js） */
+  async function giantRasengan(points, indices, tier, release) {
     const cell = board.cell;
     const R = cell * [0.5, 0.85, 1.4][tier - 1];
     const formMs = [650, 1050, 1650][tier - 1];
@@ -274,7 +274,12 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       }
       const victims = indices.map((i) => stones.get(i)).filter(Boolean).map((s) => ({ s, p0: s.group.position.clone() }));
       spinRate = 34;
+      // 磨到最後三成時能量從球裡被甩出來：貼著球面盤旋升起，炸開後才飛向火炬
+      let freed = !release;
+      const orbitR = Math.max(0.5, R * 0.95);
+      const leak = () => { freed = true; release(victims.map((_, j) => { const a = (j / Math.max(1, victims.length)) * Math.PI * 2 + 0.7; return new THREE.Vector3(c.x + Math.cos(a) * orbitR * 0.5, BOARD_Y + R * 0.55, c.z + Math.sin(a) * orbitR * 0.5); }), { rise: 0.5, hover: 0.5 + R * 0.75, spread: orbitR * 0.5 }); };
       await tween(grindMs, (u) => {
+        if (!freed && u > 0.7) leak();
         ball.scale.set(R * (1 + 0.18 * u), R * (1 - 0.22 * u), R * (1 + 0.18 * u));
         ball.position.y = end.y - R * 0.18 * u;
         for (const v of victims) {
@@ -302,8 +307,8 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
     }
   }
 
-  /** 黑提子：萬花筒寫輪眼，瞬間抹殺 */
-  async function mangekyo(points, indices, tier) {
+  /** 黑提子：萬花筒寫輪眼，瞬間抹殺。release(從哪裡, 參數)：子消失的那一刻呼叫，放出提子能量（essence.js） */
+  async function mangekyo(points, indices, tier, release) {
     const cam = stage.camera, grade = stage.grade.uniforms;
     const eye = new THREE.Mesh(plane, mangekyoMat());
     eye.renderOrder = 999; eye.frustumCulled = false;
@@ -343,6 +348,7 @@ export function createUltimates({ stage, board, stones, particles, placeFx }) {
       eye.material.uniforms.uK.value = 0;
       stage.flashSky(0xff2020, 380);
       for (const i of indices) if (stones.has(i)) stones.remove(i, { instant: true });
+      release?.(points.map((p) => p.clone().setY(BOARD_Y + board.cell * 0.3)), { rise: 0.5, hover: 0.9, pace: 1.3 });   // 血紅退去時能量正要離開盤面，鏡頭拉回來時一路飛進火炬
       // 運鏡 2：抹殺的瞬間猛然拉開、旋轉歸零，接著壓到低角度看黑炎
       if (rig) {
         stage.lens.roll = 0.12; grade.uZoom.value = 0; grade.uLines.value = 0;
