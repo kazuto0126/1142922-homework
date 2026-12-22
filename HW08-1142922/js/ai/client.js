@@ -26,26 +26,30 @@ export class AiClient {
 
   _payload(game) { return { size: game.n, komi: game.komi, moves: game.moves.map((m) => m.move) }; }
 
-  /** Ask for a move. Resolves to { move, summary }. */
-  think(game, { timeMs = 2500, maxVisits, minVisits } = {}) {
+  /** Ask for a move. Resolves to { move, summary }.
+   *  earlyStop／targetVisits：最佳手已經不可能被追上、或（含 ponder 重用的）搜尋量夠了就提早回答。
+   *  friendlyPass：對手虛手而且盤面已經定下來，就跟著虛手結束對局（見 engine.js 的 acceptPass）。 */
+  think(game, { timeMs = 2500, maxVisits, minVisits, earlyStop = false, targetVisits, friendlyPass = false } = {}) {
     const id = this.nextId++;
     return new Promise((resolve) => {
       this.waiting.set(id, (m) => resolve({ move: m.move ?? PASS, summary: m.summary }));
-      this.worker.postMessage({ type: 'think', id, timeMs, maxVisits, minVisits, ...this._payload(game) });
+      this.worker.postMessage({ type: 'think', id, timeMs, maxVisits, minVisits, earlyStop, targetVisits, friendlyPass, ...this._payload(game) });
     });
   }
 
-  /** Keep searching the position while the human thinks (tree is reused by the next think). */
-  ponder(game) { this.worker.postMessage({ type: 'ponder', id: this.nextId++, ...this._payload(game) }); }
+  /** Keep searching the position while the human thinks (tree is reused by the next think).
+   *  maxVisits 封頂：夠用就停，不要整局一直佔滿 CPU（低階電腦上會搶走畫面的效能）。 */
+  ponder(game, { maxVisits = 1500 } = {}) { this.worker.postMessage({ type: 'ponder', id: this.nextId++, maxVisits, ...this._payload(game) }); }
 
   stop() { this.worker.postMessage({ type: 'stop' }); }
 
-  /** Network ownership (black perspective, -1..1) for scoring and the territory aura. */
-  ownership(game) {
+  /** Network ownership (black perspective, -1..1) for scoring and the territory aura.
+   *  final：終局數子用（不受最後兩手虛手影響，見 engine.js 的 finalOwnership）。 */
+  ownership(game, { final = false } = {}) {
     const id = this.nextId++;
     return new Promise((resolve) => {
       this.waiting.set(id, (m) => resolve(m.ownership));
-      this.worker.postMessage({ type: 'ownership', id, ...this._payload(game) });
+      this.worker.postMessage({ type: 'ownership', id, final, ...this._payload(game) });
     });
   }
 

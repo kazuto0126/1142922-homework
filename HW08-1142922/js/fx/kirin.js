@@ -45,7 +45,7 @@ function jag(a, b, out, amp) {
  * curve：頭部飛行路徑（THREE.Curve，世界座標）；size：身體最粗處半徑。
  * 回傳 { group, update(dt, t), set head param u (0..1), k (淡入淡出) }
  */
-export function createKirin(scene, curve, { size = 1.4, bodyLen = 0.38 } = {}) {
+export function createKirin(scene, curve, { size = 1.4, bodyLen = 0.38, borrowLight = null } = {}) {
   const group = new THREE.Group();
   scene.add(group);
   const mat = electricMaterial();
@@ -80,7 +80,8 @@ export function createKirin(scene, curve, { size = 1.4, bodyLen = 0.38 } = {}) {
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color: 0x7a66ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.6 }));
   glow.scale.setScalar(size * 9); head.add(glow);
   group.add(head);
-  const light = new THREE.PointLight(0x8a7cff, 0, 60, 1.6); head.add(light);
+  // 有 borrowLight 就借場景常駐的燈（燈數不變，所有材質不用重新編譯）；沒有才自己掛一顆
+  const light = borrowLight ? borrowLight(head, { color: 0x8a7cff, distance: 60, decay: 1.6 }) : head.add(new THREE.PointLight(0x8a7cff, 0, 60, 1.6)).children.at(-1);
 
   // ---- 身旁的電弧 ----
   const arcGeo = new THREE.BufferGeometry();
@@ -147,6 +148,7 @@ export function createKirin(scene, curve, { size = 1.4, bodyLen = 0.38 } = {}) {
   }
 
   function dispose() {
+    light.release?.();
     scene.remove(group);
     geo.dispose(); arcGeo.dispose(); mat.dispose(); eyeMat.dispose(); glow.material.dispose(); arcs.material.dispose();
     head.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });

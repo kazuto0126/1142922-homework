@@ -25,8 +25,8 @@ export function createClash({ stage, board, particles, placeFx, valley }) {
     const intake = intakeStream(1000);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128), color: 0x3f9dff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }));
     halo.scale.setScalar(5.5);
-    const light = new THREE.PointLight(0x5fb8ff, 0, R * 18, 1.8);
-    g.add(core, shell, intake, halo, light);
+    const light = stage.borrowLight(g, { color: 0x5fb8ff, distance: R * 18, decay: 1.8 });   // 借常駐的燈
+    g.add(core, shell, intake, halo);
     const mats = [core.material, shell.material, ...rings.map((m) => m.material)];
     const st = { spin: 0, rate: 2, k: 0 };
     return {
@@ -42,7 +42,7 @@ export function createClash({ stage, board, particles, placeFx, valley }) {
         intake.material.uniforms.uR.value = 1;
       },
       intake,
-      dispose() { group.remove(g); for (const m of mats) m.dispose(); intake.material.dispose(); intake.geometry.dispose(); halo.material.dispose(); sphere.dispose(); plane.dispose(); },
+      dispose() { light.release(); group.remove(g); for (const m of mats) m.dispose(); intake.material.dispose(); intake.geometry.dispose(); halo.material.dispose(); sphere.dispose(); plane.dispose(); },
     };
   }
 
@@ -67,7 +67,7 @@ export function createClash({ stage, board, particles, placeFx, valley }) {
 
     // ---- 麒麟：從左後方的雲端俯衝下來，頭停在交界點左側 ----
     const kirinPath = new THREE.CatmullRomCurve3([V(-70, 55, -70), V(-42, 34, -38), V(-22, Y + 9, -14), V(-10, Y + 2.5, -3), V(-cell * 2.6, Y, 0)], false, 'catmullrom', 0.5);
-    const kirin = createKirin(stage.scene, kirinPath, { size: cell * 1.1, bodyLen: 0.42 });
+    const kirin = createKirin(stage.scene, kirinPath, { size: cell * 1.1, bodyLen: 0.42, borrowLight: stage.borrowLight });
     kirin.state.u = 0; kirin.state.k = 0;
     fxOff.push(stage.onFrame((dt, t) => kirin.update(dt, t)));
 

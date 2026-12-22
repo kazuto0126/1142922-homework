@@ -33,10 +33,16 @@ import { sound } from './audio/sound.js';
 import { tween, ease } from './stage/tween.js';
 import { stormLevel, nightLevel } from './core/staging.js';
 import { playMoonrise } from './fx/moonrise.js';
+import { createSharingan } from './fx/sharingan.js';
+import { createRewind } from './fx/rewind.js';
+import { renderReview } from './fx/review.js';
+import { GRADES, judgeMove, comboOf, isComboMilestone } from './core/judge.js';
 
 const $ = (id) => document.getElementById(id);
 const KOMI = 7.5, AI_COLOR = WHITE, HUMAN = BLACK;
-const AI_TIME_MS = { 9: 2500, 13: 3500 };
+const AI_TIME_MS = { 9: 1800, 13: 2600 };   // 思考時間上限；最佳手確定了就提早回答（見 search.js 的 earlyStop）
+const AI_TARGET_VISITS = { 9: 250, 13: 320 };   // 搜尋量夠了（含玩家思考時 ponder 累積、可重用的部分）就回答
+const AI_GAP_MS = 500;   // 玩家點下去之後，電腦的棋子至少隔這麼久才落下（兩邊的落地衝擊不要疊在一起）
 
 // ---------- 舞台 ----------
 const stage = createScene($('stage'));
@@ -83,6 +89,8 @@ const seal = createSealArray({ stage, valley });
 const pillars = createCornerPillars({ stage, board, particles });
 const clash = createClash({ stage, board, particles, placeFx, valley });
 const finale = createFinale({ stage, board, particles, placeFx, valley });
+const sharingan = createSharingan({ stage, board, particles });
+const rewind = createRewind({ stage, board, stones, particles });
 
 // ---------- 聲音 ----------
 sound.prepare();
@@ -137,6 +145,16 @@ stage.onFrame((dt, t) => {
 
 // ---------- 對局狀態 ----------
 let game = null, busy = false, aiThinking = false, auraOn = false, lastSummary = null, resignArmed = 0;
+// 這次新加的：寫輪眼（提示）／逆轉（悔棋）每局各 3 次；忍者評價（每手的好壞、連擊、勝率曲線）
+const HELP_USES = 3;
+let hintsLeft = HELP_USES, undosLeft = HELP_USES, hintsUsed = 0, undosUsed = 0;
+let winHistory = [], grades = {}, comboShown = 0;
+const canAct = () => !!game && !game.over && !busy && !aiThinking && game.toPlay === HUMAN;
+function resetNinja() {
+  hintsLeft = undosLeft = HELP_USES; hintsUsed = undosUsed = 0;
+  winHistory = []; grades = {}; comboShown = 0; updateCombo(true);
+  sharingan.hide(true);
+}
 
 function toast(text, kind = '', ms = 2200) {
   const el = $('toast');
@@ -156,6 +174,76 @@ function updateHud() {
   t.textContent = game.over ? '終局' : game.toPlay === HUMAN ? '輪到你' : '電腦思考中';
   t.classList.toggle('thinking', !game.over && game.toPlay === AI_COLOR);
   $('btnPass').disabled = busy || game.over || game.toPlay !== HUMAN;
+  $('btnHint').disabled = !canAct() || hintsLeft <= 0; $('hintUses').textContent = hintsLeft;
+  $('btnUndo').disabled = !canAct() || undosLeft <= 0 || game.moves.length < 2; $('undoUses').textContent = undosLeft;
+  refreshTip();
+}
+
+// ---------- 按鈕說明：滑鼠移到按鈕上，畫面正中央用大字說明按下去會發生什麼事 ----------
+// 瀏覽器內建的 title 小提示不能改大小和位置，所以自己畫；文字寫在 index.html 的 data-name／data-tip。
+let tipFor = null, tipTimer = 0;
+/** 暫時不能按的原因（可以按就是空字串） */
+function whyDisabled(btn) {
+  if (!btn.disabled) return '';
+  if ((btn.id === 'btnHint' && hintsLeft <= 0) || (btn.id === 'btnUndo' && undosLeft <= 0)) return '這一局的次數已經用完了';
+  if (btn.id === 'btnUndo' && game.moves.length < 2) return '現在還沒有棋可以收回';
+  return '現在不能按，等輪到你的時候再按';
+}
+function refreshTip() {
+  const on = !!tipFor && !!game && !game.over;   // 終局演出時不擋畫面
+  $('btnTip').classList.toggle('show', on);
+  if (!on) return;
+  const btn = tipFor.querySelector('button') || tipFor;
+  $('tipName').textContent = tipFor.dataset.name; $('tipDesc').textContent = tipFor.dataset.tip; $('tipNote').textContent = whyDisabled(btn);
+  $('btnTip').style.setProperty('--c', getComputedStyle(btn).getPropertyValue('--c') || '143, 124, 255');
+}
+for (const el of document.querySelectorAll('[data-tip]')) {
+  const btn = el.querySelector('button') || el, title = btn.title;   // 只有音量鍵留著 title：封面上沒有大字說明，用瀏覽器的小提示
+  btn.setAttribute('aria-description', el.dataset.tip.replace(/\n/g, ''));
+  const set = (to, ms) => { clearTimeout(tipTimer); tipTimer = setTimeout(() => { tipFor = to; refreshTip(); }, ms); };
+  const open = () => set(el, tipFor ? 0 : 120);   // 稍微停一下才出現；在按鈕之間移動時直接換字
+  el.addEventListener('pointerenter', (e) => { if (title) btn.title = game && !game.over ? '' : title; if (e.pointerType !== 'touch') open(); });
+  el.addEventListener('pointerleave', () => set(null, 80));
+  el.addEventListener('focusin', () => { if (btn.matches(':focus-visible')) open(); });
+  el.addEventListener('focusout', () => set(null, 80));
+  for (const ev of ['pointerdown', 'click']) el.addEventListener(ev, () => { clearTimeout(tipTimer); tipFor = null; refreshTip(); });   // 按下去就收起來，不擋住接下來的演出
+}
+
+// ---------- 忍者評價：每一手的好壞＋查克拉連擊 ----------
+function judgeLast(w) {
+  const n = game.moves.length;
+  if (!w) return;
+  winHistory = winHistory.filter((h) => h.n < n); winHistory.push({ n, b: w.next });
+  const last = game.moves[n - 1];
+  if (!last || last.color !== HUMAN || last.move === PASS) return;
+  const g = judgeMove(w.prev, w.next);
+  if (!g) return;
+  grades[n] = g;
+  const G = GRADES[g], at = board.pos(last.move, BOARD_Y + 1.5);
+  teach.label(G.text, at, { color: G.color, sub: G.sub, size: g === 'brilliant' || g === 'blunder' ? 1.3 : 0.95, ms: 2000, rise: 0.7 });
+  if (g === 'brilliant') {
+    particles.burst({ at: board.pos(last.move, BOARD_Y + 0.4), count: 60, speed: 2.2, up: 2.4, color: 0xffd34d, color2: 0xffffff, size: 0.1, life: 1.1, drag: 0.2, gravity: -0.5 });
+    pillars.flare(HUMAN, 0.9);
+  } else if (g === 'blunder') { board.flashDanger(); stage.shake?.(0.08); }
+  updateCombo();
+}
+
+function updateCombo(silent = false) {
+  const ordered = Object.keys(grades).map(Number).sort((a, b) => a - b).map((k) => grades[k]);
+  const n = comboOf(ordered), el = $('combo');
+  $('comboNum').textContent = n;
+  el.classList.toggle('show', n >= 2);
+  if (!silent && n < 2 && comboShown >= 2) { el.classList.remove('broken'); void el.offsetWidth; el.classList.add('broken'); }
+  if (!silent && n > comboShown && n >= 2) {
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    if (isComboMilestone(n)) {
+      toast(`查克拉連擊 ×${n}！連續 ${n} 手好棋`, '', 2000);
+      sound.combo(n); pillars.flare(HUMAN, 1); seal.flash(0.6);
+      el.classList.add('hot');
+    }
+  }
+  if (n < 3) el.classList.remove('hot');
+  comboShown = n;
 }
 
 function setWinrate(summary) {
@@ -308,17 +396,28 @@ async function applyMove(move, color) {
   return captured.length;
 }
 
-async function aiTurn() {
-  if (game.over) return endGame();
+/** 電腦開始思考（玩家一落子就呼叫，和落子動畫同時進行，不用等動畫播完） */
+function startThinking() {
   aiThinking = true; updateHud();
   if (!aiReady) toast('電腦正在載入棋力，請稍候…', '', 2500);
-  const t0 = performance.now();
-  const r = await ai.think(game, { timeMs: AI_TIME_MS[game.n], minVisits: 24 });
-  await maybeSwing(setWinrate(r.summary));
-  const minDelay = 600 - (performance.now() - t0);
-  if (minDelay > 0) await new Promise((res) => setTimeout(res, minDelay));
+  return ai.think(game, { timeMs: AI_TIME_MS[game.n], minVisits: 24, earlyStop: true, targetVisits: AI_TARGET_VISITS[game.n], friendlyPass: true });
+}
+async function aiTurn(pending = null, since = performance.now()) {
+  if (game.over) { aiThinking = false; return endGame(); }
+  const g0 = game;
+  const stale = () => game !== g0 || game.over;   // 電腦想的時候玩家認輸／回封面／重開了：答案作廢
+  const r = await (pending || startThinking());
+  if (stale()) { aiThinking = false; return; }
+  const w = setWinrate(r.summary);
+  judgeLast(w);
+  const playerPassed = game.passes === 1;
+  if (!(playerPassed && r.move === PASS)) await maybeSwing(w);   // 電腦也虛手就直接進終局，不插播「形勢逆轉」
+  const gap = AI_GAP_MS - (performance.now() - since);
+  if (gap > 0) await new Promise((res) => setTimeout(res, gap));
+  if (stale()) { aiThinking = false; return; }
   aiThinking = false;
   if (r.move !== PASS && !game.isLegal(r.move)) { console.error('AI illegal move', toGtp(r.move, game.n)); r.move = PASS; }
+  if (playerPassed && r.move !== PASS) toast('盤面還沒下完，電腦繼續下（想結束可以再按一次虛手）', '', 3600);
   busy = true;
   await applyMove(r.move, AI_COLOR);
   busy = false;
@@ -340,13 +439,14 @@ async function humanMove(i) {
     toast(REASON[why] || why, why === 'suicide' ? 'warn' : 'ko');
     return;
   }
-  busy = true; board.showGhost(-1); board.setDanger(0);
-  ai.stop();
-  const aiPromise = (async () => { await applyMove(i, HUMAN); })();
-  await aiPromise;
+  busy = true; board.showGhost(-1); board.setDanger(0); sharingan.hide();
+  const t0 = performance.now();
+  const fx = applyMove(i, HUMAN);   // 棋局在這一行就已經更新（落子動畫還在播）
+  const thinking = game.over ? null : startThinking();   // 電腦馬上開始想，和動畫同時進行
+  await fx;
   busy = false;
   if (game.over) return endGame();
-  await aiTurn();
+  await aiTurn(thinking, t0);
 }
 
 // ---------- 指標：拖曳轉視角、點擊落子 ----------
@@ -363,12 +463,11 @@ canvas.addEventListener('pointerup', (e) => {
 });
 let hoverKey = '', hoverBad = false;
 canvas.addEventListener('pointermove', (e) => {
+  const i = game && !game.over && !e.buttons ? board.pick(e.clientX, e.clientY) : -1;   // 一次事件只算一次落點
   if (game && !game.over && !e.buttons) {   // 滑鼠停在棋上：顯示那塊棋的氣
-    const h = board.pick(e.clientX, e.clientY);
-    if (h >= 0 && game.board.stones[h]) teach.showLiberties(game.board.libPoints(h), { hold: true }); else teach.hideLiberties();
+    if (i >= 0 && game.board.stones[i]) teach.showLiberties(game.board.libPoints(i), { hold: true }); else teach.hideLiberties();
   }
   if (!game || game.over || busy || aiThinking || game.toPlay !== HUMAN || e.buttons) { board.showGhost(-1); board.setDanger(0); return; }
-  const i = board.pick(e.clientX, e.clientY);
   const empty = i >= 0 && game.board.stones[i] === 0;
   const hk = i + ':' + game.moves.length;   // 同一點同一手只判斷一次（全局同形檢查不便宜）
   if (hk !== hoverKey) { hoverKey = hk; hoverBad = empty && !!game.whyIllegal(i); }
@@ -378,13 +477,81 @@ canvas.addEventListener('pointermove', (e) => {
 
 $('btnPass').onclick = async () => {
   if (!game || busy || aiThinking || game.toPlay !== HUMAN || game.over) return;
-  busy = true; ai.stop();
+  busy = true; ai.stop(); sharingan.hide();
   await applyMove(PASS, HUMAN);
   busy = false;
   if (game.over) return endGame();
   await aiTurn();
 };
-$('btnView').onclick = () => stage.resetView();
+$('btnView').onclick = () => { setOrbit(false); stage.resetView(); };
+
+// ---------- 360° 環視：拖曳自由旋轉、按鈕自動環繞、← → 每次轉 45°；按鈕上的指針永遠指向瀑布（正面） ----------
+function setOrbit(on) { stage.controls.autoRotate = on; $('btnOrbit').classList.toggle('on', on); $('btnOrbit').setAttribute('aria-pressed', String(on)); }
+$('btnOrbit').onclick = () => {
+  sound.ui();
+  const on = !stage.controls.autoRotate;
+  setOrbit(on);
+  toast(on ? '360° 環視：鏡頭繞著棋盤慢慢轉（拖曳或再按一次就停）' : '環視停止', '', 1800);
+};
+{
+  const needle = $('orbitNeedle'); let shown = NaN;
+  stage.onFrame(() => { const a = stage.azimuth(); if (!(Math.abs(a - shown) < 0.002)) { shown = a; needle.style.transform = `rotate(${a.toFixed(3)}rad)`; } });
+}
+addEventListener('keydown', (e) => {
+  if (!game || $('hud').classList.contains('hidden') || stage.camLock || e.target.closest?.('input')) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setOrbit(false); stage.orbitBy((e.key === 'ArrowLeft' ? -1 : 1) * Math.PI / 4); }
+});
+canvas.addEventListener('pointermove', (e) => {   // 玩家自己抓住鏡頭拖曳：自動環視交還控制權
+  if (down && e.buttons && stage.controls.autoRotate && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) setOrbit(false);
+});
+
+// 寫輪眼・洞悉：世界染紅，電腦推薦的前三手化成影分身棋子＋勝率（每局 3 次）
+$('btnHint').onclick = async () => {
+  if (!canAct() || hintsLeft <= 0) return;
+  busy = true; hintsLeft--; hintsUsed++; updateHud(); board.showGhost(-1);
+  const g = game;
+  sound.sharingan();
+  const eye = sharingan.awaken();
+  const r = await ai.think(g, { timeMs: 1500, minVisits: 40 });
+  await eye;
+  busy = false;
+  if (g !== game || game.over) return;
+  const cands = (r.summary?.candidates || []).filter((c) => c.move !== PASS && game.isLegal(c.move)).slice(0, 3).map((c) => ({ i: c.move, winrate: c.winrate }));
+  sharingan.show(cands);
+  toast(cands.length ? `寫輪眼看穿了 ${cands.length} 個好點（剩 ${hintsLeft} 次）` : '寫輪眼：盤上已經沒有好點，可以考慮虛手', '', 2600);
+  updateHud(); ai.ponder(game);
+};
+
+// 時空間忍術・逆轉：收回自己和電腦的上一手，被提的子從天上落回來（每局 3 次）
+$('btnUndo').onclick = async () => {
+  if (!canAct() || undosLeft <= 0 || game.moves.length < 2) return;
+  busy = true; undosLeft--; undosUsed++; updateHud(); ai.stop(); sharingan.hide(true); board.showGhost(-1);
+  const keep = game.moves.slice(0, -2).map((m) => m.move);
+  const ng = new Game(game.n, game.komi);
+  for (const m of keep) ng.play(m);
+  const cur = game.board.stones, nxt = ng.board.stones, order = game.moves.map((m) => m.move).reverse();
+  const removed = [], restored = [];
+  for (let i = 0; i < cur.length; i++) {
+    if (cur[i] && nxt[i] !== cur[i]) removed.push(i);
+    if (nxt[i] && cur[i] !== nxt[i]) restored.push([i, nxt[i]]);
+  }
+  removed.sort((a, b) => order.indexOf(a) - order.indexOf(b));   // 最新的那手先倒飛回去
+  ruleFx.setAtari([]); ruleFx.setKo(-1); teach.hideLiberties(true);
+  sound.rewind();
+  await rewind.play(removed, restored);
+  game = ng;
+  winHistory = winHistory.filter((h) => h.n <= keep.length - 1);
+  for (const k of Object.keys(grades)) if (Number(k) > keep.length) delete grades[k];
+  updateCombo(true);
+  setWinrate.prev = winHistory.at(-1)?.b;
+  const b = setWinrate.prev ?? 0.5;
+  $('hudBar').style.width = `${(b * 100).toFixed(1)}%`; seal.setWin(b); board.setBias((0.5 - b) * 2);
+  prevAtariKey = ''; prevKo = -1;
+  busy = false;
+  updateHud(); updateStorm(); updateRules();
+  ai.ponder(game);
+  toast(`時光倒流：回到第 ${keep.length} 手（逆轉剩 ${undosLeft} 次）`, '', 2400);
+};
 $('btnAura').onclick = () => {
   auraOn = !auraOn; $('btnAura').classList.toggle('on', auraOn);
   if (auraOn && game) ai.ownership(game).then((o) => ruleFx.setAura(true, o)); else ruleFx.setAura(false);
@@ -392,7 +559,7 @@ $('btnAura').onclick = () => {
 $('btnResign').onclick = async () => {
   if (!game || game.over || busy) return;
   if (Date.now() - resignArmed > 3000) { resignArmed = Date.now(); toast('再按一次「認輸」確認', 'warn', 3000); return; }
-  game.over = true; ai.stop(); updateHud(); camFeel.setEnabled(false);
+  game.over = true; ai.stop(); updateHud(); camFeel.setEnabled(false); sharingan.hide(true); $('combo').classList.remove('show', 'hot');
   busy = true;
   ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   // 認輸也走同一段「螺旋丸 vs 麒麟」對撞（電腦勝），最後畫面中央打出「敗北」
@@ -414,6 +581,7 @@ async function startGame() {
   board.setSize(size); stones.clear(); ruleFx.resize(); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   stage.setStorm(0, true); stage.setNight(0, true); stage.setMoon(0, true); stage.setStormSpeed(0.6);
   $('hudBar').style.width = '50%'; board.setBias(0);
+  resetNinja(); setOrbit(false);
   prevAtariKey = ''; prevKo = -1; lastSummary = null; setWinrate.prev = undefined; lastSwingMove = -99; seal.reset(); clashResult?.clear(); clashResult = null;
 }
 
@@ -428,7 +596,7 @@ $('startBtn').onclick = async () => {
   coverCam = false;
   stage.flashSky(0xffffff, 700);
   $('skipHint').classList.remove('hidden');
-  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh, seal.mesh, pillars.group] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
+  placeFx.warmup().then(() => warmupEffects({ stage, ruleFx, teach, n: game.n, board, extra: [links.mesh, splash.mesh, edgeFire.mesh, seal.mesh, pillars.group, sharingan.warmTarget()] })).catch((e) => console.warn('warmup', e));   // 開場動畫時先編譯落子／規則／提子特效的 Shader，避免第一次出現時卡頓
   await playOpening(stage, { valley, particles, placeFx });
   $('skipHint').classList.add('hidden');
   $('cover').classList.add('hidden'); cover.stop();
@@ -436,14 +604,14 @@ $('startBtn').onclick = async () => {
   camFeel.setEnabled(true);
   updateHud();
   ai.ponder(game);
-  toast(aiMode === 'fallback' ? '神經網路無法載入，電腦改用後備引擎。你執黑先下' : '你執黑先下，點擊棋盤交叉點落子', '', 3000);
+  toast(aiMode === 'fallback' ? '神經網路無法載入，電腦改用後備引擎。你執黑先下' : '你執黑先下，點擊交叉點落子；拖曳可 360° 環繞棋盤', '', 3200);
 };
 
 async function endGame() {
-  camFeel.setEnabled(false);
+  camFeel.setEnabled(false); sharingan.hide(true); $('combo').classList.remove('show', 'hot');
   updateHud(); ruleFx.setAtari([]); ruleFx.setKo(-1); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]);
   toast('雙方虛手，進入終局結算', '', 2000);
-  const own = await ai.ownership(game);
+  const own = await ai.ownership(game, { final: true });
   const dead = deadFromOwnership(game.board, own);
   for (const p of dead) { const at = stones.remove(p); if (at) particles.burst({ at, count: 20, speed: 1.5, color: 0xffffff, size: 0.06, life: 0.5 }); }
   const s = game.score(dead);
@@ -475,6 +643,8 @@ function showResult({ score, resigned, dead = 0 }) {
     $('resultDetail').textContent = `${blackWins ? '黑' : '白'}勝 ${Math.abs(score.margin)} 目 · 共 ${game.moves.length} 手 · 提子 黑 ${game.captures[BLACK]} ／ 白 ${game.captures[WHITE]}${dead ? ` · 終局判定死子 ${dead} 顆` : ''}`;
   }
   const won = !resigned && score.margin > 0;
+  const rank = renderReview($('review'), { history: winHistory, grades, won, hints: hintsUsed, undos: undosUsed, totalMoves: game.moves.length });
+  $('resultKicker').textContent += ` · ${rank.title}`;
   card.classList.toggle('win', won); card.classList.toggle('lose', !won);
   card.classList.remove('hidden');
   sound.result(won);
@@ -497,8 +667,22 @@ $('coverBtn').onclick = () => {
   coverCam = true; stage.freeCamera(true); stage.controls.enabled = false; camFeel.setEnabled(false);
   cover.setCharge(false); pauseBehindCover();
   $('startBtn').disabled = false;
+  resetNinja();
   game = null; stones.clear(); ruleFx.setAtari([]); ruleFx.setKo(-1); ruleFx.setAura(false); terrSeq++; ruleFx.setTerritory(null); teach.clear(); aliveStones = new Set(); links.update(null); edgeFire.clear(); ruleFx.setForbidden([]); clashResult?.clear();
 };
 
+/** 開發／錄影用：直接擺出某個棋局（moves 依序重下一遍，不演特效），天色與規則提示跟著更新 */
+function loadMoves(list) {
+  sharingan.hide(true); ai.stop();
+  const g = new Game(game?.n ?? 9, KOMI);
+  for (const m of list) g.play(m);
+  game = g;
+  stones.sync(g.board);
+  prevAtariKey = ''; prevKo = -1;
+  stage.setStorm(stormLevel(g.moves.length, g.n), true); stage.setNight(nightLevel(g.moves.length, g.n), true);
+  updateHud(); updateRules();
+  return g;
+}
+
 // 開發用
-window.__hw08 = { teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, seal, pillars, setWinrate, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };
+window.__hw08 = { loadMoves, toast, updateHud, humanMove, setOrbit, sharingan, rewind, judgeLast, get grades() { return grades; }, get winHistory() { return winHistory; }, teach, playMoonrise, stage, board, stones, placeFx, captureFx, ruleFx, clash, finale, valley, beams, camFeel, maybeSwing, links, splash, edgeFire, updateRules, seal, pillars, setWinrate, ai, get game() { return game; }, applyMove, endGame, sound, THREE, tween, ease };

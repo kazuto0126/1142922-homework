@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { rasenCoreMat, rasenShellMat, windRingMat, intakeStream, mangekyoMat, blackFlameMat } from './ultimates.js';
 import { electricMaterial } from './kirin.js';
+import { softDot } from '../stage/textures.js';
 
 export async function warmupEffects({ stage, ruleFx, teach, n, board, extra = [] }) {
   for (const o of extra) { if (!stage.compileAsync) break; const v = o.visible; o.visible = true; stage.compileAsync(o).finally(() => { o.visible = v; }); }
@@ -15,12 +16,25 @@ export async function warmupEffects({ stage, ruleFx, teach, n, board, extra = []
   teach.showLiberties([0, 1, 2]);
   teach.setEyes([{ i: 0, color: 1 }, { i: area - 1, color: 2 }]);
   teach.label('氣', new THREE.Vector3(0, 1, 0), { sub: '暖機', ms: 50 });
+  ruleFx.setAtari([{ stones: [0], liberty: 1 }]);   // 叫吃的鎖定環＋倒三角
   // 2) 提子大招與麒麟的材質：掛在暫時的群組裡
   const dummy = new THREE.Group();
   const sph = new THREE.SphereGeometry(1, 16, 12), plane = new THREE.PlaneGeometry(1, 1);
   const mats = [rasenCoreMat(), rasenShellMat(), electricMaterial(), windRingMat(), mangekyoMat(), blackFlameMat()];
   mats.forEach((m, k) => dummy.add(new THREE.Mesh(k >= 3 ? plane : sph, m)));
   const stream = intakeStream(16); dummy.add(stream);
+  // 終局對波（螺旋丸光暈、麒麟的眼睛／光暈／電弧、勝方光罩、地盤格）用到的內建材質組合
+  const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
+  const dot = softDot(64);
+  const builtins = [
+    new THREE.SpriteMaterial({ ...add, map: dot, fog: false, toneMapped: false }),
+    new THREE.SpriteMaterial({ ...add, map: dot, fog: false }),
+    new THREE.LineBasicMaterial({ ...add, fog: false, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ ...add, fog: false, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ ...add, toneMapped: false }),
+  ];
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]);
+  dummy.add(new THREE.Sprite(builtins[0]), new THREE.Sprite(builtins[1]), new THREE.LineSegments(lineGeo, builtins[2]), new THREE.Mesh(plane, builtins[3]), new THREE.Mesh(plane, builtins[4]));
   stage.scene.add(dummy);
   const groups = [ruleFx.group, teach.group, dummy];
   const saved = groups.map((g) => g.position.y);
@@ -30,7 +44,10 @@ export async function warmupEffects({ stage, ruleFx, teach, n, board, extra = []
   try { stage.renderOnce(); } finally {
     groups.forEach((g, k) => { g.position.y = saved[k]; g.traverse((o) => { if ('__fc' in o.userData) { o.frustumCulled = o.userData.__fc; delete o.userData.__fc; } }); });
     stage.scene.remove(dummy);
-    for (const m of mats) m.dispose(); sph.dispose(); plane.dispose(); stream.geometry.dispose(); stream.material.dispose();
-    ruleFx.setTerritory(null); teach.clear();
+    for (const m of [...mats, ...builtins]) m.dispose(); sph.dispose(); plane.dispose(); lineGeo.dispose(); stream.geometry.dispose();   // dot 是共用快取貼圖，不能釋放
+    stream.material.dispose();
+    ruleFx.setTerritory(null); ruleFx.setAtari([]); teach.clear();
   }
+  // 3) 整個場景再非同步預編一次：開場鏡頭沒拍到的東西（例如三階大招時才轉過去看的石像部位）也先編好，不卡畫面
+  stage.compileAsync?.(stage.scene).catch(() => {});
 }

@@ -320,3 +320,30 @@ export function rain(dest) {
   };
 }
 
+
+/** 寫輪眼開眼：低頻一震＋金屬般的高頻「鏘」 */
+export function sharingan() {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  const t = ctx.currentTime;
+  thump(t, d, 70, 0.6, 0.8);
+  tone({ t, dest: d, type: 'sawtooth', f: 1900, f2: 2600, dur: 0.5, peak: 0.05, a: 0.003 });
+  for (const [f, p] of [[1046, 0.1], [1568, 0.07], [2637, 0.04]]) tone({ t: t + 0.04, dest: d, type: 'triangle', f, dur: 1.1, peak: p, a: 0.002 });
+  noiseHit({ t, dest: d, type: 'highpass', f: 5000, f2: 9000, dur: 0.35, peak: 0.25 });
+}
+
+/** 時空間逆轉：倒著吸進去的風聲＋往下掉的音高＋時鐘倒走的滴答 */
+export function rewind() {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  const t = ctx.currentTime;
+  noiseHit({ t, dest: d, type: 'bandpass', f: 3200, f2: 300, q: 2, dur: 1.2, peak: 0.6, a: 0.9 });
+  tone({ t, dest: d, type: 'sine', f: 880, f2: 110, dur: 1.3, peak: 0.12, a: 0.6 });
+  for (let k = 0; k < 6; k++) tone({ t: t + 0.15 + k * 0.17, dest: d, type: 'square', f: k % 2 ? 1800 : 2400, dur: 0.03, peak: 0.05, a: 0.001 });
+  thump(t + 1.25, d, 60, 0.5, 0.7);
+}
+
+/** 好棋連擊：一串往上爬的鈴聲（n 越大爬越高） */
+export function combo(n = 3) {
+  const ctx = getCtx(), d = out(); if (!d) return;
+  const t = ctx.currentTime, base = [523, 659, 784, 1046, 1318];
+  for (let k = 0; k < Math.min(5, 2 + Math.floor(n / 2)); k++) tone({ t: t + k * 0.07, dest: d, type: 'triangle', f: base[k], dur: 0.5, peak: 0.08, a: 0.002 });
+}

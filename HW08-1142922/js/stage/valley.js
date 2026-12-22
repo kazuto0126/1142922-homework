@@ -37,9 +37,9 @@ function makeCliffs() {
     m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = true;
     g.add(m);
   };
-  // 左右崖壁（河道寬約 24）
-  wall(30, 18, 90, -27, 0, -10, 1);
-  wall(30, 18, 90, 27, 0, -10, 2);
+  // 左右崖壁（河道寬約 24）：往下游（棋盤背後）一路延伸到 z ≈ 150，360° 轉到背面時看得到完整的峽谷
+  wall(30, 18, 205, -27, 0, 47.5, 1);
+  wall(30, 18, 205, 27, 0, 47.5, 2);
   // 背壁（瀑布從這裡落下），中間留一道缺口
   wall(16, 20, 14, -15, 1, FALL_Z - 7, 3);
   wall(16, 20, 14, 15, 1, FALL_Z - 7, 4);
@@ -94,7 +94,7 @@ function makeMirror(mesh, scale = 0.5) {
 }
 
 function makeRiver() {
-  const geo = new THREE.PlaneGeometry(26, 110, 1, 1); geo.rotateX(-Math.PI / 2);
+  const geo = new THREE.PlaneGeometry(26, 200, 1, 1); geo.rotateX(-Math.PI / 2);   // 往下游延長到 z ≈ 140（360° 視角轉到背面時看得到）
   const mat = new THREE.ShaderMaterial({
     fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uStorm: { value: 0 }, uBolt: { value: 0 }, uNight: { value: 0 },
@@ -162,7 +162,7 @@ function makeRiver() {
       }`,
   });
   const m = new THREE.Mesh(geo, mat);
-  m.position.set(0, RIVER_Y, -5);
+  m.position.set(0, RIVER_Y, 40);
   m.userData.mirror = makeMirror(m, 0.5);
   mat.uniforms.tReflect.value = m.userData.mirror.texture;
   mat.uniforms.uHasRef.value = 1;
@@ -446,6 +446,23 @@ function makeBoulders() {
     if (Math.abs(x) < 8 && z > -9 && z < 9) continue;
     m.position.set(x, RIVER_Y - R * sy * 0.25, z); m.rotation.y = r() * 6.28;
     m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+  }
+  // 下游（棋盤背後）：沿著兩岸散落的大石，360° 轉到背面時河道不會空蕩蕩（另一組亂數，原本的石頭不動）
+  s = 23;
+  for (let i = 0; i < 18; i++) {
+    const R = 0.9 + r() * 2.4, k = r() * 10;
+    const geo = new THREE.IcosahedronGeometry(1, 3);
+    const p = geo.attributes.position, sx = 0.85 + r() * 0.5, sy = 0.45 + r() * 0.35, sz = 0.85 + r() * 0.5;
+    for (let v = 0; v < p.count; v++) {
+      const x = p.getX(v), y = p.getY(v), z = p.getZ(v), d = 1 + lump(x, y, z, k) * 0.35;
+      p.setXYZ(v, x * d * sx * R, Math.max(y, -0.35) * d * sy * R, z * d * sz * R);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    const side = r() < 0.5 ? -1 : 1, x = side * (6.5 + r() * 5), z = 30 + r() * 105;
+    m.position.set(x, RIVER_Y - R * sy * 0.25, z); m.rotation.y = r() * 6.28;
+    m.receiveShadow = true;
     g.add(m);
   }
   return g;

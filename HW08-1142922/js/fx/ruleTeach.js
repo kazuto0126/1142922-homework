@@ -29,6 +29,18 @@ function textTexture(text, color, sub) {
   return t;
 }
 
+// 浮字貼圖快取（最近用過的 48 張）。畫一次要做大範圍陰影模糊＋上傳 512×256 貼圖，每一手都重做會掉幀。
+const textCache = new Map();
+function cachedText(text, color, sub) {
+  const key = `${text}|${color}|${sub}`;
+  let t = textCache.get(key);
+  if (t) { textCache.delete(key); textCache.set(key, t); return t; }
+  t = textTexture(text, color, sub);
+  textCache.set(key, t);
+  if (textCache.size > 48) { const [k0, t0] = textCache.entries().next().value; textCache.delete(k0); t0.dispose(); }   // 萬一還有字在用，下次畫時會自動重新上傳
+  return t;
+}
+
 function eyeTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
@@ -46,7 +58,7 @@ export function createRuleTeach({ stage, board, particles }) {
 
   // ---------- 浮出大字 ----------
   function label(text, at, { color = 0xffffff, sub = '', size = 1, ms = 1700, rise = 0.9 } = {}) {
-    const mat = new THREE.SpriteMaterial({ map: textTexture(text, color, sub), transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 });
+    const mat = new THREE.SpriteMaterial({ map: cachedText(text, color, sub), transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 });
     const sp = new THREE.Sprite(mat); sp.renderOrder = 20;
     const w = 2.0 * size * board.cell / 0.92;
     sp.scale.set(w, w / 2, 1);
@@ -56,7 +68,7 @@ export function createRuleTeach({ stage, board, particles }) {
       sp.scale.set(w * pop, (w / 2) * pop, 1);
       sp.position.y = p0.y + rise * ease.outCubic(k);
       mat.opacity = k < 0.12 ? k / 0.12 : k > 0.75 ? (1 - k) / 0.25 : 1;
-    }).then(() => { group.remove(sp); mat.map.dispose(); mat.dispose(); });
+    }).then(() => { group.remove(sp); mat.dispose(); });   // 貼圖留在快取裡
   }
 
   // ---------- 氣點 ----------
