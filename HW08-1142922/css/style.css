@@ -329,7 +329,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .rv-counts { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; margin-bottom: 8px; }
 .c-br { color: #ffd34d; } .c-gd { color: #5dffb0; } .c-sl { color: #ffb347; } .c-bl { color: #ff6b78; } .c-help { color: var(--dim); margin-left: auto; }
 .rv-chart { position: relative; height: 130px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, .25); overflow: hidden; }
-.rv-chart svg { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.rv-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
 .rv-mid { stroke: rgba(255, 255, 255, .25); stroke-dasharray: 4 4; }
 .rv-area { fill: url(#rvFill); }
 .rv-line { fill: none; stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; animation: rvDraw 1.6s .5s ease-out forwards; filter: drop-shadow(0 0 3px #b9a8ff); }
@@ -343,13 +343,60 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .rv-lab.top { top: 4px; color: #b9a8ff; } .rv-lab.bot { bottom: 4px; color: #ffb06a; }
 .rv-read { margin: 6px 0 0; font-size: 12px; color: var(--dim); min-height: 18px; }
 .rv-read b { color: #fff; } .rv-read em { font-style: normal; font-weight: 700; }
+
+/* 窄螢幕：兩顆按鈕並排 */
+@media (max-width: 559px) {
+  #result .result-actions { flex-wrap: nowrap; }
+  #result .result-actions .start-btn { flex: 1; padding-inline: .3em 0; letter-spacing: .3em; white-space: nowrap; }
+  #result .result-actions .ghost-btn { padding-inline: 14px; white-space: nowrap; }
+}
+/* 矮螢幕（手機橫放、筆電小視窗、直向小手機）放不下整張結算卡：先縮間距和曲線高度，再放不下就只捲內容，按鈕列永遠留在卡片底部 */
+@media (max-height: 640px), (max-width: 559px) and (max-height: 720px) {
+  #result, #demoEnd { grid-template-rows: minmax(0, 1fr); }
+  #result .result-card, #demoEnd .result-card { max-height: calc(100% - 16px); padding: 18px 22px; }
+  #demoEnd .result-card { overflow-y: auto; }
+  #result .result-card { display: flex; flex-direction: column; }
+  .result-body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; margin: -18px -22px 0; padding: 18px 22px 0; overflow-x: hidden; overflow-y: auto;
+    -webkit-mask: linear-gradient(#000 calc(100% - 10px), transparent); mask: linear-gradient(#000 calc(100% - 10px), transparent); }
+  .result-head, .review > *, #result .result-actions { flex: none; }
+  .result-body .review { min-height: 0; margin: 0; display: flex; flex-direction: column; }
+  .review > .rv-chart { flex: 0 1 130px; min-height: 76px; } .rv-read { padding-bottom: 14px; }
+  .rv-chart svg { touch-action: pan-y; }
+  .result-kicker { margin-bottom: 6px; }
+  .result-card h2 { font-size: 32px; margin-bottom: 12px; }
+  .result-score { margin-bottom: 10px; } .result-score div { padding: 7px 8px; } .result-score b { font-size: 24px; }
+  .result-detail { margin-bottom: 14px; }
+  .result-actions .start-btn, .result-actions .ghost-btn { padding-block: 9px; }
+}
+@media (max-width: 559px) and (max-height: 720px) { #result .result-actions { padding-inline: 20px; } }   /* 右下角留給音量鍵 */
+/* 寬而矮：左邊勝負、右邊對局回顧 */
+@media (max-height: 640px) and (min-width: 560px) {
+  #result .result-card { width: min(860px, calc(100vw - 32px)); }
+  .result-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.3fr); column-gap: 24px; }
+  .result-head { margin-block: auto; padding-bottom: 14px; } .result-head .result-detail { margin-bottom: 0; }
+  .review > .rv-chart { min-height: 56px; }
+}
+/* 手機橫放：扣掉網址列常常只剩 280～340px，再壓縮一次，比分改成上下兩行 */
+@media (max-height: 380px) and (min-width: 560px) {
+  #result .result-card, #demoEnd .result-card { padding: 12px 18px; }
+  .result-body { margin: -12px -18px 0; padding: 12px 18px 0; } .result-head, .rv-read { padding-bottom: 10px; }
+  .result-kicker { font-size: 11px; letter-spacing: .12em; margin-bottom: 2px; }
+  .result-card h2 { font-size: 24px; margin-bottom: 6px; }
+  .result-score { grid-template-columns: 1fr; gap: 4px; margin-bottom: 6px; } .result-score b { font-size: 19px; }
+  .result-score div { display: flex; justify-content: space-between; align-items: center; padding: 0 10px; } .result-score span { margin: 0; }
+  .result-detail { font-size: 12px; }
+  .rv-badge { width: 40px; height: 40px; font-size: 15px; } .rv-rank, .rv-counts { margin-bottom: 6px; } .rv-read { margin-top: 4px; }
+  .result-actions .start-btn, .result-actions .ghost-btn { padding-block: 5px; }
+  #demoEnd .result-detail { margin-bottom: 8px; } #demoEnd .result-actions { row-gap: 6px; }
+}
 @media (max-width: 720px) { .hud-combo { left: 8px; top: 40%; } .hud-combo b { font-size: 44px; } }
 
 /* 360° 環視按鈕（對局中右下角、音量鍵上方，兩顆對齊同一條中線）：指針永遠指向瀑布（正面） */
 .hud-orbit { position: fixed; right: 14px; bottom: 82px; width: 52px; height: 52px; padding: 0; border-radius: 50%; pointer-events: auto; display: grid; place-items: center;
   background: rgba(11, 14, 22, .66); border: 1px solid rgba(201, 214, 255, .45); color: #e9ecf4; backdrop-filter: blur(6px); box-shadow: 0 0 12px rgba(143, 124, 255, .35); }
 .hud-orbit span { position: absolute; bottom: -18px; font: 600 12px var(--num); letter-spacing: .08em; color: var(--dim); text-shadow: 0 1px 2px #000; }
-.orbit-ring { position: relative; width: 40px; height: 40px; border-radius: 50%; display: block;
+.orbit-ring { position: relative; width: 40px; height: 40px; display: block; }
+.orbit-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%;   /* 刻度圈：遮罩只能套在這一層，套在外層會連指針一起蓋掉 */
   background: repeating-conic-gradient(from -2deg, rgba(233, 236, 244, .7) 0 4deg, transparent 4deg 45deg); -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px); mask: radial-gradient(circle, transparent 15px, #000 16px); }
 .orbit-needle { position: absolute; left: 50%; top: 50%; width: 10px; height: 34px; margin: -17px 0 0 -5px; }
 .orbit-needle::before { content: ''; position: absolute; left: 0; top: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 15px solid #ff8a1f; filter: drop-shadow(0 0 4px #ff8a1f); }

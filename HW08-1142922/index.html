@@ -64,14 +64,18 @@
   <!-- 結算 -->
   <section id="result" class="screen hidden">
     <div class="result-card">
-      <p class="result-kicker" id="resultKicker">終局結算</p>
-      <h2 id="resultTitle">—</h2>
-      <div class="result-score">
-        <div><span>黑（玩家）</span><b id="scoreB">0</b></div>
-        <div><span>白（電腦，含貼目 7.5）</span><b id="scoreW">0</b></div>
+      <div class="result-body">
+        <div class="result-head">
+          <p class="result-kicker" id="resultKicker">終局結算</p>
+          <h2 id="resultTitle">—</h2>
+          <div class="result-score">
+            <div><span>黑（玩家）</span><b id="scoreB">0</b></div>
+            <div><span>白（電腦，含貼目 7.5）</span><b id="scoreW">0</b></div>
+          </div>
+          <p class="result-detail" id="resultDetail"></p>
+        </div>
+        <div class="review" id="review"></div>
       </div>
-      <p class="result-detail" id="resultDetail"></p>
-      <div class="review" id="review"></div>
       <div class="result-actions">
         <button class="start-btn" id="againBtn">再戰一局</button>
         <button class="ghost-btn" id="coverBtn">回到封面</button>
