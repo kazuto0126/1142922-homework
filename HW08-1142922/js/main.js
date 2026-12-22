@@ -176,6 +176,37 @@ function updateHud() {
   $('btnPass').disabled = busy || game.over || game.toPlay !== HUMAN;
   $('btnHint').disabled = !canAct() || hintsLeft <= 0; $('hintUses').textContent = hintsLeft;
   $('btnUndo').disabled = !canAct() || undosLeft <= 0 || game.moves.length < 2; $('undoUses').textContent = undosLeft;
+  refreshTip();
+}
+
+// ---------- 按鈕說明：滑鼠移到按鈕上，畫面正中央用大字說明按下去會發生什麼事 ----------
+// 瀏覽器內建的 title 小提示不能改大小和位置，所以自己畫；文字寫在 index.html 的 data-name／data-tip。
+let tipFor = null, tipTimer = 0;
+/** 暫時不能按的原因（可以按就是空字串） */
+function whyDisabled(btn) {
+  if (!btn.disabled) return '';
+  if ((btn.id === 'btnHint' && hintsLeft <= 0) || (btn.id === 'btnUndo' && undosLeft <= 0)) return '這一局的次數已經用完了';
+  if (btn.id === 'btnUndo' && game.moves.length < 2) return '現在還沒有棋可以收回';
+  return '現在不能按，等輪到你的時候再按';
+}
+function refreshTip() {
+  const on = !!tipFor && !!game && !game.over;   // 終局演出時不擋畫面
+  $('btnTip').classList.toggle('show', on);
+  if (!on) return;
+  const btn = tipFor.querySelector('button') || tipFor;
+  $('tipName').textContent = tipFor.dataset.name; $('tipDesc').textContent = tipFor.dataset.tip; $('tipNote').textContent = whyDisabled(btn);
+  $('btnTip').style.setProperty('--c', getComputedStyle(btn).getPropertyValue('--c') || '143, 124, 255');
+}
+for (const el of document.querySelectorAll('[data-tip]')) {
+  const btn = el.querySelector('button') || el, title = btn.title;   // 只有音量鍵留著 title：封面上沒有大字說明，用瀏覽器的小提示
+  btn.setAttribute('aria-description', el.dataset.tip.replace(/\n/g, ''));
+  const set = (to, ms) => { clearTimeout(tipTimer); tipTimer = setTimeout(() => { tipFor = to; refreshTip(); }, ms); };
+  const open = () => set(el, tipFor ? 0 : 120);   // 稍微停一下才出現；在按鈕之間移動時直接換字
+  el.addEventListener('pointerenter', (e) => { if (title) btn.title = game && !game.over ? '' : title; if (e.pointerType !== 'touch') open(); });
+  el.addEventListener('pointerleave', () => set(null, 80));
+  el.addEventListener('focusin', () => { if (btn.matches(':focus-visible')) open(); });
+  el.addEventListener('focusout', () => set(null, 80));
+  for (const ev of ['pointerdown', 'click']) el.addEventListener(ev, () => { clearTimeout(tipTimer); tipFor = null; refreshTip(); });   // 按下去就收起來，不擋住接下來的演出
 }
 
 // ---------- 忍者評價：每一手的好壞＋查克拉連擊 ----------

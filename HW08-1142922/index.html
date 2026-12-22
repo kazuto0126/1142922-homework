@@ -48,15 +48,16 @@
     </div>
     <div class="hud-toast" id="toast" aria-live="polite"></div>
     <div class="hud-combo" id="combo" aria-live="polite"><b id="comboNum">0</b><span>查克拉連擊</span></div>
-    <button class="hud-orbit" id="btnOrbit" title="360° 環視：鏡頭自動繞著棋盤轉（拖曳可自由旋轉，鍵盤 ← → 每次轉 45°）" aria-pressed="false"><i class="orbit-ring" aria-hidden="true"><b class="orbit-needle" id="orbitNeedle"></b></i><span>360°</span></button>
+    <button class="hud-orbit" id="btnOrbit" data-name="360° 環視" data-tip="鏡頭自動繞著棋盤轉，再按一次停止。&#10;也可以直接拖曳畫面，或按鍵盤 ← → 每次轉 45°。" aria-pressed="false"><i class="orbit-ring" aria-hidden="true"><b class="orbit-needle" id="orbitNeedle"></b></i><span>360°</span></button>
     <div class="hud-bottom">
-      <button class="hud-btn" id="btnPass" title="虛手（停一手）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19"/><path d="M13.5 6.5L19 12L13.5 17.5"/><circle cx="6.5" cy="12" r="1.5"/></svg><span>虛手</span></button>
-      <button class="hud-btn" id="btnHint" title="寫輪眼・洞悉：看穿電腦推薦的前三手（每局 3 次）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.3 5.5 12 5.5S19 7.5 21.5 12C19 16.5 15.7 18.5 12 18.5S5 16.5 2.5 12Z"/><circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r="1"/></svg><span>寫輪眼</span><em class="hud-uses" id="hintUses">3</em></button>
-      <button class="hud-btn" id="btnUndo" title="時空間忍術・逆轉：收回上一手（每局 3 次）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V12H9"/><path d="M4.6 11.4A8 8 0 1 1 6.5 17.5"/><path d="M12 8V12.5L14.8 14"/></svg><span>逆轉</span><em class="hud-uses" id="undoUses">3</em></button>
-      <button class="hud-btn" id="btnAura" title="勢力光暈"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>勢力</span></button>
-      <button class="hud-btn" id="btnView" title="回正視角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 12A7.8 7.8 0 1 0 7 6"/><path d="M4 4.5V9H8.5"/><circle cx="12" cy="12" r="1.8"/></svg><span>回正</span></button>
-      <button class="hud-btn" id="btnResign" title="認輸"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4.5H16.5L14.2 8.5L16.5 12.5H6"/></svg><span>認輸</span></button>
+      <span class="hud-slot" data-name="虛手" data-tip="這一手不下，直接換電腦下。&#10;雙方接連虛手，對局就結束並開始數子。"><button class="hud-btn" id="btnPass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19"/><path d="M13.5 6.5L19 12L13.5 17.5"/><circle cx="6.5" cy="12" r="1.5"/></svg><span>虛手</span></button></span>
+      <span class="hud-slot" data-name="寫輪眼・洞悉" data-tip="看穿電腦推薦的前三手，&#10;標出照著下之後你的勝率。每局 3 次。"><button class="hud-btn" id="btnHint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.3 5.5 12 5.5S19 7.5 21.5 12C19 16.5 15.7 18.5 12 18.5S5 16.5 2.5 12Z"/><circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r="1"/></svg><span>寫輪眼</span><em class="hud-uses" id="hintUses">3</em></button></span>
+      <span class="hud-slot" data-name="時空間忍術・逆轉" data-tip="時間倒流，收回你和電腦剛下的各一手，&#10;被提走的棋子也會回來。每局 3 次。"><button class="hud-btn" id="btnUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V12H9"/><path d="M4.6 11.4A8 8 0 1 1 6.5 17.5"/><path d="M12 8V12.5L14.8 14"/></svg><span>逆轉</span><em class="hud-uses" id="undoUses">3</em></button></span>
+      <span class="hud-slot" data-name="勢力" data-tip="用光暈顯示整盤棋現在誰佔優勢，&#10;紫色是你，橘色是電腦。再按一次關閉。"><button class="hud-btn" id="btnAura"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>勢力</span></button></span>
+      <span class="hud-slot" data-name="回正" data-tip="把鏡頭轉回棋盤正面。"><button class="hud-btn" id="btnView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 12A7.8 7.8 0 1 0 7 6"/><path d="M4 4.5V9H8.5"/><circle cx="12" cy="12" r="1.8"/></svg><span>回正</span></button></span>
+      <span class="hud-slot" data-name="認輸" data-tip="放棄這一局，直接算電腦獲勝。&#10;要連按兩次才會生效，不怕誤按。"><button class="hud-btn" id="btnResign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4.5H16.5L14.2 8.5L16.5 12.5H6"/></svg><span>認輸</span></button></span>
     </div>
+    <div class="btn-tip" id="btnTip" aria-hidden="true"><b id="tipName"></b><p id="tipDesc"></p><p class="tip-note" id="tipNote"></p></div>
   </section>
 
   <!-- 結算 -->
@@ -79,7 +80,7 @@
 
   <!-- 音量 -->
   <div id="audioUi" class="audio-ui">
-    <button id="audioBtn" class="audio-btn" title="音量" aria-label="音量設定" aria-expanded="false"><svg class="ic-vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5H8L13 5V19L8 14.5H4V9.5Z"/><path d="M16.2 8.8A4.8 4.8 0 0 1 16.2 15.2"/><path d="M18.8 6.2A8.2 8.2 0 0 1 18.8 17.8"/></svg><svg class="ic-mute" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5H8L13 5V19L8 14.5H4V9.5Z"/><path d="M16.5 9.5L21 14.5M21 9.5L16.5 14.5"/></svg></button>
+    <button id="audioBtn" class="audio-btn" title="音量" data-name="音量" data-tip="分別調整音樂、音效、人聲的大小聲，或全部靜音。" aria-label="音量設定" aria-expanded="false"><svg class="ic-vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5H8L13 5V19L8 14.5H4V9.5Z"/><path d="M16.2 8.8A4.8 4.8 0 0 1 16.2 15.2"/><path d="M18.8 6.2A8.2 8.2 0 0 1 18.8 17.8"/></svg><svg class="ic-mute" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5H8L13 5V19L8 14.5H4V9.5Z"/><path d="M16.5 9.5L21 14.5M21 9.5L16.5 14.5"/></svg></button>
     <div id="audioPanel" class="audio-panel hidden">
       <label>音樂<input type="range" min="0" max="1" step="0.05" data-k="music"></label>
       <label>音效<input type="range" min="0" max="1" step="0.05" data-k="sfx"></label>
